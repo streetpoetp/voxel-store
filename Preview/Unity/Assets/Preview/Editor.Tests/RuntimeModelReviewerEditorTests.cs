@@ -5,7 +5,9 @@ using System.Linq;
 using Hero.Voxel.Render.Runtime.Unity;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using VoxelStore.Preview.Runtime;
 
@@ -249,6 +251,26 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.That(
                 root.Q<Toggle>("auto-next-model"),
                 Is.Not.Null);
+        }
+
+        [Test]
+        public void ReviewerSceneBindsRuntimePanelSettingsAndVisualTree()
+        {
+            EditorSceneManager.OpenScene(
+                RuntimeModelReviewerPaths.Scene,
+                OpenSceneMode.Single);
+            UIDocument document =
+                UnityEngine.Object.FindFirstObjectByType<UIDocument>();
+
+            Assert.That(document, Is.Not.Null);
+            Assert.That(
+                document.panelSettings,
+                Is.Not.Null,
+                "Reviewer UIDocument must have PanelSettings to render in Game view.");
+            Assert.That(
+                document.visualTreeAsset,
+                Is.Not.Null,
+                "Reviewer UIDocument must have its runtime UXML assigned.");
         }
 
         [Test]

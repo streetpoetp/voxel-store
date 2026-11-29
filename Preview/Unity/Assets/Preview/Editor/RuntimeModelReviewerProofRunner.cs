@@ -199,8 +199,19 @@ namespace VoxelStore.Preview.Editor
         private static void ValidateUi(
             UIDocument document)
         {
+            if (document.panelSettings == null)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer UIDocument has no PanelSettings and cannot render.");
+            }
+
             VisualElement root =
                 document.rootVisualElement;
+            if (root.panel == null)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer UI tree is not attached to a runtime panel.");
+            }
             string[] buttons =
             {
                 "previous-model",

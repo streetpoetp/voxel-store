@@ -35,6 +35,18 @@ namespace VoxelStore.Preview.Editor
                 AssetDatabase.CreateAsset(
                     panel,
                     RuntimeModelReviewerPaths.PanelSettings);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.ImportAsset(
+                    RuntimeModelReviewerPaths.PanelSettings,
+                    ImportAssetOptions.ForceSynchronousImport);
+                panel =
+                    AssetDatabase.LoadAssetAtPath<PanelSettings>(
+                        RuntimeModelReviewerPaths.PanelSettings);
+                if (panel == null)
+                {
+                    throw new InvalidOperationException(
+                        "Runtime reviewer PanelSettings could not be persisted.");
+                }
             }
 
             VisualTreeAsset tree =
