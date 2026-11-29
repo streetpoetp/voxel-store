@@ -8,6 +8,33 @@ using UnityEngine.UIElements;
 
 namespace VoxelStore.Preview.Runtime
 {
+    public readonly struct RuntimeReviewerSafeAreaInsets
+    {
+        public RuntimeReviewerSafeAreaInsets(
+            float left,
+            float top,
+            float right,
+            float bottom)
+        {
+            Left = left;
+            Top = top;
+            Right = right;
+            Bottom = bottom;
+        }
+
+        public float Left { get; }
+        public float Top { get; }
+        public float Right { get; }
+        public float Bottom { get; }
+
+        public static RuntimeReviewerSafeAreaInsets Zero =>
+            new RuntimeReviewerSafeAreaInsets(
+                0f,
+                0f,
+                0f,
+                0f);
+    }
+
     public sealed class RuntimeModelReviewerController :
         MonoBehaviour
     {
@@ -56,7 +83,16 @@ namespace VoxelStore.Preview.Runtime
         private Label _compassZLabel;
         private VisualElement _bottomDeck;
         private Label _modelNavigationLabel;
-        private float _bottomSafeAreaInset;
+        private RuntimeReviewerSafeAreaInsets _safeAreaInsets;
+        private int _safeAreaScreenWidth = -1;
+        private int _safeAreaScreenHeight = -1;
+        private Rect _lastSafeArea = new Rect(
+            float.NaN,
+            float.NaN,
+            float.NaN,
+            float.NaN);
+        private float _safeAreaPanelWidth = -1f;
+        private float _safeAreaPanelHeight = -1f;
 
         public bool IsInitialized => _initialized;
         public string CurrentModelId =>
@@ -77,8 +113,10 @@ namespace VoxelStore.Preview.Runtime
             _spatialReference;
         public RuntimeReviewerGameStage GameStage =>
             _gameStage;
+        public RuntimeReviewerSafeAreaInsets SafeAreaInsets =>
+            _safeAreaInsets;
         public float BottomSafeAreaInset =>
-            _bottomSafeAreaInset;
+            _safeAreaInsets.Bottom;
 
         private RuntimeReviewerModel CurrentModel =>
             _catalog != null && _navigation != null
@@ -612,28 +650,75 @@ namespace VoxelStore.Preview.Runtime
             UpdateReferenceUi();
         }
 
-        public static float ComputeBottomSafeAreaInset(
-            Rect safeArea,
-            float screenHeight,
-            float panelHeight)
+        public static RuntimeReviewerSafeAreaInsets
+            ComputeSafeAreaInsets(
+                Rect safeArea,
+                float screenWidth,
+                float screenHeight,
+                float panelWidth,
+                float panelHeight)
         {
-            if (!float.IsFinite(screenHeight) ||
+            if (!float.IsFinite(screenWidth) ||
+                !float.IsFinite(screenHeight) ||
+                !float.IsFinite(panelWidth) ||
                 !float.IsFinite(panelHeight) ||
+                screenWidth <= 0f ||
                 screenHeight <= 0f ||
+                panelWidth <= 0f ||
+                panelHeight <= 0f)
+            {
+                return RuntimeReviewerSafeAreaInsets.Zero;
+            }
+
+            float xMin =
+                Mathf.Clamp(
+                    safeArea.xMin,
+                    0f,
+                    screenWidth);
+            float xMax =
+                Mathf.Clamp(
+                    safeArea.xMax,
+                    xMin,
+                    screenWidth);
+            float yMin =
+                Mathf.Clamp(
+                    safeArea.yMin,
+                    0f,
+                    screenHeight);
+            float yMax =
+                Mathf.Clamp(
+                    safeArea.yMax,
+                    yMin,
+                    screenHeight);
+            float horizontalScale =
+                panelWidth / screenWidth;
+            float verticalScale =
+                panelHeight / screenHeight;
+
+            return new RuntimeReviewerSafeAreaInsets(
+                xMin * horizontalScale,
+                (screenHeight - yMax) * verticalScale,
+                (screenWidth - xMax) * horizontalScale,
+                yMin * verticalScale);
+        }
+
+        public static float ComputeInteractionDeckMaxHeight(
+            float panelHeight,
+            RuntimeReviewerSafeAreaInsets insets)
+        {
+            if (!float.IsFinite(panelHeight) ||
                 panelHeight <= 0f)
             {
                 return 0f;
             }
 
-            float bottomPixels =
-                Mathf.Clamp(
-                    safeArea.yMin,
+            float usableHeight =
+                Mathf.Max(
                     0f,
-                    screenHeight);
-            return
-                bottomPixels /
-                screenHeight *
-                panelHeight;
+                    panelHeight -
+                    Mathf.Max(0f, insets.Top) -
+                    Mathf.Max(0f, insets.Bottom));
+            return usableHeight * 0.4f;
         }
 
         private void UpdateSafeAreaLayout()
@@ -649,24 +734,53 @@ namespace VoxelStore.Preview.Runtime
             if (root == null)
                 return;
 
+            float panelWidth =
+                root.resolvedStyle.width;
             float panelHeight =
                 root.resolvedStyle.height;
-            float inset =
-                ComputeBottomSafeAreaInset(
-                    Screen.safeArea,
-                    Screen.height,
-                    panelHeight);
-            if (Mathf.Abs(
-                    inset -
-                    _bottomSafeAreaInset) <=
-                0.25f)
+            Rect safeArea = Screen.safeArea;
+            int screenWidth = Screen.width;
+            int screenHeight = Screen.height;
+            if (screenWidth == _safeAreaScreenWidth &&
+                screenHeight == _safeAreaScreenHeight &&
+                safeArea == _lastSafeArea &&
+                Mathf.Abs(
+                    panelWidth -
+                    _safeAreaPanelWidth) <=
+                    0.25f &&
+                Mathf.Abs(
+                    panelHeight -
+                    _safeAreaPanelHeight) <=
+                    0.25f)
             {
                 return;
             }
 
-            _bottomSafeAreaInset = inset;
-            _bottomDeck.style.paddingBottom =
-                12f + inset;
+            _safeAreaScreenWidth = screenWidth;
+            _safeAreaScreenHeight = screenHeight;
+            _lastSafeArea = safeArea;
+            _safeAreaPanelWidth = panelWidth;
+            _safeAreaPanelHeight = panelHeight;
+            _safeAreaInsets =
+                ComputeSafeAreaInsets(
+                    safeArea,
+                    screenWidth,
+                    screenHeight,
+                    panelWidth,
+                    panelHeight);
+
+            root.style.paddingLeft =
+                18f + _safeAreaInsets.Left;
+            root.style.paddingTop =
+                18f + _safeAreaInsets.Top;
+            root.style.paddingRight =
+                18f + _safeAreaInsets.Right;
+            root.style.paddingBottom =
+                18f + _safeAreaInsets.Bottom;
+            _bottomDeck.style.maxHeight =
+                ComputeInteractionDeckMaxHeight(
+                    panelHeight,
+                    _safeAreaInsets);
         }
 
         private static bool IsInside(

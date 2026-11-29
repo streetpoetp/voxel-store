@@ -49,6 +49,8 @@ namespace VoxelStore.Preview.Editor
                 }
             }
 
+            ConfigurePanelSettings(panel);
+
             VisualTreeAsset tree =
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
                     RuntimeModelReviewerPaths.Ui);
@@ -200,6 +202,32 @@ namespace VoxelStore.Preview.Editor
                 throw new InvalidOperationException(
                     "Saved runtime reviewer controller lost its runtime UI fallback assets.");
             }
+        }
+
+        internal static void ConfigurePanelSettings(
+            PanelSettings panel)
+        {
+            if (panel == null)
+                throw new ArgumentNullException(nameof(panel));
+
+            bool changed =
+                panel.scaleMode !=
+                    PanelScaleMode.ScaleWithScreenSize ||
+                panel.referenceResolution !=
+                    new Vector2Int(800, 800) ||
+                panel.screenMatchMode !=
+                    PanelScreenMatchMode.Expand;
+            if (!changed)
+                return;
+
+            panel.scaleMode =
+                PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution =
+                new Vector2Int(800, 800);
+            panel.screenMatchMode =
+                PanelScreenMatchMode.Expand;
+            EditorUtility.SetDirty(panel);
+            AssetDatabase.SaveAssets();
         }
 
         private static void BindUiDocument(

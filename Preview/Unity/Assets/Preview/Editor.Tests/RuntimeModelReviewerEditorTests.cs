@@ -322,6 +322,121 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
+        public void ReviewerUsesSingleResponsiveInteractionTree()
+        {
+            VisualTreeAsset tree =
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                    RuntimeModelReviewerPaths.Ui);
+            Assert.That(tree, Is.Not.Null);
+
+            TemplateContainer root = tree.CloneTree();
+            List<VisualElement> decks =
+                root.Query<VisualElement>(
+                        "bottom-interaction-deck")
+                    .ToList();
+            List<VisualElement> statuses =
+                root.Query<VisualElement>(
+                        "viewport-status")
+                    .ToList();
+
+            Assert.AreEqual(1, decks.Count);
+            Assert.AreEqual(1, statuses.Count);
+            AssertInside(
+                root.Q<Button>("previous-model"),
+                decks[0],
+                "previous-model");
+            Assert.IsFalse(
+                IsInside(
+                    statuses[0],
+                    decks[0]),
+                "Viewport status must remain outside the bottom interaction deck.");
+        }
+
+        [Test]
+        public void ReviewerUssConstrainsInteractionDeckWidth()
+        {
+            string uss = File.ReadAllText(
+                "Assets/Preview/Runtime/UI/RuntimeModelReviewer.uss");
+
+            StringAssert.Contains(
+                ".bottom-interaction-deck",
+                uss);
+            StringAssert.Contains(
+                "max-width: 760px;",
+                uss);
+        }
+
+        [Test]
+        public void ReviewerOpenCommandDoesNotBuildAndroid()
+        {
+            string source = File.ReadAllText(
+                "Assets/Preview/Editor/RuntimeModelReviewerCommand.cs");
+
+            StringAssert.DoesNotContain(
+                "CreateAndroidRequest",
+                source);
+            StringAssert.DoesNotContain(
+                "GameBuildRunner.Build",
+                source);
+            StringAssert.DoesNotContain(
+                "BuildPipeline.BuildPlayer",
+                source);
+        }
+
+        [Test]
+        public void ReviewerPanelSettingsUseScreenRelativeScaling()
+        {
+            PanelSettings panel =
+                AssetDatabase.LoadAssetAtPath<PanelSettings>(
+                    RuntimeModelReviewerPaths.PanelSettings);
+
+            Assert.That(panel, Is.Not.Null);
+            Assert.AreEqual(
+                PanelScaleMode.ScaleWithScreenSize,
+                panel.scaleMode);
+            Assert.AreEqual(
+                new Vector2Int(800, 800),
+                panel.referenceResolution);
+            Assert.AreEqual(
+                PanelScreenMatchMode.Expand,
+                panel.screenMatchMode);
+        }
+
+        [Test]
+        public void ReviewerSceneAuthoringRepairsPanelScalingDrift()
+        {
+            PanelSettings panel =
+                AssetDatabase.LoadAssetAtPath<PanelSettings>(
+                    RuntimeModelReviewerPaths.PanelSettings);
+            Assert.That(panel, Is.Not.Null);
+
+            panel.scaleMode =
+                PanelScaleMode.ConstantPhysicalSize;
+            panel.referenceResolution =
+                new Vector2Int(1200, 800);
+            panel.screenMatchMode =
+                PanelScreenMatchMode.MatchWidthOrHeight;
+            EditorUtility.SetDirty(panel);
+            AssetDatabase.SaveAssets();
+
+            RuntimeModelReviewerSceneAuthoring
+                .EnsureShellScene();
+
+            panel =
+                AssetDatabase.LoadAssetAtPath<PanelSettings>(
+                    RuntimeModelReviewerPaths.PanelSettings);
+            Assert.AreEqual(
+                PanelScaleMode.ScaleWithScreenSize,
+                panel.scaleMode);
+            Assert.AreEqual(
+                new Vector2Int(800, 800),
+                panel.referenceResolution);
+            Assert.AreEqual(
+                PanelScreenMatchMode.Expand,
+                panel.screenMatchMode);
+        }
+
+        [Test]
         public void ReviewerSceneBindsRuntimePanelSettingsAndVisualTree()
         {
             EditorSceneManager.OpenScene(
@@ -551,6 +666,19 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.IsTrue(float.IsFinite(bounds.size.x));
             Assert.IsTrue(float.IsFinite(bounds.size.y));
             Assert.IsTrue(float.IsFinite(bounds.size.z));
+        }
+
+        private static bool IsInside(
+            VisualElement element,
+            VisualElement ancestor)
+        {
+            VisualElement current = element;
+            while (current != null &&
+                   current != ancestor)
+            {
+                current = current.parent;
+            }
+            return current == ancestor;
         }
 
         private static void AssertInside(

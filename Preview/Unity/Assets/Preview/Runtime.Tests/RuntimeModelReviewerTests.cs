@@ -926,43 +926,145 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
-        public void SafeAreaBottomInset_MapsScreenPixelsIntoPanelSpace()
+        public void SafeAreaInsets_MapAllScreenEdgesIntoPanelSpace()
         {
-            Assert.That(
+            RuntimeReviewerSafeAreaInsets insets =
                 RuntimeModelReviewerController
-                    .ComputeBottomSafeAreaInset(
+                    .ComputeSafeAreaInsets(
+                        new Rect(
+                            30f,
+                            120f,
+                            1020f,
+                            1760f),
+                        1080f,
+                        2000f,
+                        800f,
+                        1400f);
+
+            Assert.That(
+                insets.Left,
+                Is.EqualTo(22.2222f)
+                    .Within(0.001f));
+            Assert.That(
+                insets.Right,
+                Is.EqualTo(22.2222f)
+                    .Within(0.001f));
+            Assert.That(
+                insets.Bottom,
+                Is.EqualTo(84f)
+                    .Within(0.001f));
+            Assert.That(
+                insets.Top,
+                Is.EqualTo(84f)
+                    .Within(0.001f));
+        }
+
+        [Test]
+        public void SafeAreaInsets_ZeroAndInvalidGeometryAreSafe()
+        {
+            RuntimeReviewerSafeAreaInsets zero =
+                RuntimeModelReviewerController
+                    .ComputeSafeAreaInsets(
                         new Rect(
                             0f,
-                            200f,
+                            0f,
+                            1920f,
+                            1080f),
+                        1920f,
+                        1080f,
+                        1422f,
+                        800f);
+            Assert.AreEqual(0f, zero.Left);
+            Assert.AreEqual(0f, zero.Top);
+            Assert.AreEqual(0f, zero.Right);
+            Assert.AreEqual(0f, zero.Bottom);
+
+            RuntimeReviewerSafeAreaInsets invalid =
+                RuntimeModelReviewerController
+                    .ComputeSafeAreaInsets(
+                        new Rect(),
+                        0f,
+                        1080f,
+                        800f,
+                        800f);
+            Assert.AreEqual(0f, invalid.Left);
+            Assert.AreEqual(0f, invalid.Top);
+            Assert.AreEqual(0f, invalid.Right);
+            Assert.AreEqual(0f, invalid.Bottom);
+        }
+
+        [Test]
+        public void SafeAreaInsets_RecomputeAcrossPortraitAndLandscapeGeometry()
+        {
+            RuntimeReviewerSafeAreaInsets portrait =
+                RuntimeModelReviewerController
+                    .ComputeSafeAreaInsets(
+                        new Rect(
+                            0f,
+                            90f,
                             1080f,
-                            1800f),
-                        2000f,
-                        1000f),
-                Is.EqualTo(100f)
+                            2220f),
+                        1080f,
+                        2400f,
+                        800f,
+                        1777.7778f);
+            RuntimeReviewerSafeAreaInsets landscape =
+                RuntimeModelReviewerController
+                    .ComputeSafeAreaInsets(
+                        new Rect(
+                            90f,
+                            0f,
+                            2220f,
+                            1080f),
+                        2400f,
+                        1080f,
+                        1777.7778f,
+                        800f);
+
+            Assert.That(
+                portrait.Bottom,
+                Is.EqualTo(66.6667f)
+                    .Within(0.001f));
+            Assert.That(
+                portrait.Top,
+                Is.EqualTo(66.6667f)
+                    .Within(0.001f));
+            Assert.That(
+                landscape.Left,
+                Is.EqualTo(66.6667f)
+                    .Within(0.001f));
+            Assert.That(
+                landscape.Right,
+                Is.EqualTo(66.6667f)
+                    .Within(0.001f));
+        }
+
+        [Test]
+        public void InteractionDeckBudget_IsFortyPercentOfUsablePanelHeight()
+        {
+            var insets =
+                new RuntimeReviewerSafeAreaInsets(
+                    20f,
+                    60f,
+                    20f,
+                    40f);
+            Assert.That(
+                RuntimeModelReviewerController
+                    .ComputeInteractionDeckMaxHeight(
+                        1600f,
+                        insets),
+                Is.EqualTo(600f)
                     .Within(0.0001f));
             Assert.That(
                 RuntimeModelReviewerController
-                    .ComputeBottomSafeAreaInset(
-                        new Rect(
-                            0f,
-                            0f,
-                            1080f,
-                            2000f),
-                        2000f,
-                        1000f),
-                Is.EqualTo(0f)
-                    .Within(0.0001f));
-            Assert.That(
-                RuntimeModelReviewerController
-                    .ComputeBottomSafeAreaInset(
-                        new Rect(
-                            0f,
-                            5000f,
-                            1080f,
-                            100f),
-                        2000f,
-                        1000f),
-                Is.EqualTo(1000f)
+                    .ComputeInteractionDeckMaxHeight(
+                        800f,
+                        new RuntimeReviewerSafeAreaInsets(
+                            60f,
+                            20f,
+                            60f,
+                            20f)),
+                Is.EqualTo(304f)
                     .Within(0.0001f));
         }
 
