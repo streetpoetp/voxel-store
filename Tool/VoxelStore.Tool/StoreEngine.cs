@@ -72,12 +72,12 @@ public sealed class AssetHealth
     public List<string> SlotInstances { get; } = new();
     public Dictionary<string, int> SlotCounts { get; } = new(StringComparer.Ordinal);
     public List<PoseFamilyCoverage> PoseCoverage { get; } = new();
-    public string? AnimationProfile { get; set; }
-    public bool AnimationCoverageComplete { get; set; }
-    public List<string> RequiredAnimationClips { get; } = new();
-    public List<string> MissingAnimationClips { get; } = new();
-    public List<string> InvalidAnimationClips { get; } = new();
-    public List<string> DuplicateAnimationTakes { get; } = new();
+    public string? PoseProfile { get; set; }
+    public bool PoseCoverageComplete { get; set; }
+    public List<string> RequiredPoses { get; } = new();
+    public List<string> MissingPoses { get; } = new();
+    public List<string> InvalidPoses { get; } = new();
+    public List<string> DuplicatePoseTakes { get; } = new();
     public bool BasePublished { get; set; }
     public bool Published { get; set; }
     public string? FailedGate { get; set; }
@@ -109,7 +109,7 @@ public sealed record PreviewPlanUnit(
     string Palette,
     string GeneratedVox,
     string? GeneratedAnimation,
-    string AnimationProfile,
+    string PoseProfile,
     IReadOnlyList<PreviewPlanPose> RequiredPoses,
     IReadOnlyList<PreviewPlanPoseFamily> Comparisons,
     bool Candidate);
@@ -332,29 +332,29 @@ public sealed class StoreEngine
     public StoreSnapshot Scan(bool writeDerived, bool writeCompatibility)
         => Scan(DiscoverAssets(), writeDerived, writeCompatibility);
 
-    public AnimationProfileResolution ResolveAnimationProfile(
-        AnimationProfileIntent intent,
+    public PoseProfileResolution ResolvePoseProfile(
+        PoseProfileIntent intent,
         string? decision = null,
         string? profileId = null)
     {
-        var resolver = new AnimationProfileResolver(
-            AnimationProfilePolicy.Load(_root));
+        var resolver = new PoseProfileResolver(
+            PoseProfilePolicy.Load(_root));
         return string.IsNullOrWhiteSpace(decision)
             ? resolver.Analyze(intent)
             : resolver.Resolve(intent, decision, profileId);
     }
 
-    public AnimationProfileResolution ResolveAnimationProfileForAsset(
+    public PoseProfileResolution ResolvePoseProfileForAsset(
         string assetId,
         string? decision = null,
         string? profileId = null)
     {
         AssetRecord asset = RequireAsset(assetId);
-        AnimationProfilePolicy policy =
-            AnimationProfilePolicy.Load(_root);
-        AnimationProfileDefinition selected =
+        PoseProfilePolicy policy =
+            PoseProfilePolicy.Load(_root);
+        PoseProfileDefinition selected =
             policy.Resolve(asset.Manifest);
-        var intent = new AnimationProfileIntent
+        var intent = new PoseProfileIntent
         {
             AssetId = asset.Manifest.Id,
             Kind = asset.Manifest.Kind,
@@ -362,29 +362,29 @@ public sealed class StoreEngine
             Required = selected.Required.ToList(),
             Optional = selected.Optional.ToList()
         };
-        var resolver = new AnimationProfileResolver(policy);
+        var resolver = new PoseProfileResolver(policy);
         return string.IsNullOrWhiteSpace(decision)
             ? resolver.Resolve(
                 intent,
                 "reuse",
-                asset.Manifest.AnimationProfile)
+                asset.Manifest.PoseProfile)
             : resolver.Resolve(intent, decision, profileId);
     }
 
-    public AnimationProfileMutationResult ExtendAnimationProfileForm(
+    public PoseProfileMutationResult ExtendPoseProfileForm(
         string profileId,
         string form,
         bool write) =>
-        new AnimationProfilePolicyEditor(_root).ExtendForm(
+        new PoseProfilePolicyEditor(_root).ExtendForm(
             profileId,
             form,
             DiscoverAssets().Select(asset => asset.Manifest),
             write);
 
-    public AnimationProfileMutationResult CreateAnimationProfile(
-        AnimationProfileCreateRequest request,
+    public PoseProfileMutationResult CreatePoseProfile(
+        PoseProfileCreateRequest request,
         bool write) =>
-        new AnimationProfilePolicyEditor(_root).CreateProfile(
+        new PoseProfilePolicyEditor(_root).CreateProfile(
             request,
             DiscoverAssets().Select(asset => asset.Manifest),
             write);
@@ -395,12 +395,12 @@ public sealed class StoreEngine
         bool writeCompatibility)
     {
         StorePolicy policy = LoadStorePolicy();
-        AnimationProfilePolicy animationProfiles = AnimationProfilePolicy.Load(_root);
+        PoseProfilePolicy poseProfiles = PoseProfilePolicy.Load(_root);
         CollectionManifest collection = LoadCollection(policy);
         var healthById = new Dictionary<string, AssetHealth>(StringComparer.Ordinal);
 
         foreach (AssetRecord asset in assets)
-            healthById.Add(asset.Manifest.Id, EvaluateBaseHealth(asset, policy, animationProfiles));
+            healthById.Add(asset.Manifest.Id, EvaluateBaseHealth(asset, policy, poseProfiles));
 
         List<CompatibilityResult> compatibility =
             EvaluateCompatibility(assets, healthById, writeCompatibility);
@@ -510,8 +510,8 @@ public sealed class StoreEngine
         IReadOnlySet<string>? candidateIds = null)
     {
         var byId = assets.ToDictionary(x => x.Manifest.Id, StringComparer.Ordinal);
-        AnimationProfilePolicy animationProfiles =
-            AnimationProfilePolicy.Load(root);
+        PoseProfilePolicy poseProfiles =
+            PoseProfilePolicy.Load(root);
         candidateIds ??= new HashSet<string>(
             StringComparer.Ordinal);
         return new PreviewPlan
@@ -538,25 +538,25 @@ public sealed class StoreEngine
                         File.Exists(generatedAnimation)
                             ? ToRepositoryRelative(root, generatedAnimation)
                             : null,
-                        x.AnimationProfile
+                        x.PoseProfile
                             ?? throw new InvalidDataException(
-                                $"Preview unit '{x.Id}' has no resolved animation profile."),
-                        x.RequiredAnimationClips
+                                $"Preview unit '{x.Id}' has no resolved pose profile."),
+                        x.RequiredPoses
                             .Select(name =>
                             {
-                                PoseAnimationClipIdentity identity =
-                                    PoseAnimationClipName.Parse(
+                                PoseTakeIdentity identity =
+                                    PoseTakeName.Parse(
                                         name,
-                                        animationProfiles.Families.Keys);
+                                        poseProfiles.Families.Keys);
                                 return new PreviewPlanPose(
                                     name,
-                                    animationProfiles.LoopFor(
+                                    poseProfiles.LoopFor(
                                         identity.Family));
                             })
                             .ToArray(),
                         BuildPreviewComparisons(
-                            x.RequiredAnimationClips,
-                            animationProfiles),
+                            x.RequiredPoses,
+                            poseProfiles),
                         candidateIds.Contains(x.Id) &&
                         !x.Published);
                 })
@@ -566,14 +566,14 @@ public sealed class StoreEngine
 
     internal static IReadOnlyList<PreviewPlanPoseFamily> BuildPreviewComparisons(
         IEnumerable<string> clipNames,
-        AnimationProfilePolicy animationProfiles)
+        PoseProfilePolicy poseProfiles)
     {
         return clipNames.Select(name =>
             {
-                PoseAnimationClipIdentity identity =
-                    PoseAnimationClipName.Parse(
+                PoseTakeIdentity identity =
+                    PoseTakeName.Parse(
                         name,
-                        animationProfiles.Families.Keys);
+                        poseProfiles.Families.Keys);
                 return new { Name = name, Identity = identity };
             })
             .GroupBy(
@@ -597,7 +597,7 @@ public sealed class StoreEngine
                         StringComparer.Ordinal))
                     throw new InvalidDataException(
                         $"Preview family '{family}' does not contain exact base/V1/V2/V3 takes.");
-                bool loop = animationProfiles.LoopFor(family);
+                bool loop = poseProfiles.LoopFor(family);
                 return new PreviewPlanPoseFamily(
                     family,
                     loop,
@@ -625,7 +625,7 @@ public sealed class StoreEngine
     }
 
 
-    internal AnimationTemplateApplicationEvidence ApplyAnimationTemplates(string assetId, bool provisional, bool write)
+    internal PoseCompositionEvidence ComposePoses(string assetId, bool provisional, bool write)
     {
         var asset = RequireAsset(assetId);
         var store = LoadStorePolicy();
@@ -634,16 +634,16 @@ public sealed class StoreEngine
         if (IsReferenceDrivenDensity(asset.Manifest))
             ValidateDensityEvidence(asset, store);
         ValidateSource(asset);
-        return new AnimationTemplateWorkflow(_root, _provider)
-            .Apply(asset, AnimationProfilePolicy.Load(_root), provisional, write);
+        return new PoseWorkflow(_root, _provider)
+            .Apply(asset, PoseProfilePolicy.Load(_root), provisional, write);
     }
 
-    private AnimationTemplateSourcePlan ValidateTemplateApplication(
+    private PoseCompositionPlan ValidatePoseComposition(
         AssetRecord asset,
-        AnimationProfilePolicy profiles,
+        PoseProfilePolicy profiles,
         bool allowProvisional)
     {
-        return new AnimationTemplateWorkflow(_root, _provider)
+        return new PoseWorkflow(_root, _provider)
             .Validate(
                 asset,
                 profiles,
@@ -657,7 +657,7 @@ public sealed class StoreEngine
         AssetRecord asset = RequireAsset(assetId);
         ValidateManifest(asset);
         ValidateReference(asset);
-        return AnimationTemplateSource.StripInlineAnimations(
+        return PoseCompositionSource.StripInlineAnimations(
             asset,
             write);
     }
@@ -671,7 +671,7 @@ public sealed class StoreEngine
                          asset => asset.Manifest.Id,
                          StringComparer.Ordinal))
         {
-            if (AnimationTemplateSource.StripInlineAnimations(
+            if (PoseCompositionSource.StripInlineAnimations(
                     asset,
                     write))
                 changed.Add(asset.Manifest.Id);
@@ -689,10 +689,10 @@ public sealed class StoreEngine
                 asset,
                 writeGenerated);
 
-        AnimationProfilePolicy profiles =
-            AnimationProfilePolicy.Load(_root);
-        AnimationTemplateSourcePlan plan =
-            ValidateTemplateApplication(
+        PoseProfilePolicy profiles =
+            PoseProfilePolicy.Load(_root);
+        PoseCompositionPlan plan =
+            ValidatePoseComposition(
                 asset,
                 profiles,
                 allowProvisional);
@@ -702,7 +702,7 @@ public sealed class StoreEngine
             writeGenerated);
     }
 
-    internal IReadOnlyList<AnimationTemplateApproval> ApproveAnimationTemplates(
+    internal IReadOnlyList<PoseApproval> ApprovePoses(
         string assetId,
         string captureReportPath,
         string visualReviewPath)
@@ -715,11 +715,11 @@ public sealed class StoreEngine
             ValidateDensityEvidence(asset, store);
         ValidateSource(asset);
 
-        AnimationProfilePolicy policy =
-            AnimationProfilePolicy.Load(_root);
+        PoseProfilePolicy policy =
+            PoseProfilePolicy.Load(_root);
         var workflow =
-            new AnimationTemplateWorkflow(_root, _provider);
-        AnimationTemplateSourcePlan plan = workflow.Validate(
+            new PoseWorkflow(_root, _provider);
+        PoseCompositionPlan plan = workflow.Validate(
             asset,
             policy,
             allowProvisional: true);
@@ -728,27 +728,27 @@ public sealed class StoreEngine
                 asset,
                 plan.Compilation,
                 writeGenerated: false);
-        ProfileAnimationCoverage.Evaluate(
+        PoseProfileCoverage.Evaluate(
                 policy,
                 asset.Manifest,
                 compiled.Compilation.Animations)
             .RequireComplete(asset.Manifest.Id);
-        ProfileAnimationQuality quality =
-            ProfileAnimationQuality.Evaluate(
+        PoseProfileQuality quality =
+            PoseProfileQuality.Evaluate(
                 policy,
                 asset.Manifest,
                 compiled.Compilation);
         if (!quality.Complete)
             throw new InvalidDataException(
-                "Template approval cannot accept mechanically invalid choreography.");
+                "Pose approval cannot accept mechanically invalid choreography.");
 
         string[] clips = compiled.Compilation.Animations
             .Select(x => x.Name)
             .ToArray();
         IReadOnlyList<PreviewPlanPoseFamily> comparisons =
             BuildPreviewComparisons(clips, policy);
-        AnimationVisualReviewValidation review =
-            AnimationVisualReview.Validate(
+        PoseVisualReviewValidation review =
+            PoseVisualReview.Validate(
                 asset.Manifest.Id,
                 comparisons,
                 captureReportPath,
@@ -765,10 +765,10 @@ public sealed class StoreEngine
         AssetRecord asset = RequireAsset(assetId);
         if (LoadStorePolicy().Version == 3)
         {
-            AnimationTemplateSourcePlan plan =
-                ValidateTemplateApplication(
+            PoseCompositionPlan plan =
+                ValidatePoseComposition(
                     asset,
-                    AnimationProfilePolicy.Load(_root),
+                    PoseProfilePolicy.Load(_root),
                     allowProvisional: true);
             _provider.Compile(
                 asset,
@@ -798,9 +798,9 @@ public sealed class StoreEngine
         AssetRecord asset = RequireAsset(assetId);
         if (LoadStorePolicy().Version == 3)
         {
-            var policy = AnimationProfilePolicy.Load(_root);
-            AnimationTemplateSourcePlan plan =
-                ValidateTemplateApplication(
+            var policy = PoseProfilePolicy.Load(_root);
+            PoseCompositionPlan plan =
+                ValidatePoseComposition(
                     asset,
                     policy,
                     allowProvisional: false);
@@ -808,26 +808,26 @@ public sealed class StoreEngine
                 asset,
                 plan.Compilation,
                 writeGenerated: false);
-            ValidateAnimationReview(asset, compiled, policy);
+            ValidatePoseReview(asset, compiled, policy);
         }
         SealReference(assetId);
         WriteProofAudit(asset);
     }
 
-    public AnimationReviewEvidence AcceptAnimationReview(
+    public PoseReviewEvidence AcceptPoseReview(
         string assetId,
         string captureReportPath,
         string? visualReviewPath = null)
     {
         AssetRecord asset = RequireAsset(assetId);
-        AnimationProfilePolicy policy = AnimationProfilePolicy.Load(_root);
-        bool templateManaged =
-            File.Exists(AnimationTemplateProvenance.PathFor(asset));
+        PoseProfilePolicy policy = PoseProfilePolicy.Load(_root);
+        bool poseManaged =
+            File.Exists(PoseCompositionProvenance.PathFor(asset));
         HeroVoxelProvider.CompiledAsset compiled;
-        if (templateManaged || LoadStorePolicy().Version == 3)
+        if (poseManaged || LoadStorePolicy().Version == 3)
         {
-            AnimationTemplateSourcePlan plan =
-                ValidateTemplateApplication(
+            PoseCompositionPlan plan =
+                ValidatePoseComposition(
                     asset,
                     policy,
                     allowProvisional: false);
@@ -842,24 +842,24 @@ public sealed class StoreEngine
                 asset,
                 writeGenerated: false);
         }
-        ProfileAnimationCoverage coverage =
-            ProfileAnimationCoverage.Evaluate(
+        PoseProfileCoverage coverage =
+            PoseProfileCoverage.Evaluate(
                 policy,
                 asset.Manifest,
                 compiled.Compilation.Animations);
         coverage.RequireComplete(asset.Manifest.Id);
-        ProfileAnimationQuality quality =
-            ProfileAnimationQuality.Evaluate(
+        PoseProfileQuality quality =
+            PoseProfileQuality.Evaluate(
                 policy,
                 asset.Manifest,
                 compiled.Compilation);
         if (!quality.Complete)
             throw new InvalidDataException(
-                "Animation review cannot accept mechanically invalid choreography.");
+                "Pose review cannot accept mechanically invalid choreography.");
         string report = Path.GetFullPath(captureReportPath);
         if (!File.Exists(report))
             throw new FileNotFoundException(
-                "Animation capture report is missing.",
+                "Pose capture report is missing.",
                 report);
         string captureDirectory = Path.GetDirectoryName(report)!;
         string captureDirectoryPrefix =
@@ -871,7 +871,7 @@ public sealed class StoreEngine
         if (!json.RootElement.TryGetProperty("captures", out JsonElement captures) ||
             captures.ValueKind != JsonValueKind.Array)
             throw new InvalidDataException(
-                "Animation capture report has no captures array.");
+                "Pose capture report has no captures array.");
 
         string[] clips = compiled.Compilation.Animations
             .Select(x => x.Name)
@@ -891,7 +891,7 @@ public sealed class StoreEngine
                 capture.GetProperty("file").GetString() ?? string.Empty;
             if (checkpoint.Length == 0 || file.Length == 0)
                 throw new InvalidDataException(
-                    "Animation capture report contains an empty checkpoint/file.");
+                    "Pose capture report contains an empty checkpoint/file.");
             string assetPrefix = asset.Manifest.Id + "__";
             if (!checkpoint.StartsWith(assetPrefix, StringComparison.Ordinal))
                 continue;
@@ -902,7 +902,7 @@ public sealed class StoreEngine
                     StringComparison.OrdinalIgnoreCase) ||
                 !File.Exists(image))
                 throw new InvalidDataException(
-                    $"Animation capture image is missing or escapes its report directory: '{file}'.");
+                    $"Pose capture image is missing or escapes its report directory: '{file}'.");
             imageHashes[file] = EvidenceHash.HashFile(image);
             foreach (string clip in clips)
             {
@@ -915,27 +915,27 @@ public sealed class StoreEngine
         {
             if (points.Count < 2)
                 throw new InvalidDataException(
-                    $"Animation review requires at least two graphical checkpoints for '{asset.Manifest.Id}' clip '{clip}'.");
+                    $"Pose review requires at least two graphical checkpoints for '{asset.Manifest.Id}' clip '{clip}'.");
             points.Sort(StringComparer.Ordinal);
         }
 
-        AnimationVisualReviewValidation? visualReview = null;
+        PoseVisualReviewValidation? visualReview = null;
         string evidenceDirectory =
-            Path.Combine(asset.ProofDirectory, "Animation");
+            Path.Combine(asset.ProofDirectory, "Pose");
         Directory.CreateDirectory(evidenceDirectory);
         string acceptedVisualReview =
             Path.Combine(
                 evidenceDirectory,
                 "visual-review.accepted.json");
-        if (templateManaged)
+        if (poseManaged)
         {
             if (string.IsNullOrWhiteSpace(visualReviewPath))
                 throw new InvalidDataException(
-                    "Template-managed animation review requires explicit visual-review JSON.");
+                    "Pose-managed pose review requires explicit visual-review JSON.");
             IReadOnlyList<PreviewPlanPoseFamily> comparisons =
                 BuildPreviewComparisons(clips, policy);
             visualReview =
-                AnimationVisualReview.Validate(
+                PoseVisualReview.Validate(
                     asset.Manifest.Id,
                     comparisons,
                     report,
@@ -955,12 +955,12 @@ public sealed class StoreEngine
         HeroVoxelProvider.Resolution provider = _provider.Resolve();
         string generatedAnimation = compiled.GeneratedAnimationPath
             ?? throw new InvalidDataException(
-                "Animation review requires generated animation output.");
-        var evidence = new AnimationReviewEvidence
+                "Pose review requires generated animation output.");
+        var evidence = new PoseReviewEvidence
         {
             Version = 1,
             Outcome = "pass",
-            AnimationProfile = asset.Manifest.AnimationProfile ?? string.Empty,
+            PoseProfile = asset.Manifest.PoseProfile ?? string.Empty,
             ManifestSha256 = EvidenceHash.HashFile(asset.ManifestPath),
             SourceSha256 = EvidenceHash.HashFile(
                 asset.SourceBase + ".voxel.yaml"),
@@ -968,25 +968,25 @@ public sealed class StoreEngine
                 asset.PalettePath),
             GeneratedAnimationSha256 =
                 EvidenceHash.HashFile(generatedAnimation),
-            AnimationProfilesSha256 = EvidenceHash.HashFile(
+            PoseProfilesSha256 = EvidenceHash.HashFile(
                 Path.Combine(
                     _root,
                     "Store",
-                    "animation-profiles.yaml")),
+                    "pose-profiles.yaml")),
             HeroStudioRevision = provider.Lock.HeroStudioRevision,
             HeroVoxelWorkflowSha256 = provider.Lock.WorkflowSha256,
             CaptureReportSha256 =
                 visualReview?.CaptureReportSha256 ??
                 EvidenceHash.HashFile(report),
-            TemplateApplicationSha256 = templateManaged
-                ? EvidenceHash.HashFile(AnimationTemplateProvenance.PathFor(asset))
+            PoseCompositionSha256 = poseManaged
+                ? EvidenceHash.HashFile(PoseCompositionProvenance.PathFor(asset))
                 : null,
             VisualReviewSha256 =
                 visualReview?.VisualReviewSha256,
-            ReviewedClips = clips.ToList(),
-            ClipCheckpoints = checkpoints,
+            ReviewedPoses = clips.ToList(),
+            PoseCheckpoints = checkpoints,
             CaptureImageSha256 = imageHashes,
-            FamilyComparisonCheckpoints =
+            PoseFamilyComparisonCheckpoints =
                 visualReview?.ComparisonCheckpoints.ToDictionary(
                     pair => pair.Key,
                     pair => pair.Value,
@@ -1097,7 +1097,6 @@ public sealed class StoreEngine
             if (!File.Exists(sourcePath) || !File.Exists(previewPath))
                 throw new InvalidDataException(
                     $"Density candidate VPU {vpu} is missing source or preview evidence.");
-
             string sourceHash = EvidenceHash.HashFile(sourcePath);
             string previewHash = EvidenceHash.HashFile(previewPath);
             if (!string.Equals(sourceHash, audit.SourceSha256, StringComparison.OrdinalIgnoreCase))
@@ -1163,7 +1162,7 @@ public sealed class StoreEngine
     private AssetHealth EvaluateBaseHealth(
         AssetRecord asset,
         StorePolicy policy,
-        AnimationProfilePolicy animationProfiles)
+        PoseProfilePolicy poseProfiles)
     {
         var health = new AssetHealth
         {
@@ -1174,7 +1173,7 @@ public sealed class StoreEngine
             AttachmentCapability = asset.Manifest.Attachment?.Capability,
             AttachmentSide = asset.Manifest.Attachment?.Side,
             AttachmentAnchor = asset.Manifest.Attachment?.Anchor,
-            AnimationProfile = asset.Manifest.AnimationProfile
+            PoseProfile = asset.Manifest.PoseProfile
         };
         AddGate(health, "manifest", () => ValidateManifest(asset));
         AddGate(health, "reference", () => ValidateReference(asset));
@@ -1184,9 +1183,9 @@ public sealed class StoreEngine
         {
             string source = ValidateSource(asset);
             if (policy.Version == 3)
-                ValidateTemplateApplication(
+                ValidatePoseComposition(
                     asset,
-                    animationProfiles,
+                    poseProfiles,
                     allowProvisional: true);
             return source;
         });
@@ -1203,33 +1202,33 @@ public sealed class StoreEngine
                 ValidateEquipmentCompositionFrame(
                     compiled.Compilation,
                     asset.Manifest.Attachment ?? throw new InvalidDataException("Equipment attachment metadata is missing."));
-            ProfileAnimationCoverage animationCoverage =
-                ProfileAnimationCoverage.Evaluate(
-                    animationProfiles,
+            PoseProfileCoverage animationCoverage =
+                PoseProfileCoverage.Evaluate(
+                    poseProfiles,
                     asset.Manifest,
                     compiled.Compilation.Animations);
             PopulateAssetProjection(
                 health,
                 compiled.Compilation,
-                animationProfiles,
+                poseProfiles,
                 animationCoverage,
                 quality: null);
             animationCoverage.RequireComplete(asset.Manifest.Id);
-            ProfileAnimationQuality animationQuality =
-                ProfileAnimationQuality.Evaluate(
-                    animationProfiles,
+            PoseProfileQuality animationQuality =
+                PoseProfileQuality.Evaluate(
+                    poseProfiles,
                     asset.Manifest,
                     compiled.Compilation);
             PopulateAssetProjection(
                 health,
                 compiled.Compilation,
-                animationProfiles,
+                poseProfiles,
                 animationCoverage,
                 animationQuality);
             if (!animationQuality.Complete)
             {
                 throw new InvalidDataException(
-                    $"Animation choreography is invalid for '{asset.Manifest.Id}': " +
+                    $"Pose choreography is invalid for '{asset.Manifest.Id}': " +
                     string.Join("; ", animationQuality.InvalidTakes.Concat(
                         animationQuality.DuplicateTakes)));
             }
@@ -1257,21 +1256,21 @@ public sealed class StoreEngine
             }
             return compiled.GeneratedVoxPath;
         });
-        AddGate(health, "animation-proof", () =>
+        AddGate(health, "pose-proof", () =>
         {
             compiled ??= CompileEffective(
                 asset,
                 writeGenerated: false,
                 allowProvisional: true);
             if (policy.Version == 3)
-                ValidateTemplateApplication(
+                ValidatePoseComposition(
                     asset,
-                    animationProfiles,
+                    poseProfiles,
                     allowProvisional: false);
-            return ValidateAnimationReview(
+            return ValidatePoseReview(
                 asset,
                 compiled,
-                animationProfiles);
+                poseProfiles);
         });
         AddGate(health, "proof", () => ValidateProof(asset));
         AddGate(health, "budget", () =>
@@ -1777,57 +1776,57 @@ public sealed class StoreEngine
         return spec;
     }
 
-    private string ValidateAnimationReview(
+    private string ValidatePoseReview(
         AssetRecord asset,
         HeroVoxelProvider.CompiledAsset compiled,
-        AnimationProfilePolicy animationProfiles)
+        PoseProfilePolicy poseProfiles)
     {
         string path = Path.Combine(
             asset.ProofDirectory,
-            "Animation",
+            "Pose",
             "review.generated.json");
         if (!File.Exists(path))
             throw new InvalidDataException(
-                "Required animation review evidence is missing.");
-        AnimationReviewEvidence evidence =
-            JsonSerializer.Deserialize<AnimationReviewEvidence>(
+                "Required pose review evidence is missing.");
+        PoseReviewEvidence evidence =
+            JsonSerializer.Deserialize<PoseReviewEvidence>(
                 File.ReadAllText(path),
                 JsonOptions)
             ?? throw new InvalidDataException(
-                "Animation review evidence is invalid.");
+                "Pose review evidence is invalid.");
         if (evidence.Version != 1 ||
             !string.Equals(
                 evidence.Outcome,
                 "pass",
                 StringComparison.Ordinal))
             throw new InvalidDataException(
-                "Animation review evidence is not an accepted v1 review.");
+                "Pose review evidence is not an accepted v1 review.");
         string profile =
-            asset.Manifest.AnimationProfile
+            asset.Manifest.PoseProfile
             ?? throw new InvalidDataException(
-                "Animation profile is required.");
+                "Pose profile is required.");
         if (!string.Equals(
-                evidence.AnimationProfile,
+                evidence.PoseProfile,
                 profile,
                 StringComparison.Ordinal))
             throw new InvalidDataException(
-                "Animation review profile is stale.");
-        bool templateManaged =
-            File.Exists(AnimationTemplateProvenance.PathFor(asset)) ||
+                "Pose review profile is stale.");
+        bool poseManaged =
+            File.Exists(PoseCompositionProvenance.PathFor(asset)) ||
             LoadStorePolicy().Version == 3;
-        if (templateManaged)
+        if (poseManaged)
         {
-            string templateApplication =
-                AnimationTemplateProvenance.PathFor(asset);
-            if (!File.Exists(templateApplication) ||
-                evidence.TemplateApplicationSha256 !=
-                EvidenceHash.HashFile(templateApplication))
+            string poseComposition =
+                PoseCompositionProvenance.PathFor(asset);
+            if (!File.Exists(poseComposition) ||
+                evidence.PoseCompositionSha256 !=
+                EvidenceHash.HashFile(poseComposition))
                 throw new InvalidDataException(
-                    "Animation review template application hash is stale.");
+                    "Pose review pose composition hash is stale.");
             string visualReview =
                 Path.Combine(
                     asset.ProofDirectory,
-                    "Animation",
+                    "Pose",
                     "visual-review.accepted.json");
             if (!File.Exists(visualReview) ||
                 !IsSha256(evidence.VisualReviewSha256) ||
@@ -1836,22 +1835,22 @@ public sealed class StoreEngine
                     EvidenceHash.HashFile(visualReview),
                     StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException(
-                    "Animation review visual judgment is missing or stale.");
+                    "Pose review visual judgment is missing or stale.");
         }
 
         HeroVoxelProvider.Resolution provider = _provider.Resolve();
         string generatedAnimation = compiled.GeneratedAnimationPath
             ?? throw new InvalidDataException(
-                "Animation review requires generated animation output.");
+                "Pose review requires generated animation output.");
         var expectedHashes = new List<(string Actual, string Expected, string Label)>
         {
             (evidence.ManifestSha256, EvidenceHash.HashFile(asset.ManifestPath), "manifest"),
             (evidence.PaletteSha256, EvidenceHash.HashFile(asset.PalettePath), "palette"),
             (evidence.GeneratedAnimationSha256, EvidenceHash.HashFile(generatedAnimation), "generated animation"),
-            (evidence.AnimationProfilesSha256, EvidenceHash.HashFile(
-                Path.Combine(_root, "Store", "animation-profiles.yaml")), "animation profile policy")
+            (evidence.PoseProfilesSha256, EvidenceHash.HashFile(
+                Path.Combine(_root, "Store", "pose-profiles.yaml")), "pose profile policy")
         };
-        if (!templateManaged)
+        if (!poseManaged)
             expectedHashes.Add(
                 (evidence.SourceSha256,
                  EvidenceHash.HashFile(asset.SourceBase + ".voxel.yaml"),
@@ -1863,7 +1862,7 @@ public sealed class StoreEngine
                     expected,
                     StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException(
-                    $"Animation review {label} hash is stale.");
+                    $"Pose review {label} hash is stale.");
         }
         if (!string.Equals(
                 evidence.HeroStudioRevision,
@@ -1874,23 +1873,23 @@ public sealed class StoreEngine
                 provider.Lock.WorkflowSha256,
                 StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException(
-                "Animation review provider identity is stale.");
+                "Pose review provider identity is stale.");
 
         string[] expectedClips = compiled.Compilation.Animations
             .Select(x => x.Name)
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToArray();
-        string[] reviewedClips = evidence.ReviewedClips
+        string[] reviewedClips = evidence.ReviewedPoses
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToArray();
         if (!expectedClips.SequenceEqual(
                 reviewedClips,
                 StringComparer.Ordinal))
             throw new InvalidDataException(
-                "Animation review does not cover the exact current clip inventory.");
+                "Pose review does not cover the exact current clip inventory.");
         foreach (string clip in expectedClips)
         {
-            if (!evidence.ClipCheckpoints.TryGetValue(
+            if (!evidence.PoseCheckpoints.TryGetValue(
                     clip,
                     out List<string>? checkpoints) ||
                 checkpoints.Count < 2 ||
@@ -1899,28 +1898,28 @@ public sealed class StoreEngine
                         asset.Manifest.Id + "__" + clip + "__",
                         StringComparison.Ordinal)))
                 throw new InvalidDataException(
-                    $"Animation review checkpoints are incomplete for '{clip}'.");
+                    $"Pose review checkpoints are incomplete for '{clip}'.");
         }
-        if (templateManaged)
+        if (poseManaged)
         {
             IReadOnlyList<PreviewPlanPoseFamily> comparisons =
                 BuildPreviewComparisons(
                     expectedClips,
-                    animationProfiles);
-            if (evidence.FamilyComparisonCheckpoints == null ||
-                evidence.FamilyComparisonCheckpoints.Count !=
+                    poseProfiles);
+            if (evidence.PoseFamilyComparisonCheckpoints == null ||
+                evidence.PoseFamilyComparisonCheckpoints.Count !=
                 comparisons.Count)
                 throw new InvalidDataException(
-                    "Animation review comparative family evidence is incomplete.");
+                    "Pose review comparative family evidence is incomplete.");
             foreach (PreviewPlanPoseFamily comparison in comparisons)
             {
-                if (!evidence.FamilyComparisonCheckpoints.TryGetValue(
+                if (!evidence.PoseFamilyComparisonCheckpoints.TryGetValue(
                         comparison.Family,
                         out List<string>? actual))
                     throw new InvalidDataException(
-                        $"Animation review is missing comparative evidence for '{comparison.Family}'.");
+                        $"Pose review is missing comparative evidence for '{comparison.Family}'.");
                 string[] expected =
-                    AnimationVisualReview.ExpectedCheckpoints(
+                    PoseVisualReview.ExpectedCheckpoints(
                             asset.Manifest.Id,
                             comparison)
                         .OrderBy(x => x, StringComparer.Ordinal)
@@ -1930,29 +1929,29 @@ public sealed class StoreEngine
                             expected,
                             StringComparer.Ordinal))
                     throw new InvalidDataException(
-                        $"Animation review comparative evidence is stale for '{comparison.Family}'.");
+                        $"Pose review comparative evidence is stale for '{comparison.Family}'.");
             }
         }
         if (!IsSha256(evidence.CaptureReportSha256) ||
             evidence.CaptureImageSha256.Count == 0 ||
             evidence.CaptureImageSha256.Values.Any(x => !IsSha256(x)))
             throw new InvalidDataException(
-                "Animation review capture hashes are invalid.");
+                "Pose review capture hashes are invalid.");
 
-        ProfileAnimationCoverage coverage =
-            ProfileAnimationCoverage.Evaluate(
-                animationProfiles,
+        PoseProfileCoverage coverage =
+            PoseProfileCoverage.Evaluate(
+                poseProfiles,
                 asset.Manifest,
                 compiled.Compilation.Animations);
         coverage.RequireComplete(asset.Manifest.Id);
-        ProfileAnimationQuality quality =
-            ProfileAnimationQuality.Evaluate(
-                animationProfiles,
+        PoseProfileQuality quality =
+            PoseProfileQuality.Evaluate(
+                poseProfiles,
                 asset.Manifest,
                 compiled.Compilation);
         if (!quality.Complete)
             throw new InvalidDataException(
-                "Animation review references choreography that no longer passes mechanical quality.");
+                "Pose review references choreography that no longer passes mechanical quality.");
         return path;
     }
 
@@ -2110,7 +2109,7 @@ public sealed class StoreEngine
         bool write)
     {
         var result = new List<CompatibilityResult>();
-        AnimationProfilePolicy animationProfiles = AnimationProfilePolicy.Load(_root);
+        PoseProfilePolicy poseProfiles = PoseProfilePolicy.Load(_root);
         HeroVoxelProvider.Resolution providerResolution =
             _provider.Resolve();
         AssetRecord[] equipmentAssets = assets
@@ -2129,7 +2128,7 @@ public sealed class StoreEngine
                     allowProvisional: false)
                 .Compilation;
             ValidateRigidBodyAvatar(avatarCompilation);
-            animationProfiles.Resolve(avatar.Manifest);
+            poseProfiles.Resolve(avatar.Manifest);
 
             foreach (AssetRecord equipment in equipmentAssets)
             {
@@ -2145,7 +2144,7 @@ public sealed class StoreEngine
                 ValidateEquipmentCompositionFrame(
                     equipmentCompilation,
                     attachment);
-                animationProfiles.Resolve(equipment.Manifest);
+                poseProfiles.Resolve(equipment.Manifest);
                 IReadOnlyList<CompatibilitySample> compatibilitySamples =
                     BuildCompatibilitySamples(
                         avatarCompilation,
@@ -2197,8 +2196,7 @@ public sealed class StoreEngine
                                 0f)
                             .GetSocketModelMatrix(mountSocketIndex);
                     if (!Matrix4x4.Invert(
-                            mountBind,
-                            out Matrix4x4 inverseMountBind))
+                            mountBind,                            out Matrix4x4 inverseMountBind))
                     {
                         throw new InvalidDataException(
                             "Equipment Mount bind frame is singular.");
@@ -2301,17 +2299,17 @@ public sealed class StoreEngine
                             equipmentManifestSha256 =
                                 EvidenceHash.HashFile(
                                     equipment.ManifestPath),
-                            animationProfilesSha256 =
+                            poseProfilesSha256 =
                                 EvidenceHash.HashFile(
                                     Path.Combine(
                                         _root,
                                         "Store",
-                                        "animation-profiles.yaml"))
+                                        "pose-profiles.yaml"))
                         },
                         profiles = new
                         {
-                            avatar = avatar.Manifest.AnimationProfile,
-                            equipment = equipment.Manifest.AnimationProfile
+                            avatar = avatar.Manifest.PoseProfile,
+                            equipment = equipment.Manifest.PoseProfile
                         },
                         avatar = avatar.Manifest.Id,
                         equipment = equipment.Manifest.Id,
@@ -2623,18 +2621,18 @@ public sealed class StoreEngine
     private static void PopulateAssetProjection(
         AssetHealth health,
         VoxelCompilation compilation,
-        AnimationProfilePolicy animationProfiles,
-        ProfileAnimationCoverage coverage,
-        ProfileAnimationQuality? quality)
+        PoseProfilePolicy poseProfiles,
+        PoseProfileCoverage coverage,
+        PoseProfileQuality? quality)
     {
         health.SlotInstances.Clear();
         health.SlotCounts.Clear();
         health.PoseCoverage.Clear();
-        health.RequiredAnimationClips.Clear();
-        health.MissingAnimationClips.Clear();
-        health.InvalidAnimationClips.Clear();
-        health.DuplicateAnimationTakes.Clear();
-        health.AnimationProfile = health.AnimationProfile?.Trim();
+        health.RequiredPoses.Clear();
+        health.MissingPoses.Clear();
+        health.InvalidPoses.Clear();
+        health.DuplicatePoseTakes.Clear();
+        health.PoseProfile = health.PoseProfile?.Trim();
 
         string[] clipNames = compilation.Animations
             .Select(x => x.Name)
@@ -2642,20 +2640,20 @@ public sealed class StoreEngine
             .ToArray();
 
         IReadOnlyList<PoseFamilyCoverage> poseCoverage =
-            PoseAnimationClipName.BuildCoverage(
+            PoseTakeName.BuildCoverage(
                 clipNames,
-                animationProfiles.Families.Keys);
+                poseProfiles.Families.Keys);
         health.PoseCoverage.AddRange(poseCoverage);
-        health.RequiredAnimationClips.AddRange(
+        health.RequiredPoses.AddRange(
             coverage.RequiredClips.Select(x => x.Name));
-        health.MissingAnimationClips.AddRange(coverage.MissingClips);
-        health.InvalidAnimationClips.AddRange(coverage.InvalidClips);
+        health.MissingPoses.AddRange(coverage.MissingClips);
+        health.InvalidPoses.AddRange(coverage.InvalidClips);
         if (quality != null)
         {
-            health.InvalidAnimationClips.AddRange(quality.InvalidTakes);
-            health.DuplicateAnimationTakes.AddRange(quality.DuplicateTakes);
+            health.InvalidPoses.AddRange(quality.InvalidTakes);
+            health.DuplicatePoseTakes.AddRange(quality.DuplicateTakes);
         }
-        health.AnimationCoverageComplete =
+        health.PoseCoverageComplete =
             coverage.Complete &&
             quality is { Complete: true };
 
@@ -2919,10 +2917,10 @@ public sealed class StoreEngine
             bool profileResolution =
                 gate == "source" &&
                 (gateMessage.Contains(
-                     "animation profile",
+                     "pose profile",
                      StringComparison.OrdinalIgnoreCase) ||
                  gateMessage.Contains(
-                     "animationProfile",
+                     "poseProfile",
                      StringComparison.Ordinal));
             string reason =
                 gate == "source" && policy.Version == 3
@@ -2972,12 +2970,12 @@ public sealed class StoreEngine
                 slotInstances = x.Kind == "avatar" ? x.SlotInstances : null,
                 slotCounts = x.Kind == "avatar" ? x.SlotCounts : null,
                 poseCoverage = x.PoseCoverage,
-                animationProfile = x.AnimationProfile,
-                animationCoverageComplete = x.AnimationCoverageComplete,
-                requiredAnimationClips = x.RequiredAnimationClips,
-                missingAnimationClips = x.MissingAnimationClips,
-                invalidAnimationClips = x.InvalidAnimationClips,
-                duplicateAnimationTakes = x.DuplicateAnimationTakes
+                poseProfile = x.PoseProfile,
+                poseCoverageComplete = x.PoseCoverageComplete,
+                requiredPoses = x.RequiredPoses,
+                missingPoses = x.MissingPoses,
+                invalidPoses = x.InvalidPoses,
+                duplicatePoseTakes = x.DuplicatePoseTakes
             }).OrderBy(x => x.Id).ToArray()
         }, JsonOptions));
         File.WriteAllText(
@@ -3073,28 +3071,28 @@ public sealed class StoreEngine
         yield return Path.Combine(
             _root,
             "Store",
-            "animation-profiles.yaml");
+            "pose-profiles.yaml");
         yield return asset.SourceBase + ".generated.vox";
         string animation = asset.SourceBase + GeneratedAnimationManifestWriter.Suffix;
         if (File.Exists(animation))
             yield return animation;
         string animationReview = Path.Combine(
             asset.ProofDirectory,
-            "Animation",
+            "Pose",
             "review.generated.json");
         if (File.Exists(animationReview))
             yield return animationReview;
         string visualReview = Path.Combine(
             asset.ProofDirectory,
-            "Animation",
+            "Pose",
             "visual-review.accepted.json");
         if (File.Exists(visualReview))
             yield return visualReview;
         if (LoadStorePolicy().Version == 3 ||
-            File.Exists(AnimationTemplateProvenance.PathFor(asset)))
+            File.Exists(PoseCompositionProvenance.PathFor(asset)))
         {
-            yield return AnimationTemplateProvenance.PathFor(asset);
-            string overrides = AnimationTemplateOverrides.PathFor(asset);
+            yield return PoseCompositionProvenance.PathFor(asset);
+            string overrides = PoseOverrides.PathFor(asset);
             if (File.Exists(overrides))
                 yield return overrides;
         }
@@ -3397,8 +3395,7 @@ public sealed class StoreEngine
     {
         if (m.Version != 3)
             throw new InvalidDataException($"Active asset manifests must use version 3 in {path}.");
-        if (string.IsNullOrWhiteSpace(m.Id) || string.IsNullOrWhiteSpace(m.UnitRef))
-            throw new InvalidDataException($"Asset id and UnitRef are required in {path}.");
+        if (string.IsNullOrWhiteSpace(m.Id) || string.IsNullOrWhiteSpace(m.UnitRef))            throw new InvalidDataException($"Asset id and UnitRef are required in {path}.");
         if (m.Kind is not ("avatar" or "equipment"))
             throw new InvalidDataException($"Unsupported asset kind '{m.Kind}' in {path}.");
         if (string.IsNullOrWhiteSpace(m.Source.Base) || string.IsNullOrWhiteSpace(m.Source.Palette))

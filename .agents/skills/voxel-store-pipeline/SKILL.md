@@ -37,7 +37,7 @@ Use this skill only inside the `voxel-store` repository after one asset job has 
 
 5. **Source**
    - Owner: pinned Hero.Voxel authoring workflow plus deterministic Tool/source validation.
-   - Source must consume the animation profile already resolved at Intent, keep the authoritative model VoxelSpec geometry-only, resolve current reusable template revisions, omit irrelevant families, and compose the default plus V1/V2/V3 for every declared family through the Tool. A newly extended form or newly created profile uses this same exact-candidate path: provisional composition -> comparative capture -> visual review -> template approval -> production composition. Preserve geometry source and exact template/override provenance; do not copy template curves into model YAML.
+   - Source must consume the pose profile already resolved at Intent, keep the authoritative model VoxelSpec geometry-only, resolve current reusable pose revisions, omit irrelevant families, and compose the default plus V1/V2/V3 for every declared family through the Tool. A newly extended form or newly created pose profile uses this same exact-candidate path: provisional composition -> comparative capture -> visual review -> pose approval -> production composition. Preserve geometry source and exact pose-set/override provenance; do not copy reusable pose curves into model YAML.
 
 6. **Generate**
    - Owner: repository Tool and pinned Hero.Voxel generation contract.

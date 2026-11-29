@@ -156,7 +156,7 @@ namespace VoxelStore.Preview.Editor
                     string.IsNullOrWhiteSpace(
                         controller.CurrentModelId) ||
                     string.IsNullOrWhiteSpace(
-                        controller.CurrentClipName))
+                        controller.CurrentPoseName))
                 {
                     throw new InvalidOperationException(
                         "Reviewer did not realize the prepared current subject.");
@@ -164,7 +164,7 @@ namespace VoxelStore.Preview.Editor
 
                 Matrix4x4 stationary =
                     controller.Session.SubjectWorldMatrix;
-                bool autoplay = controller.AutoplayClips;
+                bool autoplay = controller.AutoplayPoses;
                 bool autoNext = controller.AutoNextModel;
                 float yaw = controller.CameraControl.Yaw;
                 float pitch = controller.CameraControl.Pitch;
@@ -175,7 +175,7 @@ namespace VoxelStore.Preview.Editor
                     stationary,
                     controller.Session.SubjectWorldMatrix,
                     "Hero Camera orbit moved the reviewed subject.");
-                if (controller.AutoplayClips != autoplay ||
+                if (controller.AutoplayPoses != autoplay ||
                     controller.AutoNextModel != autoNext)
                 {
                     throw new InvalidOperationException(
@@ -183,7 +183,7 @@ namespace VoxelStore.Preview.Editor
                 }
 
                 ValidateProjectionSwitch(controller);
-                ValidateClipPreservesCamera(controller);
+                ValidatePosePreservesCamera(controller);
                 ValidateModelChangeFits(controller);
                 ValidateFitAndKeyboard(controller);
                 ValidateEquipmentContext(controller);
@@ -313,8 +313,8 @@ namespace VoxelStore.Preview.Editor
             {
                 "previous-model",
                 "next-model",
-                "previous-clip",
-                "next-clip",
+                "previous-pose",
+                "next-pose",
                 "projection",
                 "fit",
                 "context"
@@ -338,7 +338,7 @@ namespace VoxelStore.Preview.Editor
             }
             string[] toggles =
             {
-                "autoplay-clips",
+                "autoplay-poses",
                 "auto-next-model",
                 "reference"
             };
@@ -360,7 +360,7 @@ namespace VoxelStore.Preview.Editor
                 root.Q<VisualElement>("orientation-compass") == null ||
                 deck.Q<Label>(
                     "model-navigation-current") == null ||
-                deck.Q<Label>("clip-name") == null)
+                deck.Q<Label>("pose-name") == null)
             {
                 throw new InvalidOperationException(
                     "Reviewer UI is missing passive status or navigation state.");
@@ -592,13 +592,13 @@ namespace VoxelStore.Preview.Editor
             }
         }
 
-        private static void ValidateClipPreservesCamera(
+        private static void ValidatePosePreservesCamera(
             RuntimeModelReviewerController controller)
         {
             CameraState camera =
                 CameraState.Capture(controller.CameraControl);
             int fitCount = controller.FitCount;
-            string clip = controller.CurrentClipName;
+            string clip = controller.CurrentPoseName;
             int referenceRevision =
                 controller.SpatialReference.ConfigurationRevision;
             int stageRevision =
@@ -608,24 +608,24 @@ namespace VoxelStore.Preview.Editor
             RuntimeReviewerReferenceMetrics metrics =
                 controller.Session.ReferenceMetrics;
 
-            controller.NextClip();
+            controller.NextPose();
 
             if (string.Equals(
                     clip,
-                    controller.CurrentClipName,
+                    controller.CurrentPoseName,
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Next clip did not change selection.");
+                    "Next pose did not change selection.");
             }
             if (controller.FitCount != fitCount)
             {
                 throw new InvalidOperationException(
-                    "Clip-only navigation triggered auto-fit.");
+                    "Pose-only navigation triggered auto-fit.");
             }
             camera.RequireSame(
                 controller.CameraControl,
-                "Clip-only navigation changed the camera.");
+                "Pose-only navigation changed the camera.");
             if (controller.SpatialReference.ConfigurationRevision !=
                 referenceRevision ||
                 controller.Session.ReferenceMetrics.VoxelsPerUnit !=
@@ -634,7 +634,7 @@ namespace VoxelStore.Preview.Editor
                  metrics.Size).sqrMagnitude > 0.000001f)
             {
                 throw new InvalidOperationException(
-                    "Clip-only navigation rebuilt or changed the spatial reference.");
+                    "Pose-only navigation rebuilt or changed the spatial reference.");
             }
             if (controller.GameStage.ConfigurationRevision !=
                     stageRevision ||
@@ -644,7 +644,7 @@ namespace VoxelStore.Preview.Editor
                 0.0001f)
             {
                 throw new InvalidOperationException(
-                    "Clip-only navigation rebuilt or resized the game stage.");
+                    "Pose-only navigation rebuilt or resized the game stage.");
             }
         }
 
@@ -712,26 +712,26 @@ namespace VoxelStore.Preview.Editor
                     "Up arrow did not restore the prior model.");
             }
 
-            string clip = controller.CurrentClipName;
+            string clip = controller.CurrentPoseName;
             if (!controller.HandleNavigationKey(
                     KeyCode.RightArrow) ||
                 string.Equals(
                     clip,
-                    controller.CurrentClipName,
+                    controller.CurrentPoseName,
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Right arrow did not navigate clips.");
+                    "Right arrow did not navigate poses.");
             }
             if (!controller.HandleNavigationKey(
                     KeyCode.LeftArrow) ||
                 !string.Equals(
                     clip,
-                    controller.CurrentClipName,
+                    controller.CurrentPoseName,
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Left arrow did not restore the prior clip.");
+                    "Left arrow did not restore the prior pose.");
             }
         }
 
@@ -798,10 +798,10 @@ namespace VoxelStore.Preview.Editor
             RuntimeModelReviewerController controller)
         {
             string model = controller.CurrentModelId;
-            string clip = controller.CurrentClipName;
+            string clip = controller.CurrentPoseName;
             RuntimeReviewerContext context =
                 controller.CurrentContext;
-            bool autoplay = controller.AutoplayClips;
+            bool autoplay = controller.AutoplayPoses;
             bool autoNext = controller.AutoNextModel;
             int revision =
                 controller.SpatialReference.ConfigurationRevision;
@@ -870,10 +870,10 @@ namespace VoxelStore.Preview.Editor
                     StringComparison.Ordinal) ||
                 !string.Equals(
                     clip,
-                    controller.CurrentClipName,
+                    controller.CurrentPoseName,
                     StringComparison.Ordinal) ||
                 controller.CurrentContext != context ||
-                controller.AutoplayClips != autoplay ||
+                controller.AutoplayPoses != autoplay ||
                 controller.AutoNextModel != autoNext ||
                 stage.ConfigurationRevision !=
                     stageRevision ||
@@ -889,10 +889,10 @@ namespace VoxelStore.Preview.Editor
         private static void ValidateAutoplay(
             RuntimeModelReviewerController controller)
         {
-            controller.SetAutoplayClips(true);
+            controller.SetAutoplayPoses(true);
             controller.SetAutoNextModel(true);
             string model = controller.CurrentModelId;
-            string clip = controller.CurrentClipName;
+            string clip = controller.CurrentPoseName;
             var selected =
                 controller.Session.ActiveTrack.SelectedClip;
             float delta =
@@ -908,16 +908,16 @@ namespace VoxelStore.Preview.Editor
                     StringComparison.Ordinal) &&
                 string.Equals(
                     clip,
-                    controller.CurrentClipName,
+                    controller.CurrentPoseName,
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Autoplay did not advance after the configured clip interval.");
+                    "Autoplay did not advance after the configured pose interval.");
             }
 
-            controller.SetAutoplayClips(false);
+            controller.SetAutoplayPoses(false);
             string frozenModel = controller.CurrentModelId;
-            string frozenClip = controller.CurrentClipName;
+            string frozenClip = controller.CurrentPoseName;
             controller.Tick(100f);
             if (!string.Equals(
                     frozenModel,
@@ -925,13 +925,13 @@ namespace VoxelStore.Preview.Editor
                     StringComparison.Ordinal) ||
                 !string.Equals(
                     frozenClip,
-                    controller.CurrentClipName,
+                    controller.CurrentPoseName,
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Disabled autoplay still changed model/clip selection.");
+                    "Disabled autoplay still changed model/pose selection.");
             }
-            controller.SetAutoplayClips(true);
+            controller.SetAutoplayPoses(true);
         }
 
         private static float VisibleHeight(
@@ -969,14 +969,14 @@ namespace VoxelStore.Preview.Editor
             var report = new ReviewerProofReport
             {
                 ModelId = controller.CurrentModelId,
-                ClipName = controller.CurrentClipName,
+                PoseName = controller.CurrentPoseName,
                 Context = controller.CurrentContext.ToString(),
                 Projection =
                     controller.CameraControl.Projection.ToString(),
                 FitCount = controller.FitCount,
                 InstanceCount = world.InstanceCount,
                 SubmittedPartCount = world.SubmittedPartCount,
-                AutoplayClips = controller.AutoplayClips,
+                AutoplayPoses = controller.AutoplayPoses,
                 AutoNextModel = controller.AutoNextModel,
                 ReferenceVisible = controller.ReferenceVisible,
                 ReferenceHalfExtent =
@@ -1079,13 +1079,13 @@ namespace VoxelStore.Preview.Editor
         private sealed class ReviewerProofReport
         {
             public string ModelId;
-            public string ClipName;
+            public string PoseName;
             public string Context;
             public string Projection;
             public int FitCount;
             public int InstanceCount;
             public int SubmittedPartCount;
-            public bool AutoplayClips;
+            public bool AutoplayPoses;
             public bool AutoNextModel;
             public bool ReferenceVisible;
             public float ReferenceHalfExtent;

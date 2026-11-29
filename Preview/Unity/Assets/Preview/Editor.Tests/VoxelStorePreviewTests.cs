@@ -19,7 +19,7 @@ namespace VoxelStore.Preview.Editor.Tests
             "\"SourceBase\":\"Assets/A/Source/A\",\"Palette\":\"Assets/A/Source/A.palette.yaml\"," +
             "\"GeneratedVox\":\"Assets/A/Source/A.generated.vox\"," +
             "\"GeneratedAnimation\":\"Assets/A/Source/A.animation.generated.yaml\"," +
-            "\"AnimationProfile\":\"avatar.grounded\",\"RequiredPoses\":[" +
+            "\"PoseProfile\":\"avatar.grounded\",\"RequiredPoses\":[" +
             "{\"Name\":\"Idle\",\"Loop\":true},{\"Name\":\"Idle.V1\",\"Loop\":true}," +
             "{\"Name\":\"Idle.V2\",\"Loop\":true},{\"Name\":\"Idle.V3\",\"Loop\":true}]," +
             "\"Comparisons\":[{\"Family\":\"Idle\",\"Loop\":true," +
@@ -72,7 +72,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 "CaptureRegistry.json");
             string json = File.ReadAllText(registryPath);
             StringAssert.Contains(
-                "\"name\": \"avatar-motion-gallery\"",
+                "\"name\": \"pose-gallery\"",
                 json);
             StringAssert.DoesNotContain(
                 "mutable-streamed-actor-" + "gallery",
@@ -134,6 +134,49 @@ namespace VoxelStore.Preview.Editor.Tests
                         }));
             StringAssert.Contains("unexpected=[Death]", unexpected.Message);
         }
+        [Test]
+        public void ReferenceReturnPoseSelectionUsesAuthoredInfluenceNotPoseName()
+        {
+            var poses = new[]
+            {
+                new PreviewPoseContract { Name = "Calm", Loop = true },
+                new PreviewPoseContract { Name = "VisualArc", Loop = false }
+            };
+
+            bool selected = PreviewReferenceReturnPoseSelector.TrySelect(
+                poses,
+                (candidatePose, phase) =>
+                    candidatePose == "VisualArc" &&
+                    phase > 0f &&
+                    phase < 0.75f
+                        ? 0.25f
+                        : 1f,
+                out string poseName);
+
+            Assert.IsTrue(selected);
+            Assert.AreEqual("VisualArc", poseName);
+        }
+
+        [Test]
+        public void ReferenceReturnPoseSelectionRejectsInvalidInfluence()
+        {
+            var poses = new[]
+            {
+                new PreviewPoseContract { Name = "VisualArc", Loop = false }
+            };
+
+            InvalidOperationException exception =
+                Assert.Throws<InvalidOperationException>(
+                    () => PreviewReferenceReturnPoseSelector.TrySelect(
+                        poses,
+                        (_, _) => 1.25f,
+                        out _));
+
+            StringAssert.Contains(
+                "Pose reference influence is invalid",
+                exception.Message);
+        }
+
 
         [Test]
         public void ParsePlanAcceptsValidAndEmptyPlans()

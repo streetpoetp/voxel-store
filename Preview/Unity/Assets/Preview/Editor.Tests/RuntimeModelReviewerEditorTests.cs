@@ -44,14 +44,14 @@ namespace VoxelStore.Preview.Editor.Tests
                     planned.RequiredPoses
                         .Select(x => x.Name)
                         .ToArray(),
-                    model.Clips
+                    model.Poses
                         .Select(x => x.Name)
                         .ToArray());
                 CollectionAssert.AreEqual(
                     planned.RequiredPoses
                         .Select(x => x.Loop)
                         .ToArray(),
-                    model.Clips
+                    model.Poses
                         .Select(x => x.Loop)
                         .ToArray());
             }
@@ -149,7 +149,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 session.Load(
                     avatar,
                     RuntimeReviewerContext.Mounted);
-                session.SelectClip(avatar.Clips[0]);
+                session.SelectPose(avatar.Poses[0]);
                 Assert.That(
                     session.BindingCount,
                     Is.EqualTo(
@@ -160,19 +160,19 @@ namespace VoxelStore.Preview.Editor.Tests
                         1 +
                         avatar.MountedEquipment.Length));
                 Assert.AreEqual(
-                    avatar.Clips[0].Name,
+                    avatar.Poses[0].Name,
                     session.ActiveTrack.SelectedClip.Clip.Name);
                 AssertFinite(session.GetWorldBounds());
 
                 session.Load(
                     equipment,
                     RuntimeReviewerContext.Isolated);
-                session.SelectClip(equipment.Clips[0]);
+                session.SelectPose(equipment.Poses[0]);
                 Assert.AreEqual(0, session.BindingCount);
                 Assert.AreEqual(1, session.RenderInstanceCount);
                 Assert.AreEqual(1, world.InstanceCount);
                 Assert.AreEqual(
-                    equipment.Clips[0].Name,
+                    equipment.Poses[0].Name,
                     session.ActiveTrack.SelectedClip.Clip.Name);
                 AssertFinite(session.GetWorldBounds());
             }
@@ -202,7 +202,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 session.Load(
                     avatar,
                     RuntimeReviewerContext.Mounted);
-                session.SelectClip(avatar.Clips[0]);
+                session.SelectPose(avatar.Poses[0]);
                 session.Advance(0.13f);
                 float phase =
                     session.ActiveTrack.NormalizedPhase;
@@ -243,8 +243,8 @@ namespace VoxelStore.Preview.Editor.Tests
             {
                 "previous-model",
                 "next-model",
-                "previous-clip",
-                "next-clip",
+                "previous-pose",
+                "next-pose",
                 "projection",
                 "fit",
                 "context"
@@ -263,7 +263,7 @@ namespace VoxelStore.Preview.Editor.Tests
                     name);
             }
             Assert.That(
-                deck.Q<Toggle>("autoplay-clips"),
+                deck.Q<Toggle>("autoplay-poses"),
                 Is.Not.Null);
             Assert.That(
                 deck.Q<Toggle>("auto-next-model"),
@@ -276,7 +276,7 @@ namespace VoxelStore.Preview.Editor.Tests
                     "model-navigation-current"),
                 Is.Not.Null);
             Assert.That(
-                deck.Q<Label>("clip-name"),
+                deck.Q<Label>("pose-name"),
                 Is.Not.Null);
             Assert.That(
                 root.Q<Label>("model-size"),

@@ -66,7 +66,7 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
-        public void Catalog_ValidatesExactBakedClipsAndLoopFlags()
+        public void Catalog_ValidatesExactBakedPosesAndLoopFlags()
         {
             _catalog.Configure(
                 "plan-1",
@@ -120,7 +120,7 @@ namespace VoxelStore.Preview.Runtime.Tests
         {
             RuntimeReviewerModel model =
                 ValidModel("avatar.a");
-            model.Clips[0].Loop = false;
+            model.Poses[0].Loop = false;
             _catalog.Configure(
                 "plan-1",
                 new[] { model });
@@ -144,13 +144,13 @@ namespace VoxelStore.Preview.Runtime.Tests
                 RuntimeReviewerAdvanceResult.ModelChanged,
                 navigation.MoveModel(-1));
             Assert.AreEqual(1, navigation.ModelIndex);
-            Assert.AreEqual(0, navigation.ClipIndex);
+            Assert.AreEqual(0, navigation.PoseIndex);
 
-            navigation.MoveClip(-1);
-            Assert.AreEqual(2, navigation.ClipIndex);
+            navigation.MovePose(-1);
+            Assert.AreEqual(2, navigation.PoseIndex);
             navigation.MoveModel(1);
             Assert.AreEqual(0, navigation.ModelIndex);
-            Assert.AreEqual(0, navigation.ClipIndex);
+            Assert.AreEqual(0, navigation.PoseIndex);
         }
 
         [Test]
@@ -167,12 +167,12 @@ namespace VoxelStore.Preview.Runtime.Tests
                     1f,
                     true));
             Assert.AreEqual(
-                RuntimeReviewerAdvanceResult.ClipChanged,
+                RuntimeReviewerAdvanceResult.PoseChanged,
                 navigation.AdvanceAutoplay(
                     0.01f,
                     1f,
                     true));
-            Assert.AreEqual(1, navigation.ClipIndex);
+            Assert.AreEqual(1, navigation.PoseIndex);
         }
 
         [Test]
@@ -189,7 +189,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                     0.5f,
                     false));
             Assert.AreEqual(
-                RuntimeReviewerAdvanceResult.ClipChanged,
+                RuntimeReviewerAdvanceResult.PoseChanged,
                 navigation.AdvanceAutoplay(
                     0.01f,
                     0.5f,
@@ -205,7 +205,7 @@ namespace VoxelStore.Preview.Runtime.Tests
             navigation.AutoNextModel = false;
 
             Assert.AreEqual(
-                RuntimeReviewerAdvanceResult.ClipChanged,
+                RuntimeReviewerAdvanceResult.PoseChanged,
                 navigation.AdvanceAutoplay(
                     2f,
                     1f,
@@ -229,7 +229,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                 new RuntimeReviewerNavigation(
                     new[] { 2 })
                 {
-                    AutoplayClips = false
+                    AutoplayPoses = false
                 };
 
             Assert.AreEqual(
@@ -238,7 +238,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                     100f,
                     1f,
                     true));
-            Assert.AreEqual(0, navigation.ClipIndex);
+            Assert.AreEqual(0, navigation.PoseIndex);
         }
 
         [Test]
@@ -329,7 +329,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                         Kind = RuntimeReviewerModelKind.Avatar,
                         Assembly = avatarAssembly,
                         Animation = avatarAnimation,
-                        Clips = SingleIdleClip()
+                        Poses = SingleIdlePose()
                     };
                 RuntimeReviewerModel equipmentModel =
                     new RuntimeReviewerModel
@@ -338,7 +338,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                         Kind = RuntimeReviewerModelKind.Equipment,
                         Assembly = equipmentAssembly,
                         Animation = equipmentAnimation,
-                        Clips = SingleIdleClip(),
+                        Poses = SingleIdlePose(),
                         Holder = new RuntimeReviewerHolder
                         {
                             Id = "avatar-holder",
@@ -462,9 +462,9 @@ namespace VoxelStore.Preview.Runtime.Tests
                         Kind = RuntimeReviewerModelKind.Avatar,
                         Assembly = assembly,
                         Animation = animation,
-                        Clips = new[]
+                        Poses = new[]
                         {
-                            new RuntimeReviewerClip
+                            new RuntimeReviewerPose
                             {
                                 Name = "Move",
                                 Loop = true
@@ -490,7 +490,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                     0f,
                     neutral.ReferencePlaneY);
 
-                session.SelectClip(model.Clips[0]);
+                session.SelectPose(model.Poses[0]);
                 session.Advance(0.5f);
 
                 AssertVectorNear(
@@ -975,14 +975,14 @@ namespace VoxelStore.Preview.Runtime.Tests
                 Kind = RuntimeReviewerModelKind.Avatar,
                 Assembly = _assembly,
                 Animation = _animation,
-                Clips = new[]
+                Poses = new[]
                 {
-                    new RuntimeReviewerClip
+                    new RuntimeReviewerPose
                     {
                         Name = "Idle",
                         Loop = true
                     },
-                    new RuntimeReviewerClip
+                    new RuntimeReviewerPose
                     {
                         Name = "Attack",
                         Loop = false
@@ -1003,11 +1003,11 @@ namespace VoxelStore.Preview.Runtime.Tests
             };
         }
 
-        private static RuntimeReviewerClip[] SingleIdleClip()
+        private static RuntimeReviewerPose[] SingleIdlePose()
         {
             return new[]
             {
-                new RuntimeReviewerClip
+                new RuntimeReviewerPose
                 {
                     Name = "Idle",
                     Loop = true

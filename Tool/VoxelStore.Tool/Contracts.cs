@@ -53,7 +53,7 @@ public sealed class AssetManifest
     public int Version { get; set; }
     public string Id { get; set; } = string.Empty;
     public string Kind { get; set; } = string.Empty;
-    public string? AnimationProfile { get; set; }
+    public string? PoseProfile { get; set; }
     public string UnitRef { get; set; } = string.Empty;
     public string? Form { get; set; }
     public string? Density { get; set; }
@@ -234,30 +234,30 @@ public sealed class AuditEvidence
     public Dictionary<string, string>? StyleSha256 { get; set; }
 }
 
-public sealed class AnimationReviewEvidence
+public sealed class PoseReviewEvidence
 {
     public int Version { get; set; } = 1;
     public string Outcome { get; set; } = string.Empty;
-    public string AnimationProfile { get; set; } = string.Empty;
+    public string PoseProfile { get; set; } = string.Empty;
     public string ManifestSha256 { get; set; } = string.Empty;
     public string SourceSha256 { get; set; } = string.Empty;
     public string PaletteSha256 { get; set; } = string.Empty;
     public string GeneratedAnimationSha256 { get; set; } = string.Empty;
-    public string AnimationProfilesSha256 { get; set; } = string.Empty;
+    public string PoseProfilesSha256 { get; set; } = string.Empty;
     public string HeroStudioRevision { get; set; } = string.Empty;
     public string HeroVoxelWorkflowSha256 { get; set; } = string.Empty;
     public string CaptureReportSha256 { get; set; } = string.Empty;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? TemplateApplicationSha256 { get; set; }
+    public string? PoseCompositionSha256 { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? VisualReviewSha256 { get; set; }
-    public List<string> ReviewedClips { get; set; } = new();
-    public Dictionary<string, List<string>> ClipCheckpoints { get; set; } =
+    public List<string> ReviewedPoses { get; set; } = new();
+    public Dictionary<string, List<string>> PoseCheckpoints { get; set; } =
         new(StringComparer.Ordinal);
     public Dictionary<string, string> CaptureImageSha256 { get; set; } =
         new(StringComparer.Ordinal);
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Dictionary<string, List<string>>? FamilyComparisonCheckpoints { get; set; }
+    public Dictionary<string, List<string>>? PoseFamilyComparisonCheckpoints { get; set; }
 }
 public static class ContractYaml
 {

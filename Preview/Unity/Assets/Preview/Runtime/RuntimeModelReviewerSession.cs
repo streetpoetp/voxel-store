@@ -39,10 +39,6 @@ namespace VoxelStore.Preview.Runtime
         private readonly VoxelRenderWorld _world;
         private readonly List<VoxelRenderInstance> _instances =
             new List<VoxelRenderInstance>(4);
-        private readonly List<VoxelModelAnimationTrack> _synchronizedTracks =
-            new List<VoxelModelAnimationTrack>(3);
-        private readonly List<VoxelActorBindingId> _attachmentBindings =
-            new List<VoxelActorBindingId>(3);
 
         private VoxelActorInstance _actor;
         private VoxelRenderInstance _standalone;
@@ -110,14 +106,14 @@ namespace VoxelStore.Preview.Runtime
             }
         }
 
-        public void SelectClip(RuntimeReviewerClip planned)
+        public void SelectPose(RuntimeReviewerPose planned)
         {
             EnsureSubject();
             if (planned == null ||
                 string.IsNullOrWhiteSpace(planned.Name))
             {
                 throw new ArgumentException(
-                    "Runtime reviewer requires an exact planned clip.",
+                    "Runtime reviewer requires an exact planned pose.",
                     nameof(planned));
             }
 
@@ -130,36 +126,14 @@ namespace VoxelStore.Preview.Runtime
                 resolved.Loop != planned.Loop)
             {
                 throw new InvalidOperationException(
-                    "Runtime reviewer resolved clip differs from the exact Tool plan: " +
+                    "Runtime reviewer resolved pose differs from the exact Tool plan: " +
                     planned.Name);
             }
 
-            _synchronizedTracks.Clear();
             _activeTrack.Play(
                 resolved,
                 loopOverride: planned.Loop,
                 speed: 1f);
-
-            if (_actor != null &&
-                _model.Kind == RuntimeReviewerModelKind.Avatar)
-            {
-                for (int i = 0; i < _actor.BindingCount; i++)
-                {
-                    VoxelModelAnimationTrack track =
-                        AttachmentTrackAt(i);
-                    if (TrySelectExact(
-                            track,
-                            planned.Name,
-                            planned.Loop))
-                    {
-                        _synchronizedTracks.Add(track);
-                    }
-                    else
-                    {
-                        track.Reset();
-                    }
-                }
-            }
 
             Refresh();
         }
@@ -198,15 +172,6 @@ namespace VoxelStore.Preview.Runtime
             VoxelActorResolvedClip activeClip =
                 _activeTrack.SelectedClip;
 
-            var synchronized = new TrackSnapshot[
-                _synchronizedTracks.Count];
-            for (int i = 0; i < synchronized.Length; i++)
-            {
-                synchronized[i] =
-                    TrackSnapshot.Capture(
-                        _synchronizedTracks[i]);
-            }
-
             try
             {
                 Bounds envelope = default;
@@ -215,11 +180,6 @@ namespace VoxelStore.Preview.Runtime
                 {
                     float sample = EnvelopePhases[i];
                     _activeTrack.SampleNormalized(sample);
-                    for (int j = 0; j < _synchronizedTracks.Count; j++)
-                    {
-                        _synchronizedTracks[j]
-                            .SampleNormalized(sample);
-                    }
                     Refresh();
                     Bounds current = GetWorldBounds();
                     if (!initialized)
@@ -243,8 +203,6 @@ namespace VoxelStore.Preview.Runtime
                     speed,
                     loop,
                     playing);
-                for (int i = 0; i < synchronized.Length; i++)
-                    synchronized[i].Restore();
                 Refresh();
             }
         }
@@ -280,12 +238,10 @@ namespace VoxelStore.Preview.Runtime
                     Spawn(
                         mounted.Assembly,
                         mounted.Animation);
-                VoxelActorBindingId binding =
-                    _actor.Attach(
+                _actor.Attach(
                     child,
                     mounted.ParentSocket,
                     "Mount");
-                _attachmentBindings.Add(binding);
             }
             _actor.Refresh();
         }
@@ -360,42 +316,6 @@ namespace VoxelStore.Preview.Runtime
             return instance;
         }
 
-        private VoxelModelAnimationTrack AttachmentTrackAt(
-            int index)
-        {
-            return _actor.GetAttachmentTrack(
-                _attachmentBindings[index]);
-        }
-
-        private static bool TrySelectExact(
-            VoxelModelAnimationTrack track,
-            string clipName,
-            bool loop)
-        {
-            try
-            {
-                VoxelActorResolvedClip resolved =
-                    track.ResolveRequired(new[] { clipName });
-                if (!string.Equals(
-                        resolved.Clip.Name,
-                        clipName,
-                        StringComparison.Ordinal) ||
-                    resolved.Loop != loop)
-                {
-                    return false;
-                }
-                track.Play(
-                    resolved,
-                    loopOverride: loop,
-                    speed: 1f);
-                return true;
-            }
-            catch (InvalidOperationException)
-            {
-                return false;
-            }
-        }
-
         private void Refresh()
         {
             if (_actor != null)
@@ -405,8 +325,6 @@ namespace VoxelStore.Preview.Runtime
 
         private void DisposeSubject()
         {
-            _synchronizedTracks.Clear();
-            _attachmentBindings.Clear();
             _activeTrack = null;
             _actor?.Dispose();
             _actor = null;
@@ -467,53 +385,5 @@ namespace VoxelStore.Preview.Runtime
                 track.Stop();
         }
 
-        private readonly struct TrackSnapshot
-        {
-            private TrackSnapshot(
-                VoxelModelAnimationTrack track,
-                VoxelActorResolvedClip clip,
-                float phase,
-                float speed,
-                bool loop,
-                bool playing)
-            {
-                Track = track;
-                Clip = clip;
-                Phase = phase;
-                Speed = speed;
-                Loop = loop;
-                Playing = playing;
-            }
-
-            private VoxelModelAnimationTrack Track { get; }
-            private VoxelActorResolvedClip Clip { get; }
-            private float Phase { get; }
-            private float Speed { get; }
-            private bool Loop { get; }
-            private bool Playing { get; }
-
-            internal static TrackSnapshot Capture(
-                VoxelModelAnimationTrack track)
-            {
-                return new TrackSnapshot(
-                    track,
-                    track.SelectedClip,
-                    track.NormalizedPhase,
-                    track.Speed,
-                    track.EffectiveLoop,
-                    track.IsPlaying);
-            }
-
-            internal void Restore()
-            {
-                RestoreTrack(
-                    Track,
-                    Clip,
-                    Phase,
-                    Speed,
-                    Loop,
-                    Playing);
-            }
-        }
     }
 }

@@ -1,0 +1,228 @@
+# Store-owned reusable equipment choreography. Rendered approval required.
+version: 1
+id: equipment.blade.core
+revision: 1
+poseProfile: equipment.blade
+forms: [sword, dagger, kukri]
+families:
+  Idle:
+    - name: Idle
+      duration: 2
+      choreography: Blade small grip-relative breathing sway.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.3, value: [0.015, 0.025, 0] }
+          - { time: 0.65, value: [-0.01, 0.008, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.3, value: [2, -4, 3] }
+          - { time: 0.65, value: [-1, 3, -2] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.V1
+      duration: 2.5
+      choreography: Blade held side lean and return.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [0.035, 0.012, 0] }
+          - { time: 0.65, value: [0.035, 0.012, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [0, -7, -6] }
+          - { time: 0.65, value: [0, -7, -6] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.V2
+      duration: 2.8
+      choreography: Blade slow aim-like yaw scan.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [0, -13, 0] }
+          - { time: 0.55, value: [0, 8, 0] }
+          - { time: 0.78, value: [0, 14, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.V3
+      duration: 1.7
+      choreography: Blade brief alert lift and settle.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [0, 0.04, 0.015] }
+          - { time: 0.42, value: [0, 0.025, 0.015] }
+          - { time: 0.68, value: [0, -0.01, -0.005] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [-5, 0, 0] }
+          - { time: 0.68, value: [3, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+  Attack:
+    - name: Attack
+      duration: 0.62
+      choreography: Committed diagonal downward slash from the socket.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [0, 0.04, -0.04] }
+          - { time: 0.46, value: [0.08, -0.02, 0.18] }
+          - { time: 0.72, value: [0.04, 0, 0.09] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [-18, -8, 12] }
+          - { time: 0.46, value: [46, 18, -28] }
+          - { time: 0.72, value: [18, 8, -10] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Attack.V1
+      duration: 0.7
+      choreography: Broad horizontal sweep across the body.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [-0.08, 0.02, -0.03] }
+          - { time: 0.5, value: [0.14, 0.03, 0.14] }
+          - { time: 0.75, value: [0.06, 0, 0.06] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [-5, -52, 10] }
+          - { time: 0.5, value: [10, 68, -12] }
+          - { time: 0.75, value: [3, 28, -4] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Attack.V2
+      duration: 0.58
+      choreography: Direct forward thrust with a short recoil.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [0, 0.01, -0.07] }
+          - { time: 0.43, value: [0, 0.015, 0.32] }
+          - { time: 0.62, value: [0, 0.01, 0.2] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [-6, 0, 0] }
+          - { time: 0.43, value: [8, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Attack.V3
+      duration: 0.76
+      choreography: Rising cut from low right to high left.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [0.07, -0.06, -0.04] }
+          - { time: 0.48, value: [-0.09, 0.12, 0.16] }
+          - { time: 0.72, value: [-0.04, 0.04, 0.08] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [28, 18, -22] }
+          - { time: 0.48, value: [-38, -28, 34] }
+          - { time: 0.72, value: [-14, -10, 12] }
+          - { time: 1, value: [0, 0, 0] }
+  Drop:
+    - name: Drop
+      duration: 0.85
+      choreography: Blade release, tip forward, then settle relative to Mount.
+      terminalIntent: relative-settle
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [0.04, -0.08, 0.05] }
+          - { time: 0.68, value: [0.11, -0.22, 0.12] }
+          - { time: 1, value: [0.13, -0.28, 0.15] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [24, 8, -6] }
+          - { time: 0.68, value: [68, 18, -12] }
+          - { time: 1, value: [82, 22, -14] }
+      referenceInfluence:
+        keys:
+          - { time: 0, value: 1 }
+          - { time: 0.18, value: 0.75 }
+          - { time: 0.55, value: 0.25 }
+          - { time: 1, value: 0 }
+    - name: Drop.V1
+      duration: 1
+      choreography: Blade release sideways, tumble once, and settle on another face.
+      terminalIntent: relative-settle
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.24, value: [-0.08, -0.05, 0.03] }
+          - { time: 0.6, value: [-0.22, -0.2, 0.08] }
+          - { time: 1, value: [-0.3, -0.27, 0.1] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.24, value: [12, -28, 24] }
+          - { time: 0.6, value: [45, -76, 58] }
+          - { time: 1, value: [72, -104, 88] }
+      referenceInfluence:
+        keys:
+          - { time: 0, value: 1 }
+          - { time: 0.2, value: 0.7 }
+          - { time: 0.6, value: 0.18 }
+          - { time: 1, value: 0 }
+    - name: Drop.V2
+      duration: 0.72
+      choreography: Blade short vertical release with a fast flat-side settle.
+      terminalIntent: relative-settle
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [0.02, -0.1, 0] }
+          - { time: 0.55, value: [0.05, -0.25, 0.02] }
+          - { time: 1, value: [0.05, -0.3, 0.02] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [18, 4, 10] }
+          - { time: 0.55, value: [84, 10, 18] }
+          - { time: 1, value: [90, 12, 20] }
+      referenceInfluence:
+        keys:
+          - { time: 0, value: 1 }
+          - { time: 0.14, value: 0.55 }
+          - { time: 0.48, value: 0.1 }
+          - { time: 1, value: 0 }
+    - name: Drop.V3
+      duration: 1.2
+      choreography: Blade release with a slow end-over-end spin before settling.
+      terminalIntent: relative-settle
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [0.05, -0.04, -0.04] }
+          - { time: 0.52, value: [0.12, -0.15, 0.06] }
+          - { time: 0.78, value: [0.18, -0.24, 0.13] }
+          - { time: 1, value: [0.2, -0.3, 0.15] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [-22, 35, -18] }
+          - { time: 0.52, value: [-58, 95, -35] }
+          - { time: 0.78, value: [-96, 145, -54] }
+          - { time: 1, value: [-112, 170, -64] }
+      referenceInfluence:
+        keys:
+          - { time: 0, value: 1 }
+          - { time: 0.25, value: 0.8 }
+          - { time: 0.55, value: 0.35 }
+          - { time: 0.82, value: 0.08 }
+          - { time: 1, value: 0 }

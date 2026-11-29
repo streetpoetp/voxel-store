@@ -150,12 +150,12 @@ namespace VoxelStore.Preview.Editor
                                 unit.Kind),
                     Assembly = baked.Assembly,
                     Animation = baked.Animation,
-                    Clips = unit.RequiredPoses
-                        .Select(clip =>
-                            new RuntimeReviewerClip
+                    Poses = unit.RequiredPoses
+                        .Select(pose =>
+                            new RuntimeReviewerPose
                             {
-                                Name = clip.Name,
-                                Loop = clip.Loop
+                                Name = pose.Name,
+                                Loop = pose.Loop
                             })
                         .ToArray()
                 };

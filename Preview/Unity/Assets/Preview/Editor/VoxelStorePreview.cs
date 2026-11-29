@@ -32,7 +32,7 @@ namespace VoxelStore.Preview.Editor
         public string Palette;
         public string GeneratedVox;
         public string GeneratedAnimation;
-        public string AnimationProfile;
+        public string PoseProfile;
         public PreviewPoseContract[] RequiredPoses =
             Array.Empty<PreviewPoseContract>();
         public PreviewPoseFamilyContract[] Comparisons =
@@ -249,7 +249,7 @@ namespace VoxelStore.Preview.Editor
                     string.IsNullOrWhiteSpace(unit.SourceBase) ||
                     string.IsNullOrWhiteSpace(unit.Palette) ||
                     string.IsNullOrWhiteSpace(unit.GeneratedVox) ||
-                    string.IsNullOrWhiteSpace(unit.AnimationProfile) ||
+                    string.IsNullOrWhiteSpace(unit.PoseProfile) ||
                     unit.RequiredPoses == null ||
                     unit.RequiredPoses.Length == 0 ||
                     unit.RequiredPoses.Any(pose =>

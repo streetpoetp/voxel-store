@@ -5,61 +5,61 @@ namespace VoxelStore.Preview.Runtime
     public enum RuntimeReviewerAdvanceResult : byte
     {
         None = 0,
-        ClipChanged = 1,
+        PoseChanged = 1,
         ModelChanged = 2
     }
 
     public sealed class RuntimeReviewerNavigation
     {
-        private readonly int[] _clipCounts;
-        private float _clipElapsed;
+        private readonly int[] _poseCounts;
+        private float _poseElapsed;
 
-        public RuntimeReviewerNavigation(int[] clipCounts)
+        public RuntimeReviewerNavigation(int[] poseCounts)
         {
-            if (clipCounts == null || clipCounts.Length == 0)
+            if (poseCounts == null || poseCounts.Length == 0)
                 throw new ArgumentException(
-                    "Reviewer navigation requires model clip counts.",
-                    nameof(clipCounts));
-            _clipCounts = (int[])clipCounts.Clone();
-            for (int i = 0; i < _clipCounts.Length; i++)
+                    "Reviewer navigation requires model pose counts.",
+                    nameof(poseCounts));
+            _poseCounts = (int[])poseCounts.Clone();
+            for (int i = 0; i < _poseCounts.Length; i++)
             {
-                if (_clipCounts[i] <= 0)
+                if (_poseCounts[i] <= 0)
                     throw new ArgumentOutOfRangeException(
-                        nameof(clipCounts),
-                        "Every reviewer model requires at least one clip.");
+                        nameof(poseCounts),
+                        "Every reviewer model requires at least one pose.");
             }
         }
 
         public int ModelIndex { get; private set; }
-        public int ClipIndex { get; private set; }
-        public bool AutoplayClips { get; set; } = true;
+        public int PoseIndex { get; private set; }
+        public bool AutoplayPoses { get; set; } = true;
         public bool AutoNextModel { get; set; } = true;
-        public float ClipElapsed => _clipElapsed;
+        public float PoseElapsed => _poseElapsed;
 
         public RuntimeReviewerAdvanceResult MoveModel(int delta)
         {
             if (delta == 0)
                 return RuntimeReviewerAdvanceResult.None;
-            ModelIndex = Wrap(ModelIndex + Math.Sign(delta), _clipCounts.Length);
-            ClipIndex = 0;
-            _clipElapsed = 0f;
+            ModelIndex = Wrap(ModelIndex + Math.Sign(delta), _poseCounts.Length);
+            PoseIndex = 0;
+            _poseElapsed = 0f;
             return RuntimeReviewerAdvanceResult.ModelChanged;
         }
 
-        public RuntimeReviewerAdvanceResult MoveClip(int delta)
+        public RuntimeReviewerAdvanceResult MovePose(int delta)
         {
             if (delta == 0)
                 return RuntimeReviewerAdvanceResult.None;
-            ClipIndex = Wrap(
-                ClipIndex + Math.Sign(delta),
-                _clipCounts[ModelIndex]);
-            _clipElapsed = 0f;
-            return RuntimeReviewerAdvanceResult.ClipChanged;
+            PoseIndex = Wrap(
+                PoseIndex + Math.Sign(delta),
+                _poseCounts[ModelIndex]);
+            _poseElapsed = 0f;
+            return RuntimeReviewerAdvanceResult.PoseChanged;
         }
 
-        public void ResetClipClock()
+        public void ResetPoseClock()
         {
-            _clipElapsed = 0f;
+            _poseElapsed = 0f;
         }
 
         public RuntimeReviewerAdvanceResult AdvanceAutoplay(
@@ -67,7 +67,7 @@ namespace VoxelStore.Preview.Runtime
             float duration,
             bool loop)
         {
-            if (!AutoplayClips)
+            if (!AutoplayPoses)
                 return RuntimeReviewerAdvanceResult.None;
             if (!float.IsFinite(deltaSeconds) ||
                 deltaSeconds < 0f)
@@ -75,31 +75,31 @@ namespace VoxelStore.Preview.Runtime
             if (!float.IsFinite(duration) || duration <= 0f)
                 throw new ArgumentOutOfRangeException(nameof(duration));
 
-            _clipElapsed += deltaSeconds;
+            _poseElapsed += deltaSeconds;
             float threshold =
                 loop
                     ? duration * 2f
                     : duration + 0.4f;
-            if (_clipElapsed < threshold)
+            if (_poseElapsed < threshold)
                 return RuntimeReviewerAdvanceResult.None;
 
-            _clipElapsed = 0f;
-            int clipCount = _clipCounts[ModelIndex];
-            if (ClipIndex + 1 < clipCount)
+            _poseElapsed = 0f;
+            int poseCount = _poseCounts[ModelIndex];
+            if (PoseIndex + 1 < poseCount)
             {
-                ClipIndex++;
-                return RuntimeReviewerAdvanceResult.ClipChanged;
+                PoseIndex++;
+                return RuntimeReviewerAdvanceResult.PoseChanged;
             }
 
             if (AutoNextModel)
             {
-                ModelIndex = Wrap(ModelIndex + 1, _clipCounts.Length);
-                ClipIndex = 0;
+                ModelIndex = Wrap(ModelIndex + 1, _poseCounts.Length);
+                PoseIndex = 0;
                 return RuntimeReviewerAdvanceResult.ModelChanged;
             }
 
-            ClipIndex = 0;
-            return RuntimeReviewerAdvanceResult.ClipChanged;
+            PoseIndex = 0;
+            return RuntimeReviewerAdvanceResult.PoseChanged;
         }
 
         private static int Wrap(int value, int count)

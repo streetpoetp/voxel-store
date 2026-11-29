@@ -279,96 +279,81 @@ Reusable equipment SHALL author exactly one Hero.Voxel socket whose name matches
 - **WHEN** a reusable equipment asset lacks its declared Mount socket
 - **THEN** publication fails rather than assuming the equipment root/pivot is the attachment point
 
-### Requirement: Reusable models publish semantic animation clips
-Every model SHALL declare a valid kind/form-specific animation profile from the single authoritative store policy. Required families and allowed optional families SHALL be defined by that profile; irrelevant or undeclared families SHALL be rejected. Each authored family SHALL contain a default and V1, V2, V3 with the applicable loop policy.
+### Requirement: Reusable models publish named pose authority
+Every model SHALL declare a valid Store pose profile through poseProfile. Required and optional pose families, loop policy, variant coverage, and reusable choreography authority SHALL come from that profile. Pose-family names remain model-local presentation addresses and SHALL NOT acquire weapon, combat, body-reaction, or gameplay meaning from the Store.
 
-#### Scenario: Semantic animation set is complete
-- **WHEN** a grounded avatar publishes Idle, WalkForward, Attack, Hit and Death with all four takes per family, or equipment publishes Idle, Attack and Drop with all four takes
-- **THEN** the required profile coverage passes when each take is valid and distinct
+#### Scenario: Pose profile coverage is complete
+- **WHEN** a model publishes every pose family and required take declared by its selected pose profile with valid loop policy and distinct choreography
+- **THEN** publication accepts the pose-profile coverage
 
-#### Scenario: Equipment owns unique attack motion
-- **WHEN** equipment of different physical forms publishes Attack
-- **THEN** each model owns its own form-appropriate authored choreography
+#### Scenario: Required pose is missing
+- **WHEN** a required family, baseline take, required variant, or profile applicability is missing or invalid
+- **THEN** publication fails with the specific missing or invalid pose authority
 
-#### Scenario: Required semantic clip is missing
-- **WHEN** a required family, default or V1/V2/V3 take is absent, the loop policy is invalid or the profile is unknown or incompatible with kind/form
-- **THEN** publication fails with the specific missing or invalid coverage
+#### Scenario: Equipment and body use unrelated pose families
+- **WHEN** a body publishes Commit.Left and attached equipment publishes Chop
+- **THEN** publication treats those as independent model-local pose families and does not require matching names or cross-model semantics
 
-#### Scenario: Body declares side-reactive hand attack
-- **WHEN** an avatar chooses to author a side-qualified Attack family
-- **THEN** that side family also contains its default and three distinct variants without substituting for generic Attack coverage
+#### Scenario: Gameplay meaning resembles a pose name
+- **WHEN** a consumer interprets a model pose such as Attack, Fire, or Reload as part of gameplay
+- **THEN** that gameplay meaning remains consumer-owned and does not change the Store pose-profile contract
 
-#### Scenario: Current single-part body authors side reaction
-- **WHEN** a rigid avatar with only Body authors a side-qualified clip
-- **THEN** it targets existing authored parts and does not require anatomical articulation
+### Requirement: Generated catalog projects attachment and pose coverage
+Generated catalog/health output SHALL project attachment capability, anchor identity, side-aware slot addresses, counts by capability and side, compatible equipment-side policy, resolved animation profile, and structured model-local pose coverage with each declared pose family and its available authored variants.
 
-#### Scenario: Current single-part equipment owns visible equipped animation
-- **WHEN** equipment has one part and its Mount is parented to that part
-- **THEN** publication retains the bind-pivot rule and permits finite authored position, rotation and scale tracks on that part
-
-#### Scenario: Equipment variants use different spatial trajectories
-- **WHEN** Attack and Attack.V1 author different supported trajectories
-- **THEN** publication permits independently authored takes without requiring attachment-state metadata or gameplay semantics
-
-#### Scenario: Irrelevant motion is omitted
-- **WHEN** equipment omits WalkForward, Hit or Death, or floating and winged avatars omit WalkForward in favor of Glide and Fly respectively
-- **THEN** coverage passes without the irrelevant clips or aliases
-
-#### Scenario: Optional family is authored
-- **WHEN** an asset declares an allowed optional family appropriate to its physical form
-- **THEN** publication requires the default and V1/V2/V3 for that family as well
-
-### Requirement: Generated catalog projects attachment and motion coverage
-Generated catalog/health output SHALL project attachment capability, anchor identity, side-aware slot addresses, counts by capability and side, compatible equipment-side policy, and resolved animation profile and structured semantic-motion coverage including base, side, variant, and side+variant availability from authoritative manifests and compiled source.
-
-#### Scenario: Equipment is cataloged
+#### Scenario: Equipment is cataloged with pose coverage
 - **WHEN** a conforming equipment asset publishes
-- **THEN** generated catalog state can report its form, attachment capability, Mount anchor, semantic motions, and model-local variant coverage without becoming their authority
+- **THEN** generated catalog state reports its form, attachment capability, Mount anchor, pose families, and model-local variant coverage without becoming their authority
 
-#### Scenario: Avatar is cataloged
+#### Scenario: Avatar is cataloged with pose coverage
 - **WHEN** a conforming avatar publishes
-- **THEN** generated catalog state reports each available equipment slot capability, all concrete instance names, the count for each capability, and structured semantic-motion coverage that distinguishes base clips, physical sides, variants, and side-qualified variants
+- **THEN** generated catalog state reports equipment slot capability separately from structured pose-family coverage for the avatar's authored poses
 
-#### Scenario: Qualified clip names are projected
-- **WHEN** a model publishes `Attack`, `Attack.Left`, `Attack.V2`, and `Attack.Left.V2`
-- **THEN** generated catalog state reports one semantic `Attack` motion with its base, Left side, V2 variant, and Left+V2 coverage instead of listing four unrelated semantic motions
+#### Scenario: Dotted pose family is projected
+- **WHEN** a model declares pose family `Commit.Left` and publishes `Commit.Left`, `Commit.Left.V1`, and `Commit.Left.V2`
+- **THEN** generated catalog state reports one pose family named `Commit.Left` with V1 and V2 takes and does not decompose `Left` into an animation-side semantic
 
-### Requirement: Reusable semantic motions may publish model-local animation variants
-Every authored generic or side-qualified family SHALL publish a default and distinct V1, V2, V3 takes. Additional takes MAY use canonical positive V<n> suffixes and SHALL remain within their owning family.
+### Requirement: Animation variants inherit pose-family loop policy
+Every authored take SHALL follow the loop policy of its declared pose family. Loop behavior SHALL come from profile policy rather than from hard-coded interpretation of pose names such as Idle, Attack, Hit, Death, Drop, or locomotion names.
 
-#### Scenario: Idle publishes multiple authored takes
-- **WHEN** a model authors Idle and Idle.V1 through Idle.V3
-- **THEN** publication projects one Idle family with three variants
+#### Scenario: Looping pose-family variant is valid
+- **WHEN** a declared pose family has loop policy true and its `.V2` take is authored as looping
+- **THEN** publication accepts that loop policy regardless of the pose family's name
 
-#### Scenario: Death publishes a different variant count
-- **WHEN** a model authors Death and V1 through V4 while other families have only V1 through V3
-- **THEN** publication accepts the extra distinct take without requiring equal counts
-
-#### Scenario: Variant identifier is malformed
-- **WHEN** a suffix does not match canonical V<n> with n greater than zero
-- **THEN** publication rejects the clip identity
-
-### Requirement: Animation variants inherit semantic loop policy
-Every authored take SHALL follow its profile's family loop policy. Locomotion and Idle loop, while Attack, Hit, Death and Drop do not. Optional families use their declared loop policy.
-
-#### Scenario: Looping semantic variant is valid
-- **WHEN** WalkForward.V2 is authored as looping for a grounded avatar
-- **THEN** publication accepts that loop policy
-
-#### Scenario: Terminal semantic variant has wrong loop policy
-- **WHEN** Death.V2 or Drop.V2 is authored as looping
+#### Scenario: Non-looping pose-family variant has wrong loop policy
+- **WHEN** a declared pose family has loop policy false and one of its variant takes is authored as looping
 - **THEN** source validation fails
 
-### Requirement: Physical side and authored variant are independent animation qualifiers
-A reusable model MAY combine supported side context with a model-local variant using `<Motion>.<Side>.V<n>`. Side qualification SHALL retain its existing physical meaning, while the variant suffix SHALL identify only an authored take.
+### Requirement: Named pose families may publish model-local animation variants
+Every required or authored pose family SHALL publish its default take and the profile-required distinct variant takes. Additional takes MAY use canonical positive `V<n>` suffixes and SHALL remain local to their owning pose family and model.
 
-#### Scenario: Side-specific attack take is authored
-- **WHEN** an avatar authors `Attack.Left.V2` and `Attack.Right.V2`
-- **THEN** publication records V2 takes for the existing Left and Right physical contexts without creating new semantic motions or asset identities
+#### Scenario: Pose family publishes multiple authored takes
+- **WHEN** a model declares pose family `Chop` and authors `Chop`, `Chop.V1`, `Chop.V2`, and `Chop.V3`
+- **THEN** publication projects one `Chop` pose family with three authored variants
 
-#### Scenario: Generic take is authored without side qualification
-- **WHEN** a model authors `Attack.V2`
-- **THEN** publication records V2 as a side-neutral authored take that may be resolved independently of a side-specific clip
+#### Scenario: Dotted pose family publishes variants
+- **WHEN** a model declares pose family `Commit.Left` and authors `Commit.Left` plus `Commit.Left.V1` through `Commit.Left.V3`
+- **THEN** publication treats `Commit.Left` as the complete family name and the `V<n>` suffixes as that family's variants
+
+#### Scenario: Variant identifier is malformed
+- **WHEN** a take suffix does not match canonical `V<n>` with n greater than zero
+- **THEN** publication rejects the variant identity
+
+### Requirement: Pose family names are opaque except for canonical variant suffixes
+Publication SHALL treat the declared pose-family name as an opaque model-local address. Dotted segments such as `Left`, `Right`, `Forward`, `Fire`, or other words MUST NOT acquire global side, gameplay, or fallback semantics; only a terminal canonical `.V<n>` suffix is interpreted as a variant take.
+
+#### Scenario: Left is part of a pose-family name
+- **WHEN** a profile declares `Commit.Left` and the model publishes `Commit.Left.V2`
+- **THEN** publication records family `Commit.Left` variant V2 without creating a separate physical-side field for that animation
+
+#### Scenario: Similar names are independent pose families
+- **WHEN** one model declares both `Commit` and `Commit.Left`
+- **THEN** publication treats them as two independent pose families unless profile policy explicitly requires both
+
+#### Scenario: Existing semantic-looking name remains valid
+- **WHEN** an equipment profile continues to declare pose family `Attack`
+- **THEN** `Attack` remains a valid opaque pose-family name without becoming a privileged runtime event
+
 
 ### Requirement: Animation variant identity is local to one model
 Variant identifiers SHALL be interpreted only within the animation catalog of the model that owns them and SHALL NOT imply shared choreography, personality, combat meaning, or aligned numbering across different models.
@@ -396,32 +381,24 @@ Reference and proof evidence SHALL preserve content identity across Git checkout
 - **WHEN** any byte in a sealed binary input changes
 - **THEN** audit verification reports stale evidence without applying text normalization
 
-### Requirement: Published equipment animation may author attachment-reference influence
-An equipment animation clip that authors attachment-reference influence SHALL use finite normalized values in `[0,1]` with supported animation interpolation. A clip that omits the channel SHALL behave as influence `1`. The channel SHALL remain presentation-only and SHALL NOT encode gameplay state or attachment topology.
+### Requirement: Attached-model pose may author attachment-reference influence
+A pose for a model used as an attachment MAY author finite attachment-reference influence in [0,1] with supported interpolation. Omission SHALL mean influence 1. The channel SHALL describe only presentation contribution from the current attachment reference and SHALL NOT depend on the model being a weapon, equipment class, combat item, or other gameplay role.
 
-#### Scenario: Clip omits reference influence
-- **WHEN** a reusable equipment clip contains no reference-influence keys
-- **THEN** publication accepts the clip under the legacy-compatible default influence of `1`
+#### Scenario: Attached model omits reference influence
+- **WHEN** an attached model pose contains no reference-influence channel
+- **THEN** publication accepts the pose with default influence 1
 
-#### Scenario: Attack releases and returns
-- **WHEN** an equipment Attack take authors reference influence that begins at `1`, reaches `0`, and later returns to `1`
-- **THEN** publication accepts the channel when all values, times, interpolation, and ordinary animation data are valid
+#### Scenario: Attached model releases and returns
+- **WHEN** an attached model pose authors reference influence from 1 toward 0 and later back toward 1
+- **THEN** publication accepts the channel when its values, timing, interpolation, and ordinary provider animation data are valid
 
-#### Scenario: Rotation-only independent take is authored
-- **WHEN** an equipment take authors reference influence below `1` without a position channel
-- **THEN** publication accepts the take without requiring translation as proof of animation-owned visual motion
+#### Scenario: Non-weapon attachment authors reference influence
+- **WHEN** an attachable model is used as a tool, prop, shield, carried object, or other non-weapon presentation and authors valid reference influence
+- **THEN** publication evaluates the channel by the same attachment-presentation rules without requiring weapon semantics
 
-#### Scenario: Translated socket-relative take is authored
-- **WHEN** an equipment take authors finite position keys while its reference influence remains `1`
-- **THEN** publication accepts the take without classifying translation itself as release from the attachment reference
-
-#### Scenario: Reference influence is outside its domain
-- **WHEN** any reference-influence key is NaN, infinite, below `0`, or above `1`
-- **THEN** source validation fails before generated animation proof can be sealed
-
-#### Scenario: Reference influence attempts gameplay semantics
-- **WHEN** an authored contract attempts to use reference influence as damage, target-selection, inventory, AI, combo, or attack-result state
-- **THEN** publication rejects that ownership because the channel describes only visual reference contribution
+#### Scenario: Reference influence attempts gameplay ownership
+- **WHEN** authored content attempts to use reference influence as damage, target selection, attack result, inventory state, AI state, or another gameplay signal
+- **THEN** publication rejects that ownership
 
 ### Requirement: Compatibility evidence must be current for publication
 Repository-tracked compatibility evidence SHALL match the current compatibility convention and current authoritative inputs. Store verification SHALL fail when required compatibility evidence is missing, stale, or encoded under an obsolete convention even if an in-memory compatibility recomputation passes.
@@ -510,69 +487,72 @@ Publication SHALL reject duplicate or no-op choreography, including duration-onl
 - **WHEN** a loop snaps at its seam or a terminal clip has unexplained distortion, unsupported transforms or an implausible resting pose
 - **THEN** visual proof fails rather than counting the clip as accepted coverage
 
-### Requirement: Generated state reports profile-driven animation coverage
-Catalog and health outputs SHALL report resolved profile identity, declared families, exact clip availability, missing/invalid/duplicate takes and completeness derived from current authoritative inputs.
+### Requirement: Generated state reports pose-profile authority
+Catalog and health outputs SHALL report resolved pose-profile identity, declared pose families, exact pose/take availability, missing or invalid takes, duplicate choreography diagnostics, and completeness from current Store authority while keeping provider animation representation derived.
 
-#### Scenario: Required variant is missing
-- **WHEN** a model lacks Attack.V3
-- **THEN** health identifies the exact missing take and fails publication
+#### Scenario: Required pose variant is missing
+- **WHEN** a pose profile requires Attack.V3 and the effective model lacks that take
+- **THEN** health identifies the exact missing pose take and fails publication
 
-### Requirement: Animation evidence is current and reviewed before sealing
-Publication SHALL require current per-asset reviewed animation evidence for all authored takes, bound to effective source, profile policy, provider and capture identity. Sealing SHALL NOT substitute for visual acceptance.
+#### Scenario: Pose profile is projected
+- **WHEN** a conforming model publishes
+- **THEN** generated state exposes its poseProfile and pose-family coverage without exposing animationProfile as parallel Store authority
 
-#### Scenario: Animation-only source changes
-- **WHEN** any authored animation, applicable profile policy, effective animation input or required proof changes
-- **THEN** stale animation evidence is rejected until current capture and visual acceptance are recorded
+### Requirement: Pose evidence is current and reviewed before sealing
+Publication SHALL require current per-asset reviewed pose evidence for authored takes, bound to effective pose authority, model adaptation inputs, provider identity, and capture identity. Sealing SHALL NOT substitute for visual acceptance.
 
-#### Scenario: All takes are captured but not reviewed
-- **WHEN** acquisition is attested but visual acceptance is absent or failing
+#### Scenario: Effective pose changes
+- **WHEN** authored pose data, applicable pose-profile policy, local override, adaptation input, or effective provider animation changes
+- **THEN** stale pose evidence is rejected until current capture and visual acceptance are recorded
+
+#### Scenario: All poses are captured but not reviewed
+- **WHEN** capture is complete but required visual acceptance is absent or failing
 - **THEN** the asset cannot publish
 
-### Requirement: Reusable animation templates are approved visual authority
-The store SHALL own a versioned template library resolved by profile, physical form and exact family/take. Templates SHALL contain authored motion rather than only descriptive briefs. Production application SHALL require current visual approval of the applicable template revision.
+### Requirement: Reusable pose authority is visually approved
+The Store SHALL own versioned reusable pose authority resolved by pose profile, physical applicability, pose family, and take. Production composition SHALL require current visual approval for the applicable reusable pose revision.
 
-#### Scenario: Profile template is reviewed
-- **WHEN** a representative candidate plays all four takes of a family using the pinned provider
-- **THEN** acceptance records the reviewed template revision, applicable form scope, representative model and current visual evidence
+#### Scenario: Reusable pose family is reviewed
+- **WHEN** a representative model renders every required take of one reusable pose family through the pinned provider
+- **THEN** approval records the reviewed reusable pose revision, applicability scope, representative model, and current visual evidence
 
-#### Scenario: Template revision is changed
-- **WHEN** authored motion, its applicability or its effective adaptation contract changes
-- **THEN** previous approval does not authorize the changed motion and affected assets report stale template provenance
+#### Scenario: Reusable pose revision changes
+- **WHEN** authored pose motion, applicability, or effective adaptation contract changes
+- **THEN** previous approval does not authorize the changed reusable pose authority
 
-#### Scenario: Profile has multiple physical forms
-- **WHEN** a shared template cannot express credible motion for every declared form
-- **THEN** approval is scoped to demonstrated forms and missing forms require appropriate template coverage before production application
+#### Scenario: One reusable pose is not credible for every physical form
+- **WHEN** shared choreography cannot express acceptable presentation for one declared physical form
+- **THEN** approval remains scoped to demonstrated forms and missing forms require appropriate reusable pose authority before production composition
 
-### Requirement: Animation variants differ in choreography
-Each declared family SHALL retain the default plus V1/V2/V3 with separately authored, visibly recognizable motion sequences. Duration, amplitude, mirrored direction, or rotation-angle changes alone SHALL NOT establish distinct choreography. Numerical validation remains necessary but insufficient for acceptance.
+### Requirement: Pose variants differ in choreography
+Each pose family SHALL retain its required distinct takes with separately authored, visibly recognizable choreography. Duration, amplitude, mirrored direction, or rotation-angle changes alone SHALL NOT establish distinct choreography. Numerical validation remains necessary but insufficient for visual acceptance.
 
-#### Scenario: Axe attacks use different action paths
-- **WHEN** the four Axe03 Attack takes are compared
-- **THEN** a chop, sweep, rising strike and throw-return are distinguishable by action path and phase sequence, including their intended reference influence
-
-#### Scenario: Grounded avatar collapses
-- **WHEN** a grounded Death take is played
-- **THEN** motion has readable loss of balance, impact and rest appropriate to the model, with a stable terminal pose aligned to its authoring reference plane
+#### Scenario: Variants use different action paths
+- **WHEN** the required takes of one pose family are compared
+- **THEN** each take is recognizably distinct in action path or phase sequence and passes the family's visual review
 
 #### Scenario: Formula variants are only numerically different
-- **WHEN** takes share substantially the same choreography and differ only by scalar parameters, sign or timing
-- **THEN** visual acceptance fails even if compiled trajectories pass numerical distinctness
+- **WHEN** takes share substantially the same choreography and differ only by scalar parameters, sign, or timing
+- **THEN** visual acceptance fails even if sampled trajectories are numerically different
 
-#### Scenario: Rigid model has limited articulation
-- **WHEN** a motion is authored for a single-part avatar or equipment
-- **THEN** its take uses supported rigid transforms and reference influence without pretending independent limbs or weapon parts exist
+### Requirement: Pose composition evidence remains current
+Publication SHALL require traceable current reusable-pose selection, effective provider animation output, geometry/adaptation inputs, explicit local pose overrides, and reviewed per-asset evidence. Reusable-pose approval alone SHALL NOT replace model-specific proof, compatibility, or sealing.
 
-### Requirement: Template application evidence remains current
-Publication SHALL require traceable current template selection, effective composed animation, geometry-source/adaptation inputs, any explicit local override and reviewed per-asset visual evidence. Template approval alone SHALL NOT replace per-asset proof, compatibility or sealing.
+#### Scenario: Model uses a reviewed local pose override
+- **WHEN** an explicit local override replaces or adapts one reusable pose take
+- **THEN** publication requires its identity and content in provenance plus current model-specific visual acceptance
 
-#### Scenario: Model uses a reviewed local override
-- **WHEN** an explicit override adapts or replaces a template take
-- **THEN** publication requires its identity and content in provenance and current model-specific visual acceptance under the same family rules
+#### Scenario: Pose composition provenance is stale
+- **WHEN** reusable pose revision, geometry/adaptation input, local override, or effective provider animation differs from accepted evidence
+- **THEN** Tool identifies the affected asset and invalidates downstream evidence until canonical repair succeeds
 
-#### Scenario: Source or template provenance is stale
-- **WHEN** applicable template revision, geometry source, adaptation input, override or effective composed animation differs from the accepted evidence
-- **THEN** Tool identifies the affected asset and invalidates the applicable downstream evidence until canonical repair succeeds
+### Requirement: Pose-domain migration preserves unchanged visual acceptance
+A Store terminology or evidence-path migration SHALL NOT require new artistic acceptance when authoritative pose choreography and effective generated provider animation remain unchanged. The migration SHALL still regenerate or re-key deterministic evidence needed by the new schema.
 
-#### Scenario: Numerical or capture checks pass but artistic review fails
-- **WHEN** a take clips, slides implausibly, loses readability, snaps to the socket, floats at grounded rest or resembles another take
-- **THEN** the asset is not accepted or sealed until corrected and reviewed again
+#### Scenario: Only Store terminology changes
+- **WHEN** animationProfile and template/evidence vocabulary migrate to Pose-domain equivalents while effective provider animation content and reviewed capture identity remain unchanged
+- **THEN** existing artistic PASS judgments remain reusable and the migration refreshes only schema-bound deterministic evidence
+
+#### Scenario: Effective provider animation changes during migration
+- **WHEN** the migration changes any compiled pose trajectory, duration, loop behavior, reference influence, or other effective provider animation data
+- **THEN** prior visual acceptance is stale and the affected pose requires current capture and review

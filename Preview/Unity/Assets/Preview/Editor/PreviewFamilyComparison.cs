@@ -64,6 +64,13 @@ namespace VoxelStore.Preview.Editor
                         : null;
                 BakedAssets holder =
                     holderUnit == null ? default : Load(holderUnit);
+                string holderPose =
+                    holderUnit == null
+                        ? null
+                        : holderUnit.RequiredPoses
+                            .OrderBy(x => x.Name, StringComparer.Ordinal)
+                            .Select(x => x.Name)
+                            .FirstOrDefault();
 
                 foreach (string take in family.Takes)
                 {
@@ -71,7 +78,7 @@ namespace VoxelStore.Preview.Editor
                         string.Equals(unit.Kind, "avatar", StringComparison.Ordinal)
                             ? AvatarEntry.Create(world, take, subject)
                             : string.Equals(unit.Kind, "equipment", StringComparison.Ordinal)
-                                ? EquipmentEntry.Create(world, take, subject, holder)
+                                ? EquipmentEntry.Create(world, take, subject, holder, holderPose)
                                 : throw new InvalidOperationException(
                                     "Unsupported comparison unit kind: " + unit.Kind);
                     entries.Add(entry);
@@ -335,6 +342,7 @@ namespace VoxelStore.Preview.Editor
             private readonly VoxelActorBindingId _binding;
             private readonly VoxelRenderInstance _standalone;
             private readonly VoxelModelAnimationTrack _standaloneTrack;
+            private readonly string _holderPose;
             private Vector3 _offset;
 
             private EquipmentEntry(
@@ -344,7 +352,8 @@ namespace VoxelStore.Preview.Editor
                 VoxelRenderInstance attached,
                 VoxelActorBindingId binding,
                 VoxelRenderInstance standalone,
-                VoxelModelAnimationTrack standaloneTrack)
+                VoxelModelAnimationTrack standaloneTrack,
+                string holderPose)
                 : base(takeName)
             {
                 _holderInstance = holderInstance;
@@ -353,13 +362,19 @@ namespace VoxelStore.Preview.Editor
                 _binding = binding;
                 _standalone = standalone;
                 _standaloneTrack = standaloneTrack;
+                _holderPose =
+                    !string.IsNullOrWhiteSpace(holderPose)
+                        ? holderPose
+                        : throw new InvalidOperationException(
+                            "Equipment comparison holder requires a planned pose.");
             }
 
             internal static EquipmentEntry Create(
                 VoxelRenderWorld world,
                 string takeName,
                 BakedAssets subject,
-                BakedAssets holderAssets)
+                BakedAssets holderAssets,
+                string holderPose)
             {
                 if (holderAssets.Assembly == null ||
                     holderAssets.Animation == null)
@@ -388,7 +403,8 @@ namespace VoxelStore.Preview.Editor
                     attached,
                     binding,
                     standalone,
-                    new VoxelModelAnimationTrack(standalone));
+                    new VoxelModelAnimationTrack(standalone),
+                    holderPose);
             }
 
             internal override VoxelModelAnimationTrack Track =>
@@ -409,7 +425,7 @@ namespace VoxelStore.Preview.Editor
             {
                 _holder.Reset();
                 ApplyReferencePosition(0f, false);
-                _holder.RootTrack.Select(new[] { "Idle" });
+                _holder.RootTrack.Select(new[] { _holderPose });
                 _holder.RootTrack.SampleNormalized(0.5f);
                 VoxelActorPoseOrchestrator.Apply(
                     _holder,

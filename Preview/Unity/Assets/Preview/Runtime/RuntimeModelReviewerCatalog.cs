@@ -18,7 +18,7 @@ namespace VoxelStore.Preview.Runtime
     }
 
     [Serializable]
-    public sealed class RuntimeReviewerClip
+    public sealed class RuntimeReviewerPose
     {
         public string Name;
         public bool Loop;
@@ -49,7 +49,7 @@ namespace VoxelStore.Preview.Runtime
         public RuntimeReviewerModelKind Kind;
         public VoxelAssemblyAsset Assembly;
         public VoxelAnimationAsset Animation;
-        public RuntimeReviewerClip[] Clips = Array.Empty<RuntimeReviewerClip>();
+        public RuntimeReviewerPose[] Poses = Array.Empty<RuntimeReviewerPose>();
         public RuntimeReviewerMountedEquipment[] MountedEquipment =
             Array.Empty<RuntimeReviewerMountedEquipment>();
         public RuntimeReviewerHolder Holder;
@@ -114,7 +114,7 @@ namespace VoxelStore.Preview.Runtime
                     model.Id,
                     model.Assembly,
                     model.Animation);
-                ValidateClips(model);
+                ValidatePoses(model);
 
                 if (model.Kind == RuntimeReviewerModelKind.Avatar)
                 {
@@ -163,25 +163,25 @@ namespace VoxelStore.Preview.Runtime
             }
         }
 
-        private static void ValidateClips(RuntimeReviewerModel model)
+        private static void ValidatePoses(RuntimeReviewerModel model)
         {
-            if (model.Clips == null || model.Clips.Length == 0)
+            if (model.Poses == null || model.Poses.Length == 0)
             {
                 throw new InvalidOperationException(
-                    "Runtime reviewer model requires planned clips: " +
+                    "Runtime reviewer model requires planned poses: " +
                     model.Id);
             }
 
             var names = new HashSet<string>(StringComparer.Ordinal);
-            for (int i = 0; i < model.Clips.Length; i++)
+            for (int i = 0; i < model.Poses.Length; i++)
             {
-                RuntimeReviewerClip planned = model.Clips[i];
+                RuntimeReviewerPose planned = model.Poses[i];
                 if (planned == null ||
                     string.IsNullOrWhiteSpace(planned.Name) ||
                     !names.Add(planned.Name))
                 {
                     throw new InvalidOperationException(
-                        "Runtime reviewer clip names must be non-empty and unique: " +
+                        "Runtime reviewer pose names must be non-empty and unique: " +
                         model.Id);
                 }
                 if (!model.Animation.TryGetClipIndex(
@@ -189,7 +189,7 @@ namespace VoxelStore.Preview.Runtime
                         out int clipIndex))
                 {
                     throw new InvalidOperationException(
-                        "Runtime reviewer planned clip is missing from baked animation: " +
+                        "Runtime reviewer planned pose is missing from baked animation: " +
                         model.Id + "/" + planned.Name);
                 }
                 VoxelAnimationClip clip =

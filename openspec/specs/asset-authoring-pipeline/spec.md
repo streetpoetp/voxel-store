@@ -88,94 +88,70 @@ Direct model-creation requests and maintenance-selected asset work SHALL converg
 - **WHEN** create-model or maintenance guidance describes the workflow
 - **THEN** it references the shared pipeline and does not copy a divergent stage definition
 
-### Requirement: Source authoring resolves applicable animation profile
-The canonical pipeline SHALL establish reusable animation authority at Intent through an explainable reuse/extend/create decision before Source composition. It SHALL reuse matching semantic motion, extend only compatible equipment-form coverage when form alone is missing, create a profile only for a new motion archetype, and require explicit new-family work only when current semantic families cannot express the capability. Creation and maintenance SHALL share this policy.
+### Requirement: Source authoring resolves applicable pose profile
+The canonical pipeline SHALL establish reusable pose authority at Intent through an explainable reuse/extend/create decision before Source composition. It SHALL reuse matching pose capability and choreography, extend only compatible physical-form coverage, create a profile only for a new pose archetype, and stop for explicit new-family design when current pose families cannot express the capability.
 
-#### Scenario: New reusable equipment is requested
-- **WHEN** a new weapon enters the canonical pipeline and its kind, physical form, required semantic families, and choreography intent fit an existing profile with current form coverage
-- **THEN** Intent resolves that existing profile and Source uses its applicable approved templates without creating new profile authority
+#### Scenario: New reusable model reuses an existing pose profile
+- **WHEN** a model's kind, physical form, required pose families, and choreography intent fit an existing pose profile with current applicability
+- **THEN** Intent resolves that existing pose profile and Source uses its approved reusable pose authority without creating another profile
 
-#### Scenario: New equipment form fits an existing motion archetype
-- **WHEN** a new equipment form is not listed by an otherwise compatible existing profile and its semantic families and choreography intent fit that profile
-- **THEN** Intent resolves an extend-profile-form decision for that existing profile rather than creating a new profile, and production remains blocked until current form-scoped template applicability is reviewed and approved
+#### Scenario: New physical form fits an existing pose archetype
+- **WHEN** a physical form is not yet covered by an otherwise compatible pose profile and the required pose families and choreography intent fit that profile
+- **THEN** Intent resolves an extend-profile-form decision and production remains blocked until the new applicability has current pose review and approval
 
-#### Scenario: No existing profile fits the motion archetype
-- **WHEN** the asset's required semantic families can be expressed by the current global family vocabulary but no existing profile represents the intended locomotion, weight, or choreography archetype
-- **THEN** Intent resolves a create-profile decision, the same asset becomes the explicit representative candidate for reusable template development, and the normal pipeline resumes only after required template coverage is current and approved
+#### Scenario: No existing pose profile fits
+- **WHEN** current pose families can express the required capabilities but no existing profile represents the intended choreography archetype
+- **THEN** Intent resolves a create-profile decision and the current asset becomes the explicit representative candidate for reusable pose development and approval
 
-#### Scenario: Existing semantic family can express specific choreography
-- **WHEN** an asset needs choreography such as bite, pounce, chop, or cast that can be expressed under an existing semantic family such as Attack or Cast
-- **THEN** Intent keeps the existing global family vocabulary and represents the difference through profile/template choreography rather than creating a choreography-named global family
+#### Scenario: Existing pose family can express specific choreography
+- **WHEN** an asset needs choreography such as bite, pounce, chop, cast, open, or recoil that can be represented by an existing declared pose family
+- **THEN** Intent keeps that pose family and expresses the difference through reusable pose choreography rather than creating a new global family only for the action wording
 
-#### Scenario: Existing semantic vocabulary cannot express a required capability
-- **WHEN** the asset requires a reusable semantic capability that cannot be represented by any existing global animation family without changing that family's meaning
-- **THEN** Intent reports explicit new-family work as the unresolved reusable-authority decision and SHALL NOT silently add the family or continue production composition
+#### Scenario: Existing pose vocabulary cannot express a required capability
+- **WHEN** an asset requires a reusable presentation capability that cannot be represented by any existing pose family without changing that family's meaning
+- **THEN** Intent reports explicit new-family work and SHALL NOT silently add the family or continue production composition
 
-#### Scenario: Existing model receives animation-only upgrade
-- **WHEN** an explicit catalog migration or a maintenance repair changes only animation authority
-- **THEN** the same asset re-enters at its earliest affected stage, retaining current accepted upstream reference/construction/density evidence only when its owning validation confirms that evidence remains applicable and current
+### Requirement: Source consumes approved reusable poses
+The Source stage SHALL consume the pose profile resolved at Intent and resolve every declared family to versioned, visually approved reusable pose data. Composition SHALL adapt that pose data to the current model's supported geometry, semantic frame, VPU, pivots, anchors, and provider channels without copying reusable curves into authoritative model geometry source.
 
-#### Scenario: Animation source is ready but not published
-- **WHEN** current source/generation is valid but new visual proof is pending
-- **THEN** the pipeline uses explicit candidate proof, completes applicable compatibility, accepts current evidence and seals before publication
-
-#### Scenario: Visual review fails
-- **WHEN** an authored variant fails profile choreography, physical-form or composition review
-- **THEN** the same asset returns to Source or the earliest affected stage and is not sealed or published as complete
-
-### Requirement: Source consumes approved profile motion templates
-The Source stage SHALL consume the profile resolved at Intent and resolve its physical form to versioned, visually approved reusable templates for every declared animation family. It SHALL compose templates against the current model's dimensions, semantic frame, VPU and actual pivot or Mount rather than inventing unrelated curves per asset or copying template curves into authoritative model YAML.
-
-#### Scenario: New model uses an existing approved profile
-- **WHEN** a model enters Source with a valid resolved profile and an applicable approved template set
-- **THEN** effective composition contains the required default and V1/V2/V3 takes with preserved names and loop policy and no irrelevant families while authoritative model source remains geometry-only
+#### Scenario: New model uses an existing approved pose profile
+- **WHEN** a model enters Source with a valid pose profile and applicable approved reusable poses
+- **THEN** effective provider composition contains the required named poses and variants with preserved names and loop policy while authoritative model geometry source remains geometry-only
 
 #### Scenario: A physical form needs different choreography
-- **WHEN** a generic profile take is inappropriate for the model form
-- **THEN** Source resolves an approved form-specific take or reports a blocked template requirement instead of applying an inappropriate motion
+- **WHEN** shared pose choreography is inappropriate for one supported physical form
+- **THEN** Source resolves approved form-specific pose data or reports a blocked pose-authority requirement instead of applying inappropriate choreography
 
-#### Scenario: Template is not yet approved
-- **WHEN** the resolved profile or newly extended form lacks applicable approved template coverage
-- **THEN** production composition is blocked while the exact current asset can be used as the explicit representative candidate for provisional template development and review without publication
+#### Scenario: Reusable pose data is not yet approved
+- **WHEN** the resolved pose profile or newly extended applicability lacks current approved reusable pose coverage
+- **THEN** production composition is blocked while the exact current asset may be used as the representative candidate for provisional pose development and review
 
-#### Scenario: Newly created profile completes reusable authority
-- **WHEN** a create-profile decision has established valid profile policy and the representative asset has passed required template capture, visual review, and approval
-- **THEN** Source resumes through the same approved-template composition path used by pre-existing profiles rather than entering a separate model-authoring lane
+### Requirement: Pose composition preserves model authority
+Pose composition SHALL keep authoritative model geometry source free of copied reusable pose curves and SHALL NOT modify geometry, identity, palette, VPU, sockets, Mount, or other placement authority. Model-local pose overrides SHALL be explicit, traceable, and separately reviewed. Hero.Voxel SHALL remain the sole compiler and runtime animation authority.
 
-### Requirement: Template composition preserves asset authority
-Application SHALL keep authoritative model *.voxel.yaml geometry-only and compose reusable motion into an in-memory effective VoxelSpec without modifying geometry, identity, palette, VPU, sockets or Mount. Model-local overrides SHALL be explicit, traceable and separately reviewed. Hero.Voxel SHALL remain the sole compiler and runtime authority.
+#### Scenario: Reusable pose data is applied to different model dimensions
+- **WHEN** the same approved pose authority is composed for two compatible models with different dimensions or VPU
+- **THEN** each receives adapted provider animation data without copying raw coordinates or mutating model geometry authority
 
-#### Scenario: Applying a template to a different size model
-- **WHEN** the same template is applied to two valid models of different dimensions or VPU
-- **THEN** each receives adapted semantic motion and appropriate reference-plane alignment without copied raw voxel coordinates
+#### Scenario: Unchanged pose authority is recomposed
+- **WHEN** selected pose revisions, model adaptation inputs, and local overrides are unchanged
+- **THEN** composition produces equivalent effective provider animation output and does not rewrite model geometry source
 
-#### Scenario: Reapplying an unchanged template
-- **WHEN** the selected revisions, model adaptation inputs and overrides are unchanged
-- **THEN** application produces equivalent effective composed motion and does not erase approved local overrides or copy template curves into model YAML
+#### Scenario: Model source duplicates reusable pose animation
+- **WHEN** a pose-managed model source contains copied provider animation curves that duplicate Store reusable pose authority
+- **THEN** Source reports duplicate authority and requires migration back to geometry-only model source
 
-#### Scenario: Model source contains duplicated animation curves
-- **WHEN** a template-managed model *.voxel.yaml contains an animations block
-- **THEN** Source reports duplicate animation authority and requires migration to geometry-only source rather than merging or preferring the copied curves
+### Requirement: Pose profile resolution is explainable
+The workflow SHALL expose the pose-profile decision for the current asset with its outcome, selected or proposed profile identity, pose-family set, and concise reasons for reuse, applicability extension, profile creation, or explicit new-family work.
 
-#### Scenario: Existing model receives an updated template
-- **WHEN** an applicable template revision changes
-- **THEN** the same asset returns to its earliest affected pipeline stage and completes generation, visual proof, compatibility, seal and publication in canonical order
+#### Scenario: Existing pose profile is reused
+- **WHEN** pose-profile resolution selects an existing profile
+- **THEN** workflow state identifies the profile and reports that no new reusable pose-profile authority is required
 
-#### Scenario: Local adaptation is unsupported
-- **WHEN** adaptation cannot preserve the intended trajectory using the existing rigid geometry and supported channels
-- **THEN** application reports the specific limitation and does not synthesize a placeholder or change the model construction
-
-### Requirement: Profile resolution is explainable
-The workflow SHALL expose the resolved profile decision for the current asset with its outcome, selected or proposed profile identity, semantic family set, and concise reasons for reuse, extension, creation, or explicit new-family work.
-
-#### Scenario: Existing profile is reused
-- **WHEN** profile resolution selects an existing profile
-- **THEN** workflow state identifies the selected profile and reports that no new reusable profile authority is required
-
-#### Scenario: New profile is required
-- **WHEN** profile resolution finds no compatible existing motion archetype
-- **THEN** workflow state identifies create-profile as the decision, reports the proposed reusable profile identity and existing semantic families, and does not report the asset as Source-ready until that authority is established
+#### Scenario: New pose profile is required
+- **WHEN** no compatible existing choreography archetype exists but current pose families are sufficient
+- **THEN** workflow state identifies create-profile, reports the proposed pose profile and family set, and does not report Source ready until reusable pose authority is established
 
 #### Scenario: Resolution cannot decide safely
-- **WHEN** available asset intent is insufficient to distinguish reuse, form extension, profile creation, or new-family work
-- **THEN** workflow state reports the missing intent needed for the decision and SHALL NOT guess a reusable taxonomy change
+- **WHEN** available asset intent is insufficient to distinguish reuse, applicability extension, profile creation, or new-family work
+- **THEN** workflow state reports the missing intent and SHALL NOT guess a reusable pose taxonomy change

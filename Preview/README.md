@@ -25,7 +25,7 @@ derived RuntimeModelReviewerCatalog
         ↓
 VoxelStore.Preview.Runtime
         ├─ Hero.Voxel current-subject session
-        ├─ exact planned clip autoplay
+        ├─ exact planned pose autoplay
         ├─ always-on game-preview ground + hard-shadow key light
         ├─ optional spatial Reference overlay
         ├─ UI Toolkit passive viewport + bottom interaction deck
@@ -37,20 +37,20 @@ Controls:
 - The upper/central screen is passive review space: model identity, focused dimensions, VPU, facing, and the optional orientation/reference readouts only.
 - All explicit touch actions live in the bottom interaction deck.
 - The first bottom row is `previous | current Model | next`; Up/down remain the desktop keyboard equivalents.
-- The second bottom row is `previous | current Clip | next`; Left/right remain the desktop keyboard equivalents.
-- Bottom secondary controls contain equipment `Mounted / Isolated`, `Orthographic / Perspective`, `Reference`, `Fit`, `Autoplay Clips`, and `Auto Next Model`.
-- `Fit` or viewport double-click fits the current sampled motion envelope. Changing only the clip never refits; changing the model does.
+- The second bottom row is `previous | current Pose | next`; Left/right remain the desktop keyboard equivalents.
+- Bottom secondary controls contain equipment `Mounted / Isolated`, `Orthographic / Perspective`, `Reference`, `Fit`, `Autoplay Poses`, and `Auto Next Model`.
+- `Fit` or viewport double-click fits the current sampled motion envelope. Changing only the pose never refits; changing the model does.
 - The bottom deck applies the runtime `Screen.safeArea` bottom inset so touch controls remain above reserved mobile system space.
 - Drag/pinch/wheel/pan gestures remain owned by Hero Camera. The normal HUD does not reserve screen space for permanent gesture-help text.
 
-Changing only the clip never refits the camera. Changing the model does. The model itself remains stationary while Hero Camera orbits around it.
+Changing only the pose never refits the camera. Changing the model does. The model itself remains stationary while Hero Camera orbits around it.
 
 The reviewer always presents the voxel subject on a production-like game stage:
 
 - A neutral matte ground is anchored to canonical world `Y=0` and remains visible independently of the optional Reference overlay.
 - A fixed directional key light uses a stable review rotation/intensity and hard shadows so different models are judged under the same lighting baseline.
 - Hero.Voxel remains responsible for the subject's real shadow casting; the reviewer ground is a normal shadow receiver outside `VoxelRenderWorld`.
-- The game-stage extent is derived from the current model/context review envelope. Clip changes and animation playback do not resize or re-anchor it.
+- The game-stage extent is derived from the current model/context review envelope. Pose changes and animation playback do not resize or re-anchor it.
 - Turning `Reference` off removes only the inspection grid/ruler/axes/readouts/compass. It never removes or restyles the game ground, light, or subject shadow.
 - Camera `Fit` continues to use only the subject motion/composition envelope; neither game-stage nor Reference geometry participates in fitting.
 
@@ -60,11 +60,11 @@ The Reference overlay uses game/world scale rather than voxel density:
 - Major checker/grid cadence is `1u`; minor subdivisions are `0.25u`.
 - Orientation is the Store/Hero.Voxel frame: `+X Right`, `+Y Up`, `-Z Forward`.
 - The HUD reports the focused asset's neutral `W × H × D` world dimensions and its baked VPU separately. Mounted equipment therefore reports the selected equipment size/VPU rather than the holder-plus-equipment composition.
-- Grid/ruler/orientation remain fixed while clips animate. Model or Mounted/Isolated context changes can rebuild the reference extent.
+- Grid/ruler/orientation remain fixed while poses animate. Model or Mounted/Isolated context changes can rebuild the reference extent.
 - The screen-corner compass shows how the current camera views the fixed world axes.
 - `Fit` continues to use only the subject motion/composition envelope; reference geometry never participates in camera fitting.
 
-The reviewer is inspection tooling only. It does not mutate Store source, animation profiles/templates, compatibility state, visual-review evidence, proof acceptance, seal state, or publication state.
+The reviewer is inspection tooling only. It does not mutate Store source, pose profiles/reusable poses, compatibility state, visual-review evidence, proof acceptance, seal state, or publication state.
 
 ## Android compatibility
 
@@ -78,10 +78,10 @@ The Android menu delegates to `Hero.Build.GameBuildRunner`, which owns the canon
 
 ## Canonical proof
 
-The existing composed-content proof command remains unchanged:
+The canonical composed-content pose proof command is:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\capture-game-view.ps1 -Scenario avatar-motion-gallery
+powershell -ExecutionPolicy Bypass -File tools\capture-game-view.ps1 -Scenario pose-gallery
 ```
 
-`CAPTURE_ATTESTED` and the Store's template/animation review workflow remain the publication evidence path. Interactive reviewer behavior is not proof authority.
+`CAPTURE_ATTESTED` and the Store's pose review workflow remain the publication evidence path. Interactive reviewer behavior is not proof authority.

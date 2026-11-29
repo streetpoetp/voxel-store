@@ -28,23 +28,23 @@ static void ExpectFailure(Action action, string contains)
         $"Expected failure containing '{contains}', but action succeeded.");
 }
 
-static void RunAnimationProfilePolicyTests(string repositoryRoot)
+static void RunPoseProfilePolicyTests(string repositoryRoot)
 {
-    var policy = AnimationProfilePolicy.Load(repositoryRoot);
+    var policy = PoseProfilePolicy.Load(repositoryRoot);
     Require(policy.Profiles.Count == 11, "catalog has all eleven approved motion profiles");
     foreach (var (id, profile) in policy.Profiles)
     {
         foreach (string? form in profile.Kind == "equipment" ? profile.Forms.Cast<string?>() : new string?[] { null })
         {
-            var asset = new AssetManifest { Id = "fixture", Kind = profile.Kind, Form = form, AnimationProfile = id };
+            var asset = new AssetManifest { Id = "fixture", Kind = profile.Kind, Form = form, PoseProfile = id };
             Require(ReferenceEquals(policy.Resolve(asset), profile), "explicit applicable profile resolves");
             foreach (string family in profile.Required.Concat(profile.Optional))
                 _ = policy.LoopFor(family);
-            asset.AnimationProfile = null;
-            ExpectFailure(() => policy.Resolve(asset), "explicit animationProfile");
-            asset.AnimationProfile = "missing.profile";
-            ExpectFailure(() => policy.Resolve(asset), "Unknown animation profile");
-            asset.AnimationProfile = id;
+            asset.PoseProfile = null;
+            ExpectFailure(() => policy.Resolve(asset), "explicit poseProfile");
+            asset.PoseProfile = "missing.profile";
+            ExpectFailure(() => policy.Resolve(asset), "Unknown pose profile");
+            asset.PoseProfile = id;
             asset.Kind = profile.Kind == "avatar" ? "equipment" : "avatar";
             ExpectFailure(() => policy.Resolve(asset), "incompatible with kind/form");
             asset.Kind = profile.Kind;
@@ -65,13 +65,13 @@ static void RunAnimationProfilePolicyTests(string repositoryRoot)
     Require(policy.Profiles["equipment.ranged"].Allows("Aim") &&
         !policy.Profiles["equipment.blade"].Allows("Aim"), "optional families are profile-specific");
 
-    var parsed = ContractYaml.Parse<AssetManifest>("kind: equipment\nform: axe\nanimationProfile: equipment.heavy");
+    var parsed = ContractYaml.Parse<AssetManifest>("kind: equipment\nform: axe\nposeProfile: equipment.heavy");
     Require(ReferenceEquals(policy.Resolve(parsed), policy.Profiles["equipment.heavy"]), "manifest parses explicit profile");
-    policy.Families["Invalid"] = new AnimationFamilyPolicy();
+    policy.Families["Invalid"] = new PoseFamilyPolicy();
     ExpectFailure(policy.Validate, "explicit loop rule");
     policy.Families.Remove("Invalid");
     policy.Profiles["avatar.grounded"].Required.Add("Unknown");
-    ExpectFailure(policy.Validate, "Invalid animation profile families");
+    ExpectFailure(policy.Validate, "Invalid pose profile families");
 }
 
 static string TempRoot()
@@ -107,21 +107,20 @@ static void CopyDirectory(string source, string target)
         CopyDirectory(directory, Path.Combine(target, Path.GetFileName(directory)));
 }
 
-static void StripTemplateManagedProof(string root)
+static void StripPoseManagedProof(string root)
 {
     if (!Directory.Exists(root))
         return;
-    foreach (string file in Directory.GetFiles(
-                 root,
-                 "template-application.generated.json",
-                 SearchOption.AllDirectories)
-             .Concat(Directory.GetFiles(
-                 root,
-                 "visual-review.accepted.json",
-                 SearchOption.AllDirectories)))
+
+    foreach (string fileName in new[]
+             {
+                 "pose-composition.generated.json",
+                 "review.generated.json",
+                 "visual-review.accepted.json"
+             })
+    foreach (string file in Directory.GetFiles(root, fileName, SearchOption.AllDirectories))
         File.Delete(file);
 }
-
 static void SetFixtureStorePolicyVersion(string root, int version)
 {
     if (version is not (2 or 3))
@@ -530,7 +529,7 @@ static string EquipmentProfileVoxelSpec()
     return builder.ToString();
 }
 
-static void AcceptFixtureAnimationReview(
+static void AcceptFixturePoseReview(
     StoreEngine engine,
     string root,
     string assetId,
@@ -545,6 +544,9 @@ static void AcceptFixtureAnimationReview(
         new[] { "Idle", "Idle.V1", "Idle.V2", "Idle.V3", "Attack", "Attack.V1", "Attack.V2", "Attack.V3", "Drop", "Drop.V1", "Drop.V2", "Drop.V3" })
         .OrderBy(x => x, StringComparer.Ordinal)
         .ToArray();
+    PoseProfilePolicy policy = PoseProfilePolicy.Load(root);
+    IReadOnlyList<PreviewPlanPoseFamily> comparisons =
+        StoreEngine.BuildPreviewComparisons(clips, policy);
     var captures = new List<object>();
     foreach (string clip in clips)
     for (int i = 0; i < 2; i++)
@@ -553,11 +555,58 @@ static void AcceptFixtureAnimationReview(
         File.WriteAllBytes(Path.Combine(capture, file), new byte[] { 1, 2, 3, (byte)i });
         captures.Add(new { checkpoint = assetId + "__" + clip + "__p" + i, file });
     }
-    string report = Path.Combine(capture, "game-view-capture.json");
-    File.WriteAllText(report, System.Text.Json.JsonSerializer.Serialize(new { captures }));
-    engine.AcceptAnimationReview(assetId, report);
-}
+    int comparisonIndex = 0;
+    foreach (PreviewPlanPoseFamily family in comparisons)
+    foreach (string checkpoint in PoseVisualReview.ExpectedCheckpoints(assetId, family))
+    {
+        string file = "comparison-" + comparisonIndex++.ToString("D3") + ".png";
+        File.WriteAllBytes(
+            Path.Combine(capture, file),
+            new byte[] { 4, 5, 6, (byte)(comparisonIndex % 251) });
+        captures.Add(new { checkpoint, file });
+    }
 
+    string report = Path.Combine(capture, "game-view-capture.json");
+    File.WriteAllText(
+        report,
+        System.Text.Json.JsonSerializer.Serialize(new { captures }));
+
+    var review = new PoseVisualReviewDocument
+    {
+        Version = 1,
+        AssetId = assetId,
+        Outcome = "PASS"
+    };
+    foreach (PreviewPlanPoseFamily family in comparisons)
+    {
+        string[] takes = family.Takes.ToArray();
+        var familyReview = new PoseFamilyVisualReview
+        {
+            Family = family.Family,
+            Summary = "Fixture review confirms distinct valid pose trajectories.",
+            Individual = takes.ToDictionary(
+                take => take,
+                _ => "PASS",
+                StringComparer.Ordinal)
+        };
+        for (int i = 0; i < takes.Length; i++)
+        for (int j = i + 1; j < takes.Length; j++)
+            familyReview.Pairwise.Add(
+                new PosePairwiseVisualReview
+                {
+                    Left = takes[i],
+                    Right = takes[j],
+                    Outcome = "PASS",
+                    Note = "Fixture pair has a distinct rendered trajectory."
+                });
+        review.Families.Add(familyReview);
+    }
+    string visualReview = Path.Combine(capture, "visual-review.json");
+    File.WriteAllText(
+        visualReview,
+        PoseVisualReview.Serialize(review));
+    engine.AcceptPoseReview(assetId, report, visualReview);
+}
 static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string repositoryRoot)
 {
     string root = TempRoot();
@@ -582,7 +631,7 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
             version: 3
             id: equipment.fixture-staff
             kind: equipment
-            animationProfile: equipment.magical
+            poseProfile: equipment.magical
             unitRef: voxel-store/equipment/fixture-staff
             form: staff
             attachment:
@@ -620,7 +669,7 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
 
         var engine = new StoreEngine(root, HeroStudioSubmodule(repositoryRoot));
         engine.Generate("equipment.fixture-staff");
-        AcceptFixtureAnimationReview(engine, root, "equipment.fixture-staff");
+        AcceptFixturePoseReview(engine, root, "equipment.fixture-staff");
         engine.Seal("equipment.fixture-staff");
         return (root, assetRoot);
     }
@@ -897,8 +946,7 @@ static string PrepareReferenceFixture(string sourceRoot, string referenceYaml)
         collection: combat-foundation.v1
         defaultStyle: low-resolution-voxel.v1
         allowOptionalExpansion: false
-        budget:
-          maxVoxelsPerAsset: 4096
+        budget:          maxVoxelsPerAsset: 4096
           maxPartsPerAsset: 16
         """);
     File.WriteAllText(
@@ -1798,8 +1846,7 @@ static void RunReferenceSealVersionTests(string sourceRoot)
         sourceRoot,
         """
         version: 2
-        composition: composition.png
-        requiredParts:
+        composition: composition.png        requiredParts:
           - Body
         partSheets:
           Body: Parts/Body.png
@@ -3192,8 +3239,8 @@ static void RunPreviewPlanTests(string repositoryRoot)
     {
         Directory.CreateDirectory(Path.Combine(syntheticRoot, "Store"));
         File.Copy(
-            Path.Combine(repositoryRoot, "Store", "animation-profiles.yaml"),
-            Path.Combine(syntheticRoot, "Store", "animation-profiles.yaml"));
+            Path.Combine(repositoryRoot, "Store", "pose-profiles.yaml"),
+            Path.Combine(syntheticRoot, "Store", "pose-profiles.yaml"));
 
         AssetRecord Synthetic(string id, string kind, string unitRef) =>
             new(
@@ -3203,7 +3250,7 @@ static void RunPreviewPlanTests(string repositoryRoot)
                     Id = id,
                     Kind = kind,
                     Form = kind == "equipment" ? "sword" : null,
-                    AnimationProfile =
+                    PoseProfile =
                         kind == "avatar"
                             ? "avatar.grounded"
                             : "equipment.blade",
@@ -3234,27 +3281,27 @@ static void RunPreviewPlanTests(string repositoryRoot)
                     Id = avatar.Manifest.Id,
                     Kind = avatar.Manifest.Kind,
                     UnitRef = avatar.Manifest.UnitRef,
-                    AnimationProfile = avatar.Manifest.AnimationProfile,
+                    PoseProfile = avatar.Manifest.PoseProfile,
                     Published = true,
-                    RequiredAnimationClips = { "Idle" }
+                    RequiredPoses = { "Idle" }
                 },
                 new()
                 {
                     Id = equipment.Manifest.Id,
                     Kind = equipment.Manifest.Kind,
                     UnitRef = equipment.Manifest.UnitRef,
-                    AnimationProfile = equipment.Manifest.AnimationProfile,
+                    PoseProfile = equipment.Manifest.PoseProfile,
                     Published = true,
-                    RequiredAnimationClips = { "Idle" }
+                    RequiredPoses = { "Idle" }
                 },
                 new()
                 {
                     Id = unpublished.Manifest.Id,
                     Kind = unpublished.Manifest.Kind,
                     UnitRef = unpublished.Manifest.UnitRef,
-                    AnimationProfile = unpublished.Manifest.AnimationProfile,
+                    PoseProfile = unpublished.Manifest.PoseProfile,
                     Published = false,
-                    RequiredAnimationClips = { "Idle" }
+                    RequiredPoses = { "Idle" }
                 }
             }
         };
@@ -3313,12 +3360,12 @@ static void RunPreviewPlanTests(string repositoryRoot)
         "preview plan must not mutate generated health");
 }
 string repositoryRoot = StoreEngine.FindRoot(AppContext.BaseDirectory);
-RunAnimationProfilePolicyTests(repositoryRoot);
-AnimationProfileResolutionTests.Run(repositoryRoot);
-AnimationProfileTests.Run(repositoryRoot);
-if (args.Contains("--animation-profiles-only", StringComparer.Ordinal))
+RunPoseProfilePolicyTests(repositoryRoot);
+PoseProfileResolutionTests.Run(repositoryRoot);
+PoseProfileTests.Run(repositoryRoot);
+if (args.Contains("--pose-profiles-only", StringComparer.Ordinal))
 {
-    Console.WriteLine("PASS: animation profile policy, coverage and sampled trajectory validation");
+    Console.WriteLine("PASS: pose profile policy, coverage and sampled trajectory validation");
     return;
 }
 if (args.Contains("--preview-plan-only", StringComparer.Ordinal))
@@ -3457,8 +3504,8 @@ static IReadOnlyList<Hero.Voxel.Tool.CompiledAnimationClip> RequiredSemanticClip
     return clips;
 }
 
-PoseAnimationClipIdentity parsedVariant =
-    PoseAnimationClipName.Parse(
+PoseTakeIdentity parsedVariant =
+    PoseTakeName.Parse(
         "Commit.Left.V2",
         new[] { "Commit.Left" });
 Require(
@@ -3466,13 +3513,13 @@ Require(
     parsedVariant.Variant == "V2",
     "pose parser must keep the complete dotted family opaque and parse only terminal V<n>");
 Require(
-    PoseAnimationClipName.Parse(
+    PoseTakeName.Parse(
         "Commit.Left",
         new[] { "Commit", "Commit.Left" }).Family ==
         "Commit.Left",
     "Left must remain part of the declared pose-family name rather than a side qualifier");
 Require(
-    PoseAnimationClipName.Format(
+    PoseTakeName.Format(
         "Commit.Left",
         "V3") == "Commit.Left.V3",
     "pose formatter must preserve opaque family names and canonical variants");
@@ -3488,14 +3535,14 @@ foreach (string invalidName in new[]
          })
 {
     ExpectFailure(
-        () => PoseAnimationClipName.Parse(
+        () => PoseTakeName.Parse(
             invalidName,
             new[] { "Chop", "Commit.Left" }),
         "Pose animation clip");
 }
 
 IReadOnlyList<PoseFamilyCoverage> projectedCoverage =
-    PoseAnimationClipName.BuildCoverage(
+    PoseTakeName.BuildCoverage(
         new[]
         {
             "Commit",
@@ -4370,7 +4417,7 @@ try
         Path.Combine(coldStartRoot, "Assets", "Equipment", "Dagger02"));
     RestoreLegacyFixtureInlineAnimations(
         Path.Combine(coldStartRoot, "Assets"));
-    StripTemplateManagedProof(Path.Combine(coldStartRoot, "Assets"));
+    StripPoseManagedProof(Path.Combine(coldStartRoot, "Assets"));
 
     var coldStartEngine = new StoreEngine(coldStartRoot, resolution.Root);
 IReadOnlyList<AssetRecord> assets = coldStartEngine.DiscoverAssets();
@@ -4400,6 +4447,20 @@ Require(
 
 foreach (AssetRecord asset in assets)
 {
+    bool stripped =
+        PoseCompositionSource.StripInlineAnimations(
+            asset,
+            write: true);
+    Require(
+        stripped,
+        $"legacy inline provider animation must be stripped before pose composition for {asset.Manifest.Id}");
+
+    PoseCompositionEvidence composition =
+        coldStartEngine.ComposePoses(
+            asset.Manifest.Id,
+            provisional: false,
+            write: true);
+
     Hero.Voxel.Tool.VoxelSpecDocument spec =
         Hero.Voxel.Tool.VoxelSpecYaml.LoadSpec(asset.SourceBase + ".voxel.yaml");
     Hero.Voxel.Tool.PaletteSpec palette =
@@ -4409,13 +4470,14 @@ foreach (AssetRecord asset in assets)
     Require(
         compiled.Parts.Count > 0,
         $"provider compile produced no parts for {asset.Manifest.Id}");
-    AcceptFixtureAnimationReview(
+    AcceptFixturePoseReview(
         coldStartEngine,
         coldStartRoot,
         asset.Manifest.Id,
-        compiled.Animations.Select(x => x.Name));
+        composition.Selections.Select(x => x.Pose));
     coldStartEngine.Seal(asset.Manifest.Id);
 }
+SetFixtureStorePolicyVersion(coldStartRoot, 3);
 
 // Explicitly downgrade copied current proof to both retired repository conventions.
 string compatibilityFixtureRoot = Path.Combine(
@@ -4445,7 +4507,8 @@ File.WriteAllText(
         StringComparison.Ordinal));
 
 StoreSnapshot obsoleteCompatibility =
-    coldStartEngine.Scan(writeDerived: false, writeCompatibility: false);Require(
+    coldStartEngine.Scan(writeDerived: false, writeCompatibility: false);
+Require(
     obsoleteCompatibility.Assets
         .Where(x =>
             x.Id == "avatar.foundation-guard-01" ||
@@ -4489,10 +4552,16 @@ Require(
     "Sword02 and Dagger02 must pass every independently planned body/equipment sample on both Hand slots");
 AssetRecord coldAvatar =
     assets.Single(x => x.Manifest.Kind == "avatar");
+PoseProfilePolicy coldPosePolicy =
+    PoseProfilePolicy.Load(coldStartRoot);
+var coldPoseWorkflow = new PoseWorkflow(
+    coldStartRoot,
+    new HeroVoxelProvider(coldStartRoot, resolution.Root));
 Hero.Voxel.Tool.VoxelCompilation coldAvatarCompilation =
-    Hero.Voxel.Tool.VoxelSpecCompiler.Compile(
-        Hero.Voxel.Tool.VoxelSpecYaml.LoadSpec(coldAvatar.SourceBase + ".voxel.yaml"),
-        Hero.Voxel.Tool.VoxelSpecYaml.LoadPalette(coldAvatar.PalettePath));
+    coldPoseWorkflow.Validate(
+        coldAvatar,
+        coldPosePolicy,
+        allowProvisional: false).Compilation;
 var expectedCompatibilityCounts =
     assets.Where(x => x.Manifest.Kind == "equipment")
         .ToDictionary(
@@ -4500,15 +4569,15 @@ var expectedCompatibilityCounts =
             x =>
             {
                 Hero.Voxel.Tool.VoxelCompilation equipmentCompilation =
-                    Hero.Voxel.Tool.VoxelSpecCompiler.Compile(
-                        Hero.Voxel.Tool.VoxelSpecYaml.LoadSpec(x.SourceBase + ".voxel.yaml"),
-                        Hero.Voxel.Tool.VoxelSpecYaml.LoadPalette(x.PalettePath));
+                    coldPoseWorkflow.Validate(
+                        x,
+                        coldPosePolicy,
+                        allowProvisional: false).Compilation;
                 return StoreEngine.BuildCompatibilitySamples(
                     coldAvatarCompilation,
                     equipmentCompilation).Count * 2;
             },
-            StringComparer.Ordinal);
-Require(
+            StringComparer.Ordinal);Require(
     first.Compatibility.Count == expectedCompatibilityCounts.Values.Sum() &&
     first.Compatibility.All(x =>
         x.Passed &&
@@ -4572,7 +4641,7 @@ using (JsonDocument evidence =
         inputs.GetProperty("equipmentPaletteSha256").GetString()!.Length == 64 &&
         inputs.GetProperty("avatarManifestSha256").GetString()!.Length == 64 &&
         inputs.GetProperty("equipmentManifestSha256").GetString()!.Length == 64 &&
-        inputs.GetProperty("animationProfilesSha256").GetString()!.Length == 64 &&
+        inputs.GetProperty("poseProfilesSha256").GetString()!.Length == 64 &&
         evidence.RootElement.GetProperty("profiles").GetProperty("avatar").GetString() == "avatar.grounded" &&
         evidence.RootElement.GetProperty("profiles").GetProperty("equipment").GetString() == "equipment.blade" &&
         samples.GetArrayLength() ==
@@ -4739,7 +4808,10 @@ finally
     File.WriteAllBytes(compositionPath, originalComposition);
 }
 
-void AssertProofAuditInvalidatesOnTextChange(string path, string label)
+void AssertProofAuditInvalidatesOnTextChange(
+    string path,
+    string label,
+    string expectedGate)
 {
     string original = File.ReadAllText(path);
     try
@@ -4752,8 +4824,8 @@ void AssertProofAuditInvalidatesOnTextChange(string path, string label)
         AssetHealth health =
             staleProof.Assets.Single(x => x.Id == avatar.Manifest.Id);
         Require(
-            health.FailedGate == "animation-proof",
-            $"{label} change must invalidate reviewed animation evidence before the generic proof audit");
+            health.FailedGate == expectedGate,
+            $"{label} change must invalidate the expected {expectedGate} evidence gate");
     }
     finally
     {
@@ -4763,11 +4835,12 @@ void AssertProofAuditInvalidatesOnTextChange(string path, string label)
 
 AssertProofAuditInvalidatesOnTextChange(
     avatar.SourceBase + ".voxel.yaml",
-    "VoxelSpec");
+    "VoxelSpec",
+    "proof");
 AssertProofAuditInvalidatesOnTextChange(
     avatar.PalettePath,
-    "palette");
-
+    "palette",
+    "pose-proof");
 string heroProof =
     Path.Combine(avatar.ProofDirectory, "Standalone", "hero.png");
 byte[] originalHeroProof = File.ReadAllBytes(heroProof);
@@ -4801,7 +4874,7 @@ try
     foreach (string relative in new[]
              {
                  "Store/policy.yaml",
-                 "Store/animation-profiles.yaml",
+                 "Store/pose-profiles.yaml",
                  "Collections/combat-foundation.v1.yaml",
                  "toolchain/hero-voxel.lock.yaml",
                  "Assets/Avatars/FoundationGuard01/Source/FoundationGuard01.palette.yaml"
@@ -4834,7 +4907,7 @@ try
             "FoundationGuard01"));
     RestoreLegacyFixtureInlineAnimations(
         Path.Combine(bootstrapRoot, "Assets"));
-    StripTemplateManagedProof(Path.Combine(bootstrapRoot, "Assets"));
+    StripPoseManagedProof(Path.Combine(bootstrapRoot, "Assets"));
 
     var bootstrapEngine =
         new StoreEngine(bootstrapRoot, resolution.Root);
@@ -4846,7 +4919,7 @@ try
                 bootstrapAvatar.SourceBase + ".voxel.yaml"),
             Hero.Voxel.Tool.VoxelSpecYaml.LoadPalette(
                 bootstrapAvatar.PalettePath));
-    AcceptFixtureAnimationReview(
+    AcceptFixturePoseReview(
         bootstrapEngine,
         bootstrapRoot,
         bootstrapAvatar.Manifest.Id,
@@ -4956,17 +5029,17 @@ try
             "staff" => "equipment.magical",
             "bow" or "crossbow" or "rifle" => "equipment.ranged",
             _ => throw new InvalidOperationException(
-                "No fixture animation profile for form " + form)
+                "No fixture pose profile for form " + form)
         };
         manifest = manifest.Replace(
-            "animationProfile: equipment.blade",
-            "animationProfile: " + profile,
+            "poseProfile: equipment.blade",
+            "poseProfile: " + profile,
             StringComparison.Ordinal);
         File.WriteAllText(manifestPath, manifest);
     }
     RestoreLegacyFixtureInlineAnimations(
         Path.Combine(fullCatalogRoot, "Assets"));
-    StripTemplateManagedProof(Path.Combine(fullCatalogRoot, "Assets"));
+    StripPoseManagedProof(Path.Combine(fullCatalogRoot, "Assets"));
 
     IReadOnlyList<AssetRecord> fullAssets =
         fullEngine.DiscoverAssets();
@@ -4978,7 +5051,7 @@ try
                     asset.SourceBase + ".voxel.yaml"),
                 Hero.Voxel.Tool.VoxelSpecYaml.LoadPalette(
                     asset.PalettePath));
-        AcceptFixtureAnimationReview(
+        AcceptFixturePoseReview(
             fullEngine,
             fullCatalogRoot,
             asset.Manifest.Id,
@@ -5240,9 +5313,9 @@ finally
     DeleteTree(sampleIsolationRoot);
 }
 
-AnimationTemplateTests.Run(repositoryRoot);
-AnimationVisualReviewTests.Run();
-AnimationTemplateWorkflowIntegrationTests.Run(repositoryRoot);
+PoseLibraryTests.Run(repositoryRoot);
+PoseVisualReviewTests.Run();
+PoseWorkflowIntegrationTests.Run(repositoryRoot);
 
 Console.WriteLine(
     $"PASS: {coldStartAssetCount} cold-start assets, healthy={coldStartHealthy}, " +

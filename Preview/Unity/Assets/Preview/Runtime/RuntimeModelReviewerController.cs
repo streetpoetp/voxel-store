@@ -34,7 +34,7 @@ namespace VoxelStore.Preview.Runtime
         private int _fitCount;
 
         private Label _modelLabel;
-        private Label _clipLabel;
+        private Label _poseLabel;
         private Label _positionLabel;
         private Toggle _autoplayToggle;
         private Toggle _autoNextToggle;
@@ -61,12 +61,12 @@ namespace VoxelStore.Preview.Runtime
         public bool IsInitialized => _initialized;
         public string CurrentModelId =>
             CurrentModel?.Id ?? string.Empty;
-        public string CurrentClipName =>
-            CurrentClip?.Name ?? string.Empty;
+        public string CurrentPoseName =>
+            CurrentPose?.Name ?? string.Empty;
         public RuntimeReviewerContext CurrentContext =>
             _session?.Context ?? _preferredEquipmentContext;
-        public bool AutoplayClips =>
-            _navigation != null && _navigation.AutoplayClips;
+        public bool AutoplayPoses =>
+            _navigation != null && _navigation.AutoplayPoses;
         public bool AutoNextModel =>
             _navigation != null && _navigation.AutoNextModel;
         public bool ReferenceVisible => _referenceVisible;
@@ -85,14 +85,14 @@ namespace VoxelStore.Preview.Runtime
                 ? _catalog.GetModel(_navigation.ModelIndex)
                 : null;
 
-        private RuntimeReviewerClip CurrentClip
+        private RuntimeReviewerPose CurrentPose
         {
             get
             {
                 RuntimeReviewerModel model = CurrentModel;
                 if (model == null || _navigation == null)
                     return null;
-                return model.Clips[_navigation.ClipIndex];
+                return model.Poses[_navigation.PoseIndex];
             }
         }
 
@@ -196,11 +196,11 @@ namespace VoxelStore.Preview.Runtime
             }
             _catalog.Validate();
 
-            var clipCounts = new int[_catalog.Count];
-            for (int i = 0; i < clipCounts.Length; i++)
-                clipCounts[i] = _catalog.GetModel(i).Clips.Length;
+            var poseCounts = new int[_catalog.Count];
+            for (int i = 0; i < poseCounts.Length; i++)
+                poseCounts[i] = _catalog.GetModel(i).Poses.Length;
             _navigation =
-                new RuntimeReviewerNavigation(clipCounts);
+                new RuntimeReviewerNavigation(poseCounts);
             _session =
                 new RuntimeModelReviewerSession(_world);
 
@@ -235,7 +235,7 @@ namespace VoxelStore.Preview.Runtime
                 return;
 
             _session.Advance(deltaSeconds);
-            RuntimeReviewerClip clip = CurrentClip;
+            RuntimeReviewerPose clip = CurrentPose;
             RuntimeReviewerAdvanceResult result =
                 _navigation.AdvanceAutoplay(
                     deltaSeconds,
@@ -257,21 +257,21 @@ namespace VoxelStore.Preview.Runtime
                 _navigation.MoveModel(1));
         }
 
-        public void PreviousClip()
+        public void PreviousPose()
         {
             ApplyNavigationResult(
-                _navigation.MoveClip(-1));
+                _navigation.MovePose(-1));
         }
 
-        public void NextClip()
+        public void NextPose()
         {
             ApplyNavigationResult(
-                _navigation.MoveClip(1));
+                _navigation.MovePose(1));
         }
 
-        public void SetAutoplayClips(bool value)
+        public void SetAutoplayPoses(bool value)
         {
-            _navigation.AutoplayClips = value;
+            _navigation.AutoplayPoses = value;
             RefreshUi();
         }
 
@@ -341,10 +341,10 @@ namespace VoxelStore.Preview.Runtime
                     NextModel();
                     return true;
                 case KeyCode.LeftArrow:
-                    PreviousClip();
+                    PreviousPose();
                     return true;
                 case KeyCode.RightArrow:
-                    NextClip();
+                    NextPose();
                     return true;
                 default:
                     return false;
@@ -365,7 +365,7 @@ namespace VoxelStore.Preview.Runtime
                     ? RuntimeReviewerContext.Mounted
                     : _preferredEquipmentContext;
             _session.Load(model, context);
-            SelectCurrentClip();
+            SelectCurrentPose();
             Bounds envelope =
                 _session.ComputeMotionEnvelope();
             _gameStage.Configure(envelope);
@@ -375,10 +375,10 @@ namespace VoxelStore.Preview.Runtime
             RefreshUi();
         }
 
-        private void SelectCurrentClip()
+        private void SelectCurrentPose()
         {
-            _session.SelectClip(CurrentClip);
-            _navigation.ResetClipClock();
+            _session.SelectPose(CurrentPose);
+            _navigation.ResetPoseClock();
             RefreshUi();
         }
 
@@ -402,7 +402,7 @@ namespace VoxelStore.Preview.Runtime
             if (result == RuntimeReviewerAdvanceResult.ModelChanged)
                 LoadCurrentModel(autoFit: true);
             else
-                SelectCurrentClip();
+                SelectCurrentPose();
             RefreshUi();
         }
 
@@ -415,10 +415,10 @@ namespace VoxelStore.Preview.Runtime
                     "Runtime reviewer UIDocument has no root.");
 
             _modelLabel = root.Q<Label>("model-name");
-            _clipLabel = root.Q<Label>("clip-name");
+            _poseLabel = root.Q<Label>("pose-name");
             _positionLabel = root.Q<Label>("model-position");
             _autoplayToggle =
-                root.Q<Toggle>("autoplay-clips");
+                root.Q<Toggle>("autoplay-poses");
             _autoNextToggle =
                 root.Q<Toggle>("auto-next-model");
             _referenceToggle =
@@ -461,9 +461,9 @@ namespace VoxelStore.Preview.Runtime
                     "model-navigation-current");
 
             RequireElement(_modelLabel, "model-name");
-            RequireElement(_clipLabel, "clip-name");
+            RequireElement(_poseLabel, "pose-name");
             RequireElement(_positionLabel, "model-position");
-            RequireElement(_autoplayToggle, "autoplay-clips");
+            RequireElement(_autoplayToggle, "autoplay-poses");
             RequireElement(_autoNextToggle, "auto-next-model");
             RequireElement(_referenceToggle, "reference");
             RequireElement(_projectionButton, "projection");
@@ -492,10 +492,10 @@ namespace VoxelStore.Preview.Runtime
                 PreviousModel;
             root.Q<Button>("next-model").clicked +=
                 NextModel;
-            root.Q<Button>("previous-clip").clicked +=
-                PreviousClip;
-            root.Q<Button>("next-clip").clicked +=
-                NextClip;
+            root.Q<Button>("previous-pose").clicked +=
+                PreviousPose;
+            root.Q<Button>("next-pose").clicked +=
+                NextPose;
             root.Q<Button>("fit").clicked +=
                 FitCurrent;
             _projectionButton.clicked +=
@@ -504,7 +504,7 @@ namespace VoxelStore.Preview.Runtime
                 ToggleContext;
             _autoplayToggle.RegisterValueChangedCallback(
                 change =>
-                    SetAutoplayClips(change.newValue));
+                    SetAutoplayPoses(change.newValue));
             _autoNextToggle.RegisterValueChangedCallback(
                 change =>
                     SetAutoNextModel(change.newValue));
@@ -551,10 +551,10 @@ namespace VoxelStore.Preview.Runtime
                 _modelLabel == null)
                 return;
             RuntimeReviewerModel model = CurrentModel;
-            RuntimeReviewerClip clip = CurrentClip;
+            RuntimeReviewerPose clip = CurrentPose;
 
             _modelLabel.text = model.Id;
-            _clipLabel.text = clip.Name;
+            _poseLabel.text = clip.Name;
             _positionLabel.text =
                 (_navigation.ModelIndex + 1) +
                 " / " +
@@ -566,7 +566,7 @@ namespace VoxelStore.Preview.Runtime
                 " / " +
                 _catalog.Count;
             _autoplayToggle.SetValueWithoutNotify(
-                _navigation.AutoplayClips);
+                _navigation.AutoplayPoses);
             _autoNextToggle.SetValueWithoutNotify(
                 _navigation.AutoNextModel);
             _referenceToggle.SetValueWithoutNotify(

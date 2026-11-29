@@ -175,60 +175,71 @@ Different positive avatar/equipment authoring densities SHALL remain compatible 
 - **THEN** compatibility evaluates baked world-space socket/animation frames and does not reject the pair solely for density difference
 
 ### Requirement: Socket and animation contracts remain gameplay-neutral
-Attachment capabilities and model-local visual motions SHALL describe reusable physical/presentation behavior only and SHALL NOT encode damage, attack result, inventory occupancy, AI, balance, progression, consuming-game combat class, or cross-model reaction rules.
+Attachment capabilities and model-local named poses SHALL describe reusable physical/presentation behavior only and SHALL NOT encode damage, attack result, inventory occupancy, AI, balance, progression, consuming-game combat class, or pair-specific reaction rules.
 
 #### Scenario: Game gives a weapon gameplay meaning
 - **WHEN** a consumer interprets an equipment asset as a primary weapon, secondary weapon, tool, or cosmetic
-- **THEN** that meaning does not alter its store attachment capability, Mount frame, or model-local animation contract
+- **THEN** that meaning does not alter its store attachment capability, Mount frame, available pose names, or model-local playback contract
 
 #### Scenario: Consumer chooses active left or right equipment
-- **WHEN** a game chooses one left/right equipment instance as active and wants a body reaction to accompany that weapon action
-- **THEN** the game explicitly commands the body animation rather than relying on attachment side, weapon state, or shared actor inference
+- **WHEN** a game chooses one left/right equipment instance as active and wants a body reaction to accompany that equipment action
+- **THEN** the consumer supplies an explicit cross-track pose plan to the provider orchestration surface instead of relying on attachment side, weapon state, matching pose names, or actor inference
 
-### Requirement: Consumer animation requests may select a model-local variant
-An animation request SHALL target one model instance and MAY include that model's optional side/variant candidates. Variant or side selection for one model SHALL NOT imply any animation request for the body or another attachment.
+### Requirement: Model-local animation selection uses explicit pose names
+Animation selection SHALL address one model instance through exact pose names or an explicit ordered list of pose-name candidates. Selection for one model MUST NOT imply a pose request, variant, candidate list, or playback state for the root or another attachment.
 
-#### Scenario: Consumer selects a body Death take
-- **WHEN** a consumer requests semantic `Death` with body variant `V2`
-- **THEN** only the body resolves its V2-aware Death candidates
+#### Scenario: Body and equipment select unrelated pose names
+- **WHEN** the consumer requests body candidates `Commit.Left.V2`, `Commit.Left` and weapon candidates `Chop.V1`, `Chop`
+- **THEN** each model independently resolves only its own supplied names and owns its own playback state
 
-#### Scenario: Body and equipment select different takes
-- **WHEN** the consumer requests body `Idle.V2` and weapon `Attack.V1`
-- **THEN** each model independently resolves its own candidate chain and playback state
+#### Scenario: Consumer supplies no fallback
+- **WHEN** a model-local request supplies one exact pose name
+- **THEN** compatibility resolves only that exact name and does not synthesize side, variant, family, or base candidates
 
-#### Scenario: Consumer supplies no variant
-- **WHEN** a model-local request omits a variant
-- **THEN** resolution follows the side/base candidate behavior for that model without selecting an optional take on its behalf
+#### Scenario: Consumer supplies explicit fallback
+- **WHEN** a model-local request supplies `Commit.Left.V2`, `Commit.Left`, and `Commit` in that order
+- **THEN** compatibility evaluates exactly that ordered list without interpreting the segments of those names
 
-### Requirement: Variant-aware clip resolution uses deterministic ordered fallback
-For a model instance with semantic motion `M`, physical side `S`, and requested variant `V`, compatibility SHALL resolve candidates in the order `M.S.V`, `M.V`, `M.S`, `M`, omitting qualifiers that are absent from the request.
+### Requirement: Explicit pose candidate resolution remains model-local
+Each planned target SHALL resolve only the ordered pose-name candidates supplied for that model instance. Shared text, variant suffixes, or similarly named poses across models MUST NOT imply shared choreography, timing, phase, fallback, or playback.
 
-#### Scenario: Fully qualified take exists
-- **WHEN** `Attack.Left.V2` exists and the request is motion `Attack`, side `Left`, variant `V2`
-- **THEN** compatibility selects `Attack.Left.V2` before every less-specific candidate
+#### Scenario: Root and attachment use different candidate lists
+- **WHEN** the root receives `Commit.Right.V1`, `Commit.Right` and an attachment receives `Fire`
+- **THEN** each target resolves its own list independently even if the resulting clip durations and loop policies differ
 
-#### Scenario: Side-qualified take is absent but generic take exists
-- **WHEN** `Attack.Left.V2` is absent, `Attack.V2` exists, and the same request is evaluated
-- **THEN** compatibility selects `Attack.V2` before falling back to `Attack.Left` or `Attack`
+#### Scenario: Two attachments expose different pose inventories
+- **WHEN** two attachments receive different explicit candidate lists and only one contains an available first-choice pose
+- **THEN** each attachment resolves only within its own animation catalog and ordered list
 
-#### Scenario: Requested take is unavailable
-- **WHEN** neither `Attack.Left.V2` nor `Attack.V2` exists but `Attack.Left` exists
-- **THEN** compatibility selects `Attack.Left` and preserves the physical side response
+### Requirement: Provider pose orchestration coordinates independent model tracks
+Cross-model coordination SHALL use a generic provider pose-orchestration surface above the independent model tracks. The consumer SHALL supply target tracks and pose selections, while the shared actor remains semantic-blind and exposes no event-specific Attack, Death, Drop, weapon-drives-body, or equivalent commands.
 
-#### Scenario: Only the baseline clip exists
-- **WHEN** all qualified candidates are absent and the required base `Attack` exists
-- **THEN** compatibility selects `Attack`
+#### Scenario: Consumer presents one equipment action with body reaction
+- **WHEN** a consumer supplies a plan with body pose `Commit.Left`, active equipment pose `Chop.V1`, and no command for another attachment
+- **THEN** orchestration applies the two requested model-local selections and leaves the omitted attachment playback unchanged
 
-### Requirement: Variant fallback remains model-local across composed actors
-A composed actor SHALL resolve each model instance's candidate chain independently against that model's own animation catalog. Shared variant identifiers SHALL NOT imply shared choreography, timing, phase, semantic request, or playback state across models.
+#### Scenario: Equipment action needs no body reaction
+- **WHEN** a consumer supplies a plan containing only an attachment pose such as `Cast.V2`
+- **THEN** orchestration changes only that attachment and preserves root playback
 
-#### Scenario: Attachment lacks the root take
-- **WHEN** the body independently resolves `Attack.Left.V2` while an attachment is commanded with `Idle`
-- **THEN** the attachment remains on its own Idle candidate chain and does not inherit the body's Attack take
+#### Scenario: Actor surface remains event-agnostic
+- **WHEN** the shared actor animation surface is inspected
+- **THEN** it exposes no required Die, PlayDeath, Attack, synchronization-group, weapon-drives-body, or equivalent event-specific operation
 
-#### Scenario: Different attachments expose different variant coverage
-- **WHEN** two attachments are independently requested to play the same semantic motion and variant but only one publishes that take
-- **THEN** each attachment resolves its own ordered fallback independently and advances on its own playback clock
+### Requirement: Pose orchestration resolves required selections before mutation
+A pose plan SHALL distinguish required and optional selections. All required selections MUST resolve before any planned track is changed; a missing optional selection SHALL preserve that target, and an omitted target SHALL remain untouched.
+
+#### Scenario: Required equipment pose is missing
+- **WHEN** a plan requires `Chop.V2` for one attachment but that pose cannot be resolved
+- **THEN** orchestration fails the plan without changing any track named by that plan
+
+#### Scenario: Optional body reaction is missing
+- **WHEN** a plan optionally requests `Commit.Left` for the root and requires `Chop` for the active attachment but the root lacks `Commit.Left`
+- **THEN** orchestration preserves root playback and applies the required attachment pose
+
+#### Scenario: Unrelated attachment is omitted
+- **WHEN** a pose plan targets the root and one attachment but not a second attachment
+- **THEN** the second attachment keeps its existing clip, phase, speed, loop state, and playing state
 
 ### Requirement: Variant selection remains presentation-only
 Animation variant choice SHALL describe only which authored visual take is sampled and SHALL NOT encode damage, attack result, AI state, inventory rules, balance, progression, or other consuming-game semantics.
@@ -255,21 +266,6 @@ The body and every attached model SHALL own independent animation selection and 
 #### Scenario: Weapon command does not create body reaction
 - **WHEN** the consumer starts, stops, samples, or changes a weapon animation
 - **THEN** body playback remains unchanged unless the consumer separately commands the body
-
-### Requirement: Consumer coordination uses ordinary per-model animation commands
-Coordination across body and attachments SHALL remain consumer-owned and use ordinary per-model animation operations. The shared actor SHALL NOT introduce semantic coordination commands for Death, Attack, Drop or any other gameplay/presentation events.
-
-#### Scenario: Consumer presents unit death
-- **WHEN** a consumer wants a body to die and its equipment to drop
-- **THEN** it separately commands the body's Death and the equipment's Drop with ordinary model animation operations
-
-#### Scenario: Weapon lacks a Death clip
-- **WHEN** equipment omits the irrelevant Death family
-- **THEN** its absence is valid and the consumer chooses Drop or another applicable operation without requesting a synthetic Death fallback
-
-#### Scenario: No hard-coded death API exists
-- **WHEN** the shared actor animation surface is inspected
-- **THEN** it exposes no required Die, PlayDeath, synchronization-group, weapon-drives-body or equivalent event-specific operation
 
 ### Requirement: Attachment topology changes preserve unrelated playback
 Adding, removing, rebinding, or replacing one attachment SHALL NOT reset or restart body animation or playback owned by unaffected attachments.

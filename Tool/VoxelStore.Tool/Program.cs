@@ -49,22 +49,22 @@ try
                 Console.WriteLine(JsonSerializer.Serialize(plan, json));
                 return 0;
             }
-        case "profile-resolution":
+        case "pose-profile-resolution":
             {
                 string? assetId = ArgValue(args, "--asset");
                 string? decision = ArgValue(args, "--decision");
                 string? profileId = ArgValue(args, "--profile");
-                AnimationProfileResolution resolution;
+                PoseProfileResolution resolution;
                 if (!string.IsNullOrWhiteSpace(assetId))
                 {
-                    resolution = engine.ResolveAnimationProfileForAsset(
+                    resolution = engine.ResolvePoseProfileForAsset(
                         assetId,
                         decision,
                         profileId);
                 }
                 else
                 {
-                    var intent = new AnimationProfileIntent
+                    var intent = new PoseProfileIntent
                     {
                         AssetId = ArgValue(args, "--asset-id"),
                         Kind = ArgValue(args, "--kind") ?? string.Empty,
@@ -73,7 +73,7 @@ try
                         Optional = ListArg(args, "--optional"),
                         ProposedProfile = ArgValue(args, "--proposed")
                     };
-                    resolution = engine.ResolveAnimationProfile(
+                    resolution = engine.ResolvePoseProfile(
                         intent,
                         decision,
                         profileId);
@@ -81,22 +81,22 @@ try
                 Console.WriteLine(JsonSerializer.Serialize(resolution, json));
                 return resolution.Outcome == "incomplete" ? 2 : 0;
             }
-        case "profile-extend-form":
+        case "pose-profile-extend-form":
             {
                 if (args.Length < 3)
                     throw new ArgumentException(
-                        "profile-extend-form requires <profile-id> <form> [--write].");
-                AnimationProfileMutationResult result =
-                    engine.ExtendAnimationProfileForm(args[1], args[2], write);
+                        "pose-profile-extend-form requires <profile-id> <form> [--write].");
+                PoseProfileMutationResult result =
+                    engine.ExtendPoseProfileForm(args[1], args[2], write);
                 Console.WriteLine(JsonSerializer.Serialize(result, json));
                 return 0;
             }
-        case "profile-create":
+        case "pose-profile-create":
             {
                 if (args.Length < 2)
                     throw new ArgumentException(
-                        "profile-create requires <profile-id> --kind <kind> --required <families> --brief <text> [--forms <forms>] [--optional <families>] [--write].");
-                var request = new AnimationProfileCreateRequest
+                        "pose-profile-create requires <profile-id> --kind <kind> --required <families> --brief <text> [--forms <forms>] [--optional <families>] [--write].");
+                var request = new PoseProfileCreateRequest
                 {
                     Profile = args[1],
                     Kind = ArgValue(args, "--kind") ?? string.Empty,
@@ -105,20 +105,20 @@ try
                     Optional = ListArg(args, "--optional"),
                     Brief = ArgValue(args, "--brief") ?? string.Empty
                 };
-                AnimationProfileMutationResult result =
-                    engine.CreateAnimationProfile(request, write);
+                PoseProfileMutationResult result =
+                    engine.CreatePoseProfile(request, write);
                 Console.WriteLine(JsonSerializer.Serialize(result, json));
                 return 0;
             }
-        case "apply-templates":
+        case "compose-poses":
             {
                 if (args.Length < 2)
                     throw new ArgumentException(
-                        "apply-templates requires <asset-id> [--candidate] [--write].");
+                        "compose-poses requires <asset-id> [--candidate] [--write].");
                 bool provisional =
                     args.Contains("--candidate", StringComparer.Ordinal);
-                AnimationTemplateApplicationEvidence evidence =
-                    engine.ApplyAnimationTemplates(args[1], provisional, write);
+                PoseCompositionEvidence evidence =
+                    engine.ComposePoses(args[1], provisional, write);
                 Console.WriteLine(JsonSerializer.Serialize(evidence, json));
                 return 0;
             }
@@ -144,13 +144,13 @@ try
                         : "source already geometry-only");
                 return 0;
             }
-        case "approve-templates":
+        case "approve-poses":
             {
                 if (args.Length < 4)
                     throw new ArgumentException(
-                        "approve-templates requires <asset-id> <game-view-capture.json> <visual-review.json>.");
-                IReadOnlyList<AnimationTemplateApproval> approvals =
-                    engine.ApproveAnimationTemplates(
+                        "approve-poses requires <asset-id> <game-view-capture.json> <visual-review.json>.");
+                IReadOnlyList<PoseApproval> approvals =
+                    engine.ApprovePoses(
                         args[1],
                         args[2],
                         args[3]);
@@ -192,13 +192,13 @@ try
                 Console.WriteLine($"sealed {args[1]}");
                 return 0;
             }
-        case "accept-animation-review":
+        case "accept-pose-review":
             {
                 if (args.Length < 3)
                     throw new ArgumentException(
-                        "accept-animation-review requires <asset-id> <game-view-capture.json> [visual-review.json].");
-                AnimationReviewEvidence evidence =
-                    engine.AcceptAnimationReview(
+                        "accept-pose-review requires <asset-id> <game-view-capture.json> [visual-review.json].");
+                PoseReviewEvidence evidence =
+                    engine.AcceptPoseReview(
                         args[1],
                         args[2],
                         args.Length >= 4 ? args[3] : null);
