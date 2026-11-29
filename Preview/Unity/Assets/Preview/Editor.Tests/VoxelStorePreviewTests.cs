@@ -27,7 +27,7 @@ namespace VoxelStore.Preview.Editor.Tests
             "\"Phases\":[0,0.5,1],\"Views\":[\"front-three-quarter\",\"alternate-three-quarter\"]}]}";
 
         [Test]
-        public void PreviewHasNoStoreRuntimeAssembly()
+        public void PreviewRuntimeAssemblyIsReviewerOnlyAndPlayerCompatible()
         {
             string projectRoot =
                 Path.GetDirectoryName(Application.dataPath);
@@ -38,19 +38,26 @@ namespace VoxelStore.Preview.Editor.Tests
                 "Assets",
                 "Preview",
                 "Runtime");
-            Assert.IsFalse(
-                Directory.Exists(runtimeDirectory),
-                "voxel-store preview must not own a Runtime assembly directory.");
+            Assert.IsTrue(Directory.Exists(runtimeDirectory));
 
-            foreach (string asmdef in Directory.GetFiles(
-                         Path.Combine(projectRoot, "Assets", "Preview"),
-                         "*.asmdef",
-                         SearchOption.AllDirectories))
+            string asmdef = Path.Combine(
+                runtimeDirectory,
+                "VoxelStore.Preview.Runtime.asmdef");
+            Assert.IsTrue(File.Exists(asmdef));
+            string json = File.ReadAllText(asmdef);
+            StringAssert.Contains(
+                "\"name\": \"VoxelStore.Preview.Runtime\"",
+                json);
+            StringAssert.DoesNotContain("UnityEditor", json);
+
+            foreach (string source in Directory.GetFiles(
+                         runtimeDirectory,
+                         "*.cs",
+                         SearchOption.TopDirectoryOnly))
             {
-                StringAssert.DoesNotContain(
-                    "VoxelStore.Preview." + "Runtime",
-                    File.ReadAllText(asmdef),
-                    asmdef);
+                string code = File.ReadAllText(source);
+                StringAssert.DoesNotContain("using UnityEditor", code);
+                StringAssert.DoesNotContain("AssetDatabase", code);
             }
         }
 

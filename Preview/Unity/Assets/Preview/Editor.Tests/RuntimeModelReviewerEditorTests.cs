@@ -1,0 +1,340 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Hero.Voxel.Render.Runtime.Unity;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+using VoxelStore.Preview.Runtime;
+
+namespace VoxelStore.Preview.Editor.Tests
+{
+    public sealed class RuntimeModelReviewerEditorTests
+    {
+        private RuntimeModelReviewerCatalog _catalog;
+        private PreviewPlanContract _plan;
+
+        [OneTimeSetUp]
+        public void PrepareReviewer()
+        {
+            _catalog =
+                RuntimeModelReviewerPreparation.PrepareCurrent();
+            RuntimeModelReviewerSceneAuthoring
+                .EnsureShellScene();
+            _plan = PreviewPlanClient.Load();
+        }
+
+        [Test]
+        public void CatalogMatchesCurrentPlanOrderAndClipContracts()
+        {
+            Assert.AreEqual(_plan.Units.Length, _catalog.Count);
+            for (int i = 0; i < _plan.Units.Length; i++)
+            {
+                PreviewUnitContract planned = _plan.Units[i];
+                RuntimeReviewerModel model =
+                    _catalog.GetModel(i);
+                Assert.AreEqual(planned.Id, model.Id);
+                CollectionAssert.AreEqual(
+                    planned.RequiredClips
+                        .Select(x => x.Name)
+                        .ToArray(),
+                    model.Clips
+                        .Select(x => x.Name)
+                        .ToArray());
+                CollectionAssert.AreEqual(
+                    planned.RequiredClips
+                        .Select(x => x.Loop)
+                        .ToArray(),
+                    model.Clips
+                        .Select(x => x.Loop)
+                        .ToArray());
+            }
+        }
+
+        [Test]
+        public void CatalogUsesSameDeterministicAvatarEquipmentPairingAsGrid()
+        {
+            RuntimeReviewerModel[] avatars =
+                _catalog.Models
+                    .Where(x =>
+                        x.Kind ==
+                        RuntimeReviewerModelKind.Avatar)
+                    .ToArray();
+            int equipmentCount =
+                _catalog.Models.Count(x =>
+                    x.Kind ==
+                    RuntimeReviewerModelKind.Equipment);
+            Assert.That(avatars.Length, Is.GreaterThan(0));
+            for (int i = 0; i < avatars.Length; i++)
+            {
+                Assert.AreEqual(
+                    Math.Min(2, equipmentCount),
+                    avatars[i].MountedEquipment.Length);
+                if (equipmentCount > 0)
+                {
+                    Assert.AreEqual(
+                        "Equip.Hand.Right.0",
+                        avatars[i].MountedEquipment[0]
+                            .ParentSocket);
+                }
+            }
+        }
+
+        [Test]
+        public void RebuildCatalogReplacesStaleDerivedPlanState()
+        {
+            List<BakedPreviewUnit> full =
+                BakedFromCatalog(_plan, _catalog);
+            string originalFingerprint =
+                _catalog.PlanFingerprint;
+            var subset = new PreviewPlanContract
+            {
+                Units = new[]
+                {
+                    _plan.Units[0]
+                }
+            };
+
+            try
+            {
+                RuntimeModelReviewerCatalog one =
+                    RuntimeModelReviewerPreparation
+                        .RebuildCatalog(
+                            subset,
+                            new[] { full[0] });
+                Assert.AreEqual(1, one.Count);
+                Assert.AreNotEqual(
+                    originalFingerprint,
+                    one.PlanFingerprint);
+                Assert.AreEqual(
+                    subset.Units[0].Id,
+                    one.GetModel(0).Id);
+            }
+            finally
+            {
+                _catalog =
+                    RuntimeModelReviewerPreparation
+                        .RebuildCatalog(
+                            _plan,
+                            full);
+            }
+        }
+
+        [Test]
+        public void RuntimeSessionReplacesAvatarAndIsolatedEquipmentCleanly()
+        {
+            RuntimeReviewerModel avatar =
+                _catalog.Models.First(x =>
+                    x.Kind ==
+                    RuntimeReviewerModelKind.Avatar);
+            RuntimeReviewerModel equipment =
+                _catalog.Models.First(x =>
+                    x.Kind ==
+                    RuntimeReviewerModelKind.Equipment);
+
+            var root =
+                new GameObject("runtime-reviewer-session-test");
+            VoxelRenderWorld world =
+                root.AddComponent<VoxelRenderWorld>();
+            var session =
+                new RuntimeModelReviewerSession(world);
+            try
+            {
+                session.Load(
+                    avatar,
+                    RuntimeReviewerContext.Mounted);
+                session.SelectClip(avatar.Clips[0]);
+                Assert.That(
+                    session.BindingCount,
+                    Is.EqualTo(
+                        avatar.MountedEquipment.Length));
+                Assert.That(
+                    session.RenderInstanceCount,
+                    Is.EqualTo(
+                        1 +
+                        avatar.MountedEquipment.Length));
+                Assert.AreEqual(
+                    avatar.Clips[0].Name,
+                    session.ActiveTrack.SelectedClip.Clip.Name);
+                AssertFinite(session.GetWorldBounds());
+
+                session.Load(
+                    equipment,
+                    RuntimeReviewerContext.Isolated);
+                session.SelectClip(equipment.Clips[0]);
+                Assert.AreEqual(0, session.BindingCount);
+                Assert.AreEqual(1, session.RenderInstanceCount);
+                Assert.AreEqual(1, world.InstanceCount);
+                Assert.AreEqual(
+                    equipment.Clips[0].Name,
+                    session.ActiveTrack.SelectedClip.Clip.Name);
+                AssertFinite(session.GetWorldBounds());
+            }
+            finally
+            {
+                session.Dispose();
+                Assert.AreEqual(0, world.InstanceCount);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void MotionEnvelopeRestoresPlaybackPhaseAndSubjectTransform()
+        {
+            RuntimeReviewerModel avatar =
+                _catalog.Models.First(x =>
+                    x.Kind ==
+                    RuntimeReviewerModelKind.Avatar);
+            var root =
+                new GameObject("runtime-reviewer-envelope-test");
+            VoxelRenderWorld world =
+                root.AddComponent<VoxelRenderWorld>();
+            var session =
+                new RuntimeModelReviewerSession(world);
+            try
+            {
+                session.Load(
+                    avatar,
+                    RuntimeReviewerContext.Mounted);
+                session.SelectClip(avatar.Clips[0]);
+                session.Advance(0.13f);
+                float phase =
+                    session.ActiveTrack.NormalizedPhase;
+                Matrix4x4 worldMatrix =
+                    session.SubjectWorldMatrix;
+
+                Bounds envelope =
+                    session.ComputeMotionEnvelope();
+
+                AssertFinite(envelope);
+                Assert.That(
+                    session.ActiveTrack.NormalizedPhase,
+                    Is.EqualTo(phase).Within(0.0001f));
+                AssertMatrixEqual(
+                    worldMatrix,
+                    session.SubjectWorldMatrix);
+            }
+            finally
+            {
+                session.Dispose();
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void ReviewerUxmlContainsAllRequiredRuntimeControls()
+        {
+            VisualTreeAsset tree =
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                    RuntimeModelReviewerPaths.Ui);
+            Assert.That(tree, Is.Not.Null);
+            TemplateContainer root = tree.CloneTree();
+            string[] buttons =
+            {
+                "previous-model",
+                "next-model",
+                "previous-clip",
+                "next-clip",
+                "projection",
+                "fit",
+                "context"
+            };
+            foreach (string name in buttons)
+                Assert.That(root.Q<Button>(name), Is.Not.Null, name);
+            Assert.That(
+                root.Q<Toggle>("autoplay-clips"),
+                Is.Not.Null);
+            Assert.That(
+                root.Q<Toggle>("auto-next-model"),
+                Is.Not.Null);
+        }
+
+        [Test]
+        public void ReviewerSceneContainsNoSerializedModelContent()
+        {
+            string scene = File.ReadAllText(
+                RuntimeModelReviewerPaths.Scene);
+            StringAssert.Contains(
+                "Voxel Store Model Reviewer",
+                scene);
+            StringAssert.Contains(
+                "Reviewer Camera",
+                scene);
+            StringAssert.DoesNotContain(
+                "RuntimeModelReviewerCatalog.asset",
+                scene);
+            StringAssert.DoesNotContain(
+                "__VoxelStorePreview/Baked",
+                scene);
+        }
+
+        [Test]
+        public void AndroidBuildOptionsAreExplicitReviewerOnly()
+        {
+            BuildPlayerOptions options =
+                RuntimeModelReviewerBuild.CreateAndroidOptions(
+                    "H:/tmp/VoxelStoreModelReviewer.apk");
+            Assert.AreEqual(
+                BuildTarget.Android,
+                options.target);
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    RuntimeModelReviewerPaths.Scene
+                },
+                options.scenes);
+            StringAssert.EndsWith(
+                "VoxelStoreModelReviewer.apk",
+                options.locationPathName);
+        }
+
+        private static List<BakedPreviewUnit> BakedFromCatalog(
+            PreviewPlanContract plan,
+            RuntimeModelReviewerCatalog catalog)
+        {
+            var models = catalog.Models.ToDictionary(
+                x => x.Id,
+                StringComparer.Ordinal);
+            return plan.Units
+                .Select(unit =>
+                {
+                    RuntimeReviewerModel model =
+                        models[unit.Id];
+                    return new BakedPreviewUnit
+                    {
+                        Unit = unit,
+                        Assembly = model.Assembly,
+                        Animation = model.Animation
+                    };
+                })
+                .ToList();
+        }
+
+        private static void AssertFinite(Bounds bounds)
+        {
+            Assert.IsTrue(float.IsFinite(bounds.center.x));
+            Assert.IsTrue(float.IsFinite(bounds.center.y));
+            Assert.IsTrue(float.IsFinite(bounds.center.z));
+            Assert.IsTrue(float.IsFinite(bounds.size.x));
+            Assert.IsTrue(float.IsFinite(bounds.size.y));
+            Assert.IsTrue(float.IsFinite(bounds.size.z));
+        }
+
+        private static void AssertMatrixEqual(
+            Matrix4x4 expected,
+            Matrix4x4 actual)
+        {
+            for (int row = 0; row < 4; row++)
+            for (int column = 0; column < 4; column++)
+            {
+                Assert.That(
+                    actual[row, column],
+                    Is.EqualTo(
+                        expected[row, column])
+                        .Within(0.0001f));
+            }
+        }
+    }
+}

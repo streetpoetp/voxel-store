@@ -24,7 +24,12 @@ public sealed record CoverageGap(
     string Kind,
     string? Form,
     bool Required);
-public sealed record MaintenanceJob(string Priority, string Kind, string Target, string Reason);
+public sealed record MaintenanceJob(
+    string Priority,
+    string Kind,
+    string Target,
+    string Reason,
+    string? WorkflowState = null);
 public sealed record CompatibilityResult(
     string Avatar,
     string Equipment,
@@ -327,6 +332,63 @@ public sealed class StoreEngine
 
     public StoreSnapshot Scan(bool writeDerived, bool writeCompatibility)
         => Scan(DiscoverAssets(), writeDerived, writeCompatibility);
+
+    public AnimationProfileResolution ResolveAnimationProfile(
+        AnimationProfileIntent intent,
+        string? decision = null,
+        string? profileId = null)
+    {
+        var resolver = new AnimationProfileResolver(
+            AnimationProfilePolicy.Load(_root));
+        return string.IsNullOrWhiteSpace(decision)
+            ? resolver.Analyze(intent)
+            : resolver.Resolve(intent, decision, profileId);
+    }
+
+    public AnimationProfileResolution ResolveAnimationProfileForAsset(
+        string assetId,
+        string? decision = null,
+        string? profileId = null)
+    {
+        AssetRecord asset = RequireAsset(assetId);
+        AnimationProfilePolicy policy =
+            AnimationProfilePolicy.Load(_root);
+        AnimationProfileDefinition selected =
+            policy.Resolve(asset.Manifest);
+        var intent = new AnimationProfileIntent
+        {
+            AssetId = asset.Manifest.Id,
+            Kind = asset.Manifest.Kind,
+            Form = asset.Manifest.Form,
+            Required = selected.Required.ToList(),
+            Optional = selected.Optional.ToList()
+        };
+        var resolver = new AnimationProfileResolver(policy);
+        return string.IsNullOrWhiteSpace(decision)
+            ? resolver.Resolve(
+                intent,
+                "reuse",
+                asset.Manifest.AnimationProfile)
+            : resolver.Resolve(intent, decision, profileId);
+    }
+
+    public AnimationProfileMutationResult ExtendAnimationProfileForm(
+        string profileId,
+        string form,
+        bool write) =>
+        new AnimationProfilePolicyEditor(_root).ExtendForm(
+            profileId,
+            form,
+            DiscoverAssets().Select(asset => asset.Manifest),
+            write);
+
+    public AnimationProfileMutationResult CreateAnimationProfile(
+        AnimationProfileCreateRequest request,
+        bool write) =>
+        new AnimationProfilePolicyEditor(_root).CreateProfile(
+            request,
+            DiscoverAssets().Select(asset => asset.Manifest),
+            write);
 
     private StoreSnapshot Scan(
         IReadOnlyList<AssetRecord> assets,
@@ -2826,15 +2888,28 @@ public sealed class StoreEngine
                 "generation" => "stale-reproducible",
                 _ => "regressed-evidence"
             };
+            string gateMessage =
+                h.Gates.FirstOrDefault(x => x.Id == gate)?.Message ?? "";
+            bool profileResolution =
+                gate == "source" &&
+                (gateMessage.Contains(
+                     "animation profile",
+                     StringComparison.OrdinalIgnoreCase) ||
+                 gateMessage.Contains(
+                     "animationProfile",
+                     StringComparison.Ordinal));
             string reason =
                 gate == "source" && policy.Version == 3
-                    ? $"failed gate: {gate}: {h.Gates.First(x => x.Id == gate).Message}"
+                    ? $"failed gate: {gate}: {gateMessage}"
                     : $"failed gate: {gate}";
             return new MaintenanceJob(
                 priority,
                 "repair",
                 asset.Manifest.Id,
-                reason);
+                reason,
+                profileResolution
+                    ? "profile-resolution"
+                    : null);
         }
 
         CoverageGap? required = gaps.FirstOrDefault(x => x.Required);

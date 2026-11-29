@@ -3314,6 +3314,7 @@ static void RunPreviewPlanTests(string repositoryRoot)
 }
 string repositoryRoot = StoreEngine.FindRoot(AppContext.BaseDirectory);
 RunAnimationProfilePolicyTests(repositoryRoot);
+AnimationProfileResolutionTests.Run(repositoryRoot);
 AnimationProfileTests.Run(repositoryRoot);
 if (args.Contains("--animation-profiles-only", StringComparer.Ordinal))
 {

@@ -35,6 +35,25 @@ internal static class AnimationTemplateWorkflowIntegrationTests
             string referenceEvidence = Gate(healthy, "reference").Evidence ?? string.Empty;
 
             AssetRecord asset = engine.DiscoverAssets().Single();
+            byte[] manifestBytes = File.ReadAllBytes(asset.ManifestPath);
+            string manifestText = File.ReadAllText(asset.ManifestPath);
+            File.WriteAllText(
+                asset.ManifestPath,
+                manifestText.Replace(
+                    "animationProfile: avatar.grounded",
+                    "animationProfile:",
+                    StringComparison.Ordinal));
+            StoreSnapshot profileBlocked = engine.Scan(false, false);
+            Require(
+                profileBlocked.Assets.Single().FailedGate == "source" &&
+                profileBlocked.NextJob?.Target == asset.Manifest.Id &&
+                profileBlocked.NextJob.WorkflowState == "profile-resolution" &&
+                profileBlocked.NextJob.Reason.Contains(
+                    "animationProfile",
+                    StringComparison.Ordinal),
+                "missing profile authority must remain the same maintenance asset and surface profile-resolution state");
+            File.WriteAllBytes(asset.ManifestPath, manifestBytes);
+
             string provenancePath = AnimationTemplateProvenance.PathFor(asset);
             byte[] provenance = File.ReadAllBytes(provenancePath);
 

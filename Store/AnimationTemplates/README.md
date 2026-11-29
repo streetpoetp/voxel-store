@@ -1,6 +1,6 @@
 # Reusable animation template authoring
 
-Templates are Store-owned, authoring-only motion data. `Store/animation-profiles.yaml` remains the sole family/loop policy. A set selects an existing profile and optionally explicit equipment forms. An exact form/family mapping takes precedence over a shared mapping; ambiguity is rejected. Each declared family needs its default, V1, V2 and V3. Template-managed model `*.voxel.yaml` stays geometry-only; Tool composes these takes into an effective in-memory VoxelSpec for the pinned Hero.Voxel compiler. Do not use another model as geometry or Product Target authority.
+Templates are Store-owned, authoring-only motion data. `Store/animation-profiles.yaml` remains the sole family/loop/profile policy. Profile resolution happens at Intent: Tool enumerates structurally compatible reuse or equipment-form-extension candidates, but choreography semantics remain an explicit agent/human decision. Create a new profile only when no existing motion archetype fits; an unknown semantic family is `new-family-required` and is not auto-created. A template set selects a profile and optionally explicit equipment forms. An exact form/family mapping takes precedence over a shared mapping; ambiguity is rejected. Each declared family needs its default, V1, V2 and V3. Template-managed model `*.voxel.yaml` stays geometry-only; Tool composes these takes into an effective in-memory VoxelSpec for the pinned Hero.Voxel compiler.
 
 ## Format
 

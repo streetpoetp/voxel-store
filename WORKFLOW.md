@@ -54,11 +54,25 @@ The pipeline always evaluates that order for the same asset. A stage is not appl
 
 Stage ownership is deliberately delegated:
 
-- **Intent:** explicit user intent or deterministic Collection/Tool selection plus current store identity/style contracts.
+- **Intent:** explicit user intent or deterministic Collection/Tool selection plus current store identity/style contracts. Establish semantic motion intent here and run Tool profile resolution before Product Target/Source work. Reuse an existing profile when semantically correct; extend a compatible equipment profile when only form coverage is missing; create a profile only for a genuinely new motion archetype. `new-family-required` is an explicit design stop, not an automatic taxonomy mutation.
 - **Product Target:** `voxel-store-product-target` plus current target/style/provenance contracts.
 - **Construction:** the pinned Hero.Voxel `voxel-art-workflow.md` plus target/style fidelity contracts.
 - **Density:** `reference-density-selection`, active policy, and deterministic Tool evaluation when applicable.
-- **Source:** pinned Hero.Voxel authoring semantics plus deterministic Tool/source validation. Author the model as geometry-only VoxelSpec (geometry, VPU, pivots and sockets), resolve the manifest animation profile and current Store animation templates, and let Tool compose effective animation in memory. Use `apply-templates <asset-id> --candidate --write` only to record provenance for an explicit provisional comparison candidate; production uses approved revisions via `apply-templates <asset-id> --write`. The command does not copy template curves into model YAML. Author only meaningful families; every declared family carries a distinct default plus V1/V2/V3.
+- **Source:** pinned Hero.Voxel authoring semantics plus deterministic Tool/source validation. Author the model as geometry-only VoxelSpec (geometry, VPU, pivots and sockets), consume the animation profile already resolved at Intent, and let Tool compose current Store animation templates in memory. A newly extended form or newly created profile uses the same exact-candidate path: provisional composition, comparative capture, visual review, template approval, then production composition. Use `apply-templates <asset-id> --candidate --write` only to record provisional candidate provenance; production uses approved revisions via `apply-templates <asset-id> --write`. The command does not copy template curves into model YAML.
+
+### Animation profile resolution
+
+Profile resolution is authoring-time Store workflow, not runtime/model-source metadata. Tool enumerates structurally compatible candidates; the agent/human makes the semantic choreography choice from the asset Intent and profile briefs.
+
+```text
+profile-resolution
+  -> reuse                  existing kind/form/family structure; no Store policy mutation
+  -> extend-form            existing equipment motion archetype; add only the missing physical form
+  -> create-profile         genuinely new motion archetype using existing global semantic families
+  -> new-family-required    stop for explicit global-family design
+```
+
+Do not create choreography-named global families when an existing semantic family already owns the capability. Bite/pounce/chop remain possible `Attack` choreography; a new global family is justified only when the semantic capability itself is missing.
 - **Generate:** Tool/Hero.Voxel generation plus the current proof contracts for derived output.
 - **Runtime Presentation Proof:** `unity-baked-preview` and current proof/compatibility contracts when they require provider-backed runtime evidence.
 - **Compatibility:** `asset-compatibility` plus Tool evaluation.
@@ -114,6 +128,10 @@ From the repository root:
 dotnet run --project Tool/VoxelStore.Tool -- plan
 dotnet run --project Tool/VoxelStore.Tool -- scan --write
 dotnet run --project Tool/VoxelStore.Tool -- verify
+dotnet run --project Tool/VoxelStore.Tool -- profile-resolution --asset <asset-id>
+dotnet run --project Tool/VoxelStore.Tool -- profile-resolution --kind <avatar|equipment> [--form <form>] --required <Family1,Family2,...> [--optional <Family...>] [--proposed <profile-id>] [--decision <reuse|extend-form|create-profile> --profile <profile-id>]
+dotnet run --project Tool/VoxelStore.Tool -- profile-extend-form <profile-id> <form> [--write]
+dotnet run --project Tool/VoxelStore.Tool -- profile-create <profile-id> --kind <avatar|equipment> --required <Family1,Family2,...> --brief "<brief>" [--forms <form1,form2,...>] [--optional <Family...>] [--write]
 dotnet run --project Tool/VoxelStore.Tool -- density <asset-id> [--write]
 dotnet run --project Tool/VoxelStore.Tool -- apply-templates <asset-id> [--candidate] [--write]
 dotnet run --project Tool/VoxelStore.Tool -- strip-inline-animations <asset-id>|--all [--write]
@@ -138,9 +156,10 @@ From the repository root:
 The bootstrap requires the repository-owned Hero Studio provider files to already exist, verifies the Hero.Voxel workflow fingerprint declared by `toolchain/hero-voxel.lock.yaml`, then exposes the **entire** `hero.studio` package through one ignored embedded-package junction at `Preview/Unity/Packages/hero.studio`. It does not initialize/fetch a dependency, invoke Git, inspect `HEAD`, or use version-control state as provider authority. The junction points to `Dependencies/hero-studio/src/client/unity/Packages/hero.studio`; it does not select modules, copy provider code, or patch provider-owned shaders.
 Open `Preview/Unity/` with Unity `6000.3.24f1`.
 
-The visible `Voxel Store` menu exposes one store-owned review action:
+The visible `Voxel Store` menu exposes two store-owned interactive review actions:
 
 - `Voxel Store/Refresh Preview Grid`
+- `Voxel Store/Open Model Reviewer`
 
 ### Editor preview and content proof
 
@@ -153,6 +172,16 @@ Preview bake paths mirror the authoritative model directory, never the asset id.
 Published avatars own a `Body` part and authored equipment sockets such as `Equip.Hand.Left.0` and `Equip.Hand.Right.0`; equipment owns an exact `Mount` socket. These are content contracts. Generic socket-to-Mount composition, reference influence, model animation tracks, bounds, and render lifetime are Hero Studio responsibilities.
 
 Published reusable models satisfy the Tool-resolved animation profile: every declared family exposes its default plus V1/V2/V3, while irrelevant families are absent. After the grid realizes its ordinary render instances and canonical tracks, the grid owner delegates one disposable preview scope to Hero Studio through `VoxelRuntimeInspectionController.BeginPreview(world)`. The provider window `Hero/Voxel/Debug/Runtime Inspector` opens on interactive launch; select the actual model using opt-in Scene View picking or the live-world browser. The provider owns clip selection, play/pause, reset, scrubbing, speed, and loop controls for each delegated track. There are no per-model hierarchy hosts, colliders, store-owned picker, player, timer, clip inventory, or mirrored playback state. Direct baked-asset inspection outside the canonical grid may still use Hero.Voxel asset Inspector / Scene Debug in Edit Mode as separate provider tooling.
+
+### Runtime model reviewer
+
+`Voxel Store/Open Model Reviewer` is an additive, non-authoritative Play Mode review surface for inspecting one current published model in motion. Editor preparation reuses the current preview-plan and baked assets to regenerate an ignored `Assets/__VoxelStorePreview/Reviewer/Resources/RuntimeModelReviewerCatalog.asset`; the authored `Assets/Preview/Runtime/RuntimeModelReviewer.unity` shell contains no serialized model content. The private Player-compatible `VoxelStore.Preview.Runtime` assembly consumes exact Tool-planned clip names/loop flags and direct Hero.Voxel runtime assets. It does not create Store/source/profile/template/proof/publication authority and does not replace the canonical grid or Runtime Inspector delegation.
+
+The reviewer UI is runtime UI Toolkit. `Autoplay Clips` and `Auto Next Model` are independent and enabled by default. Looping clips advance after roughly two cycles; non-looping clips play once and hold the terminal pose for roughly 0.4 seconds. Up/down and the model buttons move between models; left/right and the clip buttons move between exact planned clips. A model change auto-fits the new motion envelope, while a clip-only change preserves the camera. Explicit Fit and viewport double-click recompute the current motion envelope. Avatars retain the grid's deterministic carried-equipment pairing; equipment defaults to a deterministic mounted avatar-holder context and can switch to isolated review.
+
+All orbit/pan/zoom/projection mechanics remain Hero Camera responsibilities through `OrbitCameraControl` and the existing normalized desktop/mobile input adapters. The reviewed subject remains stationary while the camera moves around its focus. Orthographic and perspective are first-class runtime modes and projection switching preserves apparent framing. Voxel-store does not implement a parallel raw-pointer camera path.
+
+The same runtime reviewer scene/catalog is Player-compatible. Android preparation and Player-script compilation may be used as compatibility proof, but an APK build is explicit-only through `Voxel Store/Build Model Reviewer/Android APK...` or an equally explicit user request. Ordinary preview refresh, model review launch, Tool verification, Store validation, and capture commands never build an APK.
 
 Canonical composed-content proof remains command-driven from the repository root:
 

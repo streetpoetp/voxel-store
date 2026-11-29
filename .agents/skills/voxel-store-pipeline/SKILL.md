@@ -20,7 +20,8 @@ Use this skill only inside the `voxel-store` repository after one asset job has 
 
 1. **Intent**
    - Owner: explicit user intent or deterministic Collection/Tool selection plus current store identity/style contracts.
-   - Establish the one asset job and the requested reusable form/identity boundary.
+   - Establish the one asset job, requested reusable form/identity boundary, and explicit semantic motion intent.
+   - Run Tool profile resolution. Reuse an existing profile when semantically appropriate; if only a compatible equipment form is missing, extend that profile; create a profile only for a genuinely new motion archetype. `new-family-required` stops for explicit design work. Tool enumerates structural candidates but never guesses choreography semantics.
 
 2. **Product Target**
    - Owner: `voxel-store-product-target` plus current Product Target/style/provenance contracts.
@@ -36,7 +37,7 @@ Use this skill only inside the `voxel-store` repository after one asset job has 
 
 5. **Source**
    - Owner: pinned Hero.Voxel authoring workflow plus deterministic Tool/source validation.
-   - Source must consume current upstream authority, keep the authoritative model VoxelSpec geometry-only, resolve the asset's store-owned animation profile and reusable template revision, omit irrelevant families, and compose the default plus V1/V2/V3 for every declared family through the Tool. Use provisional template application only for an explicitly selected comparison candidate; production composition requires approved template evidence. Preserve geometry source and exact template/override provenance; do not copy template curves into model YAML. This skill does not redefine VoxelSpec semantics or choreography validity.
+   - Source must consume the animation profile already resolved at Intent, keep the authoritative model VoxelSpec geometry-only, resolve current reusable template revisions, omit irrelevant families, and compose the default plus V1/V2/V3 for every declared family through the Tool. A newly extended form or newly created profile uses this same exact-candidate path: provisional composition -> comparative capture -> visual review -> template approval -> production composition. Preserve geometry source and exact template/override provenance; do not copy template curves into model YAML.
 
 6. **Generate**
    - Owner: repository Tool and pinned Hero.Voxel generation contract.

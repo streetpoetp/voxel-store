@@ -265,6 +265,11 @@ public static class ContractYaml
         new DeserializerBuilder()
             .WithNamingConvention(CamelCaseNamingConvention.Instance)
             .Build();
+    private static readonly ISerializer Serializer =
+        new SerializerBuilder()
+            .WithNamingConvention(CamelCaseNamingConvention.Instance)
+            .ConfigureDefaultValuesHandling(DefaultValuesHandling.OmitNull)
+            .Build();
 
     public static T Load<T>(string path) where T : class =>
         Deserializer.Deserialize<T>(File.ReadAllText(path))
@@ -273,4 +278,7 @@ public static class ContractYaml
     public static T Parse<T>(string text) where T : class =>
         Deserializer.Deserialize<T>(text)
         ?? throw new InvalidDataException("YAML document is empty.");
+
+    public static string Serialize<T>(T value) where T : class =>
+        Serializer.Serialize(value);
 }

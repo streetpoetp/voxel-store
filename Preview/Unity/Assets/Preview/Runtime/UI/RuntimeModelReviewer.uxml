@@ -1,0 +1,31 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="project://database/Assets/Preview/Runtime/UI/RuntimeModelReviewer.uss" />
+    <ui:VisualElement name="reviewer-root" class="reviewer-root" picking-mode="Ignore">
+        <ui:VisualElement class="top-bar">
+            <ui:VisualElement class="identity">
+                <ui:Label name="model-name" text="Model" class="model-name" />
+                <ui:Label name="model-position" text="0 / 0" class="muted" />
+            </ui:VisualElement>
+            <ui:VisualElement class="toolbar">
+                <ui:Button name="projection" text="Orthographic" class="tool-button" />
+                <ui:Button name="context" text="Mounted" class="tool-button" />
+                <ui:Button name="fit" text="Fit" class="tool-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="spacer" picking-mode="Ignore" />
+        <ui:VisualElement class="bottom-panel">
+            <ui:Label name="clip-name" text="Clip" class="clip-name" />
+            <ui:VisualElement class="transport">
+                <ui:Button name="previous-model" text="◀ Model" class="transport-button" />
+                <ui:Button name="previous-clip" text="◀ Clip" class="transport-button" />
+                <ui:Button name="next-clip" text="Clip ▶" class="transport-button" />
+                <ui:Button name="next-model" text="Model ▶" class="transport-button" />
+            </ui:VisualElement>
+            <ui:VisualElement class="toggles">
+                <ui:Toggle name="autoplay-clips" text="Autoplay Clips" value="true" />
+                <ui:Toggle name="auto-next-model" text="Auto Next Model" value="true" />
+            </ui:VisualElement>
+            <ui:Label text="Drag to orbit · pinch/wheel to zoom · two-finger/right-drag to pan · double-tap to fit" class="hint" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -89,11 +89,11 @@ Unity assembly assets, animation assets, captures, and generated grid objects SH
 - **THEN** machine-local baked outputs can be recreated without relying on committed Unity bake artifacts or developer-local paths
 
 ### Requirement: Preview remains Editor-only
-The preview workspace SHALL exist only for Editor inspection, validation, Play Mode review, and capture orchestration and SHALL NOT introduce a production game runtime, build target, gameplay-facing voxel ownership boundary, or reusable voxel runtime API into voxel-store. Entering Play Mode for the canonical grid SHALL execute pinned Hero.Voxel directly and SHALL NOT make the generated runtime grid persistent product content.
+The canonical all-model grid, bake/discovery orchestration, validation, and capture proof SHALL remain Editor-owned and non-authoritative. The preview project MAY additionally host an explicitly launched focused reviewer Player that consumes derived baked content for human inspection, but SHALL NOT introduce production-game runtime authority, gameplay semantics, or persistent Store state.
 
 #### Scenario: Developer inspects a baked unit
 - **WHEN** a developer selects or previews a baked assembly or animation directly outside the runtime grid
-- **THEN** existing Hero.Voxel Editor preview and Scene Debug behavior can be used without adding gameplay semantics or store-owned runtime components
+- **THEN** existing Hero.Voxel Editor preview and Scene Debug behavior can be used without adding gameplay semantics or store-owned production runtime authority
 
 #### Scenario: Grid is generated
 - **WHEN** the all-units grid is realized during Play Mode
@@ -101,7 +101,11 @@ The preview workspace SHALL exist only for Editor inspection, validation, Play M
 
 #### Scenario: Proof requires Play Mode execution
 - **WHEN** a registered capture scenario or the canonical interactive grid enters Play Mode to exercise the real provider runtime
-- **THEN** Editor or capture orchestration drives Hero Studio directly and does not depend on a voxel-store runtime assembly or reusable runtime wrapper
+- **THEN** Editor or capture orchestration drives Hero Studio directly and does not depend on the focused reviewer runtime as proof authority
+
+#### Scenario: Focused reviewer is built
+- **WHEN** an explicit reviewer Player build is requested
+- **THEN** the resulting Player contains only review-time runtime behavior over derived preview content and does not become a production game runtime, Store authority, or implicit output of ordinary preview/proof flows
 
 ### Requirement: Canonical interactive grid runs through Play Mode Hero.Voxel runtime
 The canonical all-model interactive grid SHALL realize current baked content during Unity Play Mode through the pinned Hero.Voxel render and Actor runtime, and SHALL use provider-owned runtime inspection for interactive animation controls instead of rebuilding the grid through Scene Debug.
@@ -308,15 +312,19 @@ The canonical preview proof SHALL include current equipment content whose baseli
 - **THEN** its authored visible position/rotation trajectory is observably distinct from baseline `Attack` while using the same logical attachment/reference contract and returning to the then-current reference when its terminal authored translation reaches zero
 
 ### Requirement: Preview proof exposes no voxel-store runtime surface
-The Unity preview SHALL remain an Editor proof workspace and SHALL NOT publish a voxel-store runtime assembly, reusable voxel runtime model, playback controller, actor wrapper, presenter wrapper, streaming abstraction, pool, or duplicated model-frame/motion convention.
+The Unity preview SHALL NOT publish a reusable voxel-store runtime API, voxel runtime model, gameplay playback abstraction, actor/presenter wrapper, streaming abstraction, pool, or duplicated model-frame/motion convention. A private runtime assembly MAY exist only to host the focused review application and SHALL consume pinned Hero Studio render, Actor, animation, and camera capabilities directly.
 
 #### Scenario: Preview assemblies are inspected
 - **WHEN** the Unity preview project is refreshed after this change
-- **THEN** store-owned preview code is limited to Editor, capture, and validation orchestration and no voxel-store runtime API is available to consumers
+- **THEN** any non-Editor voxel-store assembly is limited to the focused review application and exposes no reusable game/client voxel API or alternate provider abstraction
 
 #### Scenario: A proof needs voxel execution
 - **WHEN** a store-specific proof needs rendering, animation, actor composition, attachment mutation, streaming, or pooling
-- **THEN** the proof consumes the pinned Hero Studio capability directly instead of defining an equivalent store-owned runtime abstraction
+- **THEN** the proof consumes the pinned Hero Studio capability directly instead of using the focused reviewer runtime as a reusable proof/provider abstraction
+
+#### Scenario: Reviewer needs voxel execution
+- **WHEN** the focused reviewer presents or animates a subject
+- **THEN** it invokes pinned Hero Studio public render/Actor/animation surfaces directly and owns only transient review selection, sequencing, UI, and camera composition
 
 ### Requirement: Preview gallery discovery remains Editor-owned
 The preview gallery SHALL discover current baked catalog assets and construct deterministic review layouts through Editor-only orchestration without requiring runtime components to retain model identity, composition state, or playback state.
@@ -341,7 +349,7 @@ Store-specific composition and capture SHALL operate directly on pinned Hero Stu
 - **THEN** voxel-store does not add or retain a separate behavioral proof for that provider mechanism
 
 ### Requirement: Baked animation inspection uses provider Editor capability
-Interactive animation inspection SHALL use the pinned Hero Studio Editor capability appropriate to the target: direct baked-asset/Edit Mode inspection may use provider asset or Scene Debug tooling, while the canonical all-model Play Mode grid SHALL use provider runtime inspection over the current realized model track. Voxel-store SHALL NOT own a runtime motion player or duplicated clip inventory.
+Interactive animation inspection SHALL continue to use provider-owned model tracks and authored clip inventory. Direct baked-asset/Edit Mode inspection MAY use provider asset or Scene Debug tooling, the canonical all-model Play Mode grid SHALL use provider runtime inspection, and the focused reviewer SHALL sequence exact Tool-planned clips over the same provider tracks without defining a second motion vocabulary or animation engine.
 
 #### Scenario: Developer inspects authored variants
 - **WHEN** a realized grid model's baked animation contains baseline and variant clips
@@ -353,7 +361,11 @@ Interactive animation inspection SHALL use the pinned Hero Studio Editor capabil
 
 #### Scenario: Baked clip inventory changes
 - **WHEN** rebaking adds or removes authored clips
-- **THEN** inspection reflects the current baked animation asset without changing voxel-store runtime code because no such runtime layer exists
+- **THEN** both provider runtime inspection and the focused reviewer reflect the current Tool-planned/baked clip inventory without adding a local semantic candidate-resolution engine
+
+#### Scenario: Focused reviewer advances a clip
+- **WHEN** manual navigation or autoplay selects the next exact planned clip
+- **THEN** the reviewer switches the current provider model track to that authored clip and does not synthesize, rename, or reinterpret its motion semantics
 
 ### Requirement: Preview consumes provider attachment composition directly
 Store-specific avatar/equipment proof SHALL use pinned Hero Studio attachment composition directly and SHALL NOT insert a voxel-store runtime owner or mirrored composition state between proof inputs and provider objects.

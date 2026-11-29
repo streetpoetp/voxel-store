@@ -49,6 +49,67 @@ try
                 Console.WriteLine(JsonSerializer.Serialize(plan, json));
                 return 0;
             }
+        case "profile-resolution":
+            {
+                string? assetId = ArgValue(args, "--asset");
+                string? decision = ArgValue(args, "--decision");
+                string? profileId = ArgValue(args, "--profile");
+                AnimationProfileResolution resolution;
+                if (!string.IsNullOrWhiteSpace(assetId))
+                {
+                    resolution = engine.ResolveAnimationProfileForAsset(
+                        assetId,
+                        decision,
+                        profileId);
+                }
+                else
+                {
+                    var intent = new AnimationProfileIntent
+                    {
+                        AssetId = ArgValue(args, "--asset-id"),
+                        Kind = ArgValue(args, "--kind") ?? string.Empty,
+                        Form = ArgValue(args, "--form"),
+                        Required = ListArg(args, "--required"),
+                        Optional = ListArg(args, "--optional"),
+                        ProposedProfile = ArgValue(args, "--proposed")
+                    };
+                    resolution = engine.ResolveAnimationProfile(
+                        intent,
+                        decision,
+                        profileId);
+                }
+                Console.WriteLine(JsonSerializer.Serialize(resolution, json));
+                return resolution.Outcome == "incomplete" ? 2 : 0;
+            }
+        case "profile-extend-form":
+            {
+                if (args.Length < 3)
+                    throw new ArgumentException(
+                        "profile-extend-form requires <profile-id> <form> [--write].");
+                AnimationProfileMutationResult result =
+                    engine.ExtendAnimationProfileForm(args[1], args[2], write);
+                Console.WriteLine(JsonSerializer.Serialize(result, json));
+                return 0;
+            }
+        case "profile-create":
+            {
+                if (args.Length < 2)
+                    throw new ArgumentException(
+                        "profile-create requires <profile-id> --kind <kind> --required <families> --brief <text> [--forms <forms>] [--optional <families>] [--write].");
+                var request = new AnimationProfileCreateRequest
+                {
+                    Profile = args[1],
+                    Kind = ArgValue(args, "--kind") ?? string.Empty,
+                    Forms = ListArg(args, "--forms"),
+                    Required = ListArg(args, "--required"),
+                    Optional = ListArg(args, "--optional"),
+                    Brief = ArgValue(args, "--brief") ?? string.Empty
+                };
+                AnimationProfileMutationResult result =
+                    engine.CreateAnimationProfile(request, write);
+                Console.WriteLine(JsonSerializer.Serialize(result, json));
+                return 0;
+            }
         case "apply-templates":
             {
                 if (args.Length < 2)
@@ -165,4 +226,24 @@ catch (Exception ex)
 {
     Console.Error.WriteLine(ex.ToString());
     return 1;
+}
+
+static string? ArgValue(string[] commandArgs, string flag)
+{
+    int index = Array.IndexOf(commandArgs, flag);
+    if (index < 0)
+        return null;
+    if (index + 1 >= commandArgs.Length ||
+        commandArgs[index + 1].StartsWith("--", StringComparison.Ordinal))
+        throw new ArgumentException($"{flag} requires a value.");
+    return commandArgs[index + 1];
+}
+
+static List<string> ListArg(string[] commandArgs, string flag)
+{
+    string? value = ArgValue(commandArgs, flag);
+    return string.IsNullOrWhiteSpace(value)
+        ? new List<string>()
+        : value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList();
 }
