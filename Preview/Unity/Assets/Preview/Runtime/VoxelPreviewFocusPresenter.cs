@@ -6,9 +6,9 @@ using UnityEngine;
 
 namespace VoxelStore.Preview.Runtime
 {
-    public readonly struct RuntimeReviewerReferenceMetrics
+    public readonly struct VoxelPreviewReferenceMetrics
     {
-        public RuntimeReviewerReferenceMetrics(
+        public VoxelPreviewReferenceMetrics(
             Bounds neutralBounds,
             int voxelsPerUnit)
         {
@@ -25,7 +25,7 @@ namespace VoxelStore.Preview.Runtime
         public float ReferencePlaneY => 0f;
     }
 
-    public sealed class RuntimeModelReviewerSession : IDisposable
+    public sealed class VoxelPreviewFocusPresenter : IDisposable
     {
         private static readonly float[] EnvelopePhases =
         {
@@ -44,27 +44,27 @@ namespace VoxelStore.Preview.Runtime
         private VoxelRenderInstance _standalone;
         private VoxelRenderInstance _focusedInstance;
         private VoxelModelAnimationTrack _activeTrack;
-        private RuntimeReviewerModel _model;
-        private RuntimeReviewerContext _context;
-        private RuntimeReviewerReferenceMetrics _referenceMetrics;
+        private VoxelPreviewModel _model;
+        private VoxelPreviewContext _context;
+        private VoxelPreviewReferenceMetrics _referenceMetrics;
         private bool _hasReferenceMetrics;
         private bool _disposed;
 
-        public RuntimeModelReviewerSession(VoxelRenderWorld world)
+        public VoxelPreviewFocusPresenter(VoxelRenderWorld world)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _world.Initialize();
         }
 
-        public RuntimeReviewerModel Model => _model;
-        public RuntimeReviewerContext Context => _context;
+        public VoxelPreviewModel Model => _model;
+        public VoxelPreviewContext Context => _context;
         public VoxelModelAnimationTrack ActiveTrack => _activeTrack;
         public bool HasSubject => _activeTrack != null;
         public int RenderInstanceCount => _instances.Count;
         public int BindingCount =>
             _actor != null ? _actor.BindingCount : 0;
         public bool HasReferenceMetrics => _hasReferenceMetrics;
-        public RuntimeReviewerReferenceMetrics ReferenceMetrics =>
+        public VoxelPreviewReferenceMetrics ReferenceMetrics =>
             _hasReferenceMetrics
                 ? _referenceMetrics
                 : throw new InvalidOperationException(
@@ -77,8 +77,8 @@ namespace VoxelStore.Preview.Runtime
                     : Matrix4x4.identity;
 
         public void Load(
-            RuntimeReviewerModel model,
-            RuntimeReviewerContext context)
+            VoxelPreviewModel model,
+            VoxelPreviewContext context)
         {
             EnsureNotDisposed();
             if (model == null)
@@ -90,9 +90,9 @@ namespace VoxelStore.Preview.Runtime
 
             try
             {
-                if (model.Kind == RuntimeReviewerModelKind.Avatar)
+                if (model.Kind == VoxelPreviewModelKind.Avatar)
                     LoadAvatar(model);
-                else if (_context == RuntimeReviewerContext.Mounted)
+                else if (_context == VoxelPreviewContext.Mounted)
                     LoadMountedEquipment(model);
                 else
                     LoadIsolatedEquipment(model);
@@ -106,7 +106,7 @@ namespace VoxelStore.Preview.Runtime
             }
         }
 
-        public void SelectPose(RuntimeReviewerPose planned)
+        public void SelectPose(VoxelPreviewPose planned)
         {
             EnsureSubject();
             if (planned == null ||
@@ -215,7 +215,7 @@ namespace VoxelStore.Preview.Runtime
             DisposeSubject();
         }
 
-        private void LoadAvatar(RuntimeReviewerModel model)
+        private void LoadAvatar(VoxelPreviewModel model)
         {
             VoxelRenderInstance root =
                 Spawn(model.Assembly, model.Animation);
@@ -228,12 +228,12 @@ namespace VoxelStore.Preview.Runtime
             CaptureReferenceMetrics(root);
             _activeTrack = _actor.RootTrack;
 
-            RuntimeReviewerMountedEquipment[] equipment =
+            VoxelPreviewMountedEquipment[] equipment =
                 model.MountedEquipment ??
-                Array.Empty<RuntimeReviewerMountedEquipment>();
+                Array.Empty<VoxelPreviewMountedEquipment>();
             for (int i = 0; i < equipment.Length; i++)
             {
-                RuntimeReviewerMountedEquipment mounted = equipment[i];
+                VoxelPreviewMountedEquipment mounted = equipment[i];
                 VoxelRenderInstance child =
                     Spawn(
                         mounted.Assembly,
@@ -246,9 +246,9 @@ namespace VoxelStore.Preview.Runtime
             _actor.Refresh();
         }
 
-        private void LoadMountedEquipment(RuntimeReviewerModel model)
+        private void LoadMountedEquipment(VoxelPreviewModel model)
         {
-            RuntimeReviewerHolder holder = model.Holder ??
+            VoxelPreviewHolder holder = model.Holder ??
                 throw new InvalidOperationException(
                     "Mounted equipment review requires a prepared avatar holder.");
             VoxelRenderInstance holderInstance =
@@ -276,7 +276,7 @@ namespace VoxelStore.Preview.Runtime
         }
 
         private void LoadIsolatedEquipment(
-            RuntimeReviewerModel model)
+            VoxelPreviewModel model)
         {
             _standalone =
                 Spawn(model.Assembly, model.Animation);
@@ -300,7 +300,7 @@ namespace VoxelStore.Preview.Runtime
 
             _focusedInstance = focusedInstance;
             _referenceMetrics =
-                new RuntimeReviewerReferenceMetrics(
+                new VoxelPreviewReferenceMetrics(
                     _focusedInstance.GetWorldBounds(),
                     _focusedInstance.Assembly.VoxelsPerUnit);
             _hasReferenceMetrics = true;
@@ -339,18 +339,18 @@ namespace VoxelStore.Preview.Runtime
             _model = null;
         }
 
-        private static RuntimeReviewerContext ResolveContext(
-            RuntimeReviewerModel model,
-            RuntimeReviewerContext requested)
+        private static VoxelPreviewContext ResolveContext(
+            VoxelPreviewModel model,
+            VoxelPreviewContext requested)
         {
-            if (model.Kind == RuntimeReviewerModelKind.Avatar)
-                return RuntimeReviewerContext.Mounted;
-            if (requested == RuntimeReviewerContext.Mounted &&
+            if (model.Kind == VoxelPreviewModelKind.Avatar)
+                return VoxelPreviewContext.Mounted;
+            if (requested == VoxelPreviewContext.Mounted &&
                 model.SupportsMountedContext)
             {
-                return RuntimeReviewerContext.Mounted;
+                return VoxelPreviewContext.Mounted;
             }
-            return RuntimeReviewerContext.Isolated;
+            return VoxelPreviewContext.Isolated;
         }
 
         private void EnsureSubject()
@@ -365,7 +365,7 @@ namespace VoxelStore.Preview.Runtime
         {
             if (_disposed)
                 throw new ObjectDisposedException(
-                    nameof(RuntimeModelReviewerSession));
+                    nameof(VoxelPreviewFocusPresenter));
         }
 
         private static void RestoreTrack(

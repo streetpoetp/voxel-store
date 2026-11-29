@@ -1,4 +1,4 @@
-Shader "VoxelStore/ReviewerGameStage"
+Shader "VoxelStore/PreviewGameStage"
 {
     Properties
     {

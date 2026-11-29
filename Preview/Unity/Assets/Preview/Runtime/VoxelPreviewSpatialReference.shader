@@ -1,4 +1,4 @@
-Shader "VoxelStore/ReviewerSpatialReference"
+Shader "VoxelStore/PreviewSpatialReference"
 {
     SubShader
     {

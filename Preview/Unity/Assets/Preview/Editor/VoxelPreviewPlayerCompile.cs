@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace VoxelStore.Preview.Editor
 {
-    public static class RuntimeModelReviewerPlayerCompile
+    public static class VoxelPreviewPlayerCompile
     {
         public static void CompileAndroidScriptsForBatch()
         {
@@ -21,7 +21,7 @@ namespace VoxelStore.Preview.Editor
                         "Unity Android build support is not installed.");
                 }
 
-                RuntimeModelReviewerCommand.PrepareForBatch();
+                VoxelPreviewCommand.PrepareForBatch();
 
                 string projectRoot =
                     Path.GetDirectoryName(Application.dataPath) ??
@@ -56,13 +56,13 @@ namespace VoxelStore.Preview.Editor
                 if (assemblies == null)
                     throw new InvalidOperationException(
                         "Android Player script compilation returned no assembly collection.");
-                bool hasReviewer =
+                bool hasPreview =
                     assemblies.Any(path =>
                         string.Equals(
                             Path.GetFileName(path),
                             "VoxelStore.Preview.Runtime.dll",
                             StringComparison.OrdinalIgnoreCase));
-                if (!hasReviewer)
+                if (!hasPreview)
                 {
                     throw new InvalidOperationException(
                         "Android Player script compilation omitted VoxelStore.Preview.Runtime.dll.");
@@ -76,19 +76,19 @@ namespace VoxelStore.Preview.Editor
                 File.WriteAllText(
                     Path.Combine(
                         reportDirectory,
-                        "runtime-model-reviewer-android-scripts.json"),
+                        "voxel-preview-android-scripts.json"),
                     JsonUtility.ToJson(
                         new AndroidCompileReport
                         {
                             Target = BuildTarget.Android.ToString(),
                             AssemblyCount = assemblies.Count,
-                            ReviewerAssemblyPresent = hasReviewer,
+                            PreviewAssemblyPresent = hasPreview,
                             OutputDirectory = output
                         },
                         true));
 
                 Debug.Log(
-                    "VOXEL_RUNTIME_MODEL_REVIEWER_ANDROID_SCRIPTS_PASS");
+                    "VOXEL_PREVIEW_ANDROID_SCRIPTS_PASS");
             }
             catch (Exception exception)
             {
@@ -105,7 +105,7 @@ namespace VoxelStore.Preview.Editor
         {
             public string Target;
             public int AssemblyCount;
-            public bool ReviewerAssemblyPresent;
+            public bool PreviewAssemblyPresent;
             public string OutputDirectory;
         }
     }

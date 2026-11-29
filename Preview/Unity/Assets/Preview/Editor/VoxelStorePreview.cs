@@ -73,25 +73,9 @@ namespace VoxelStore.Preview.Editor
         public string AnimationAsset;
     }
 
-    internal sealed class PreviewGridBuildResult
-    {
-        public GameObject Grid;
-        public string[] EntryIds = Array.Empty<string>();
-        public Bounds[] WorldBounds = Array.Empty<Bounds>();
-        public VoxelRenderWorld World;
-        public VoxelRenderInstance[] Instances = Array.Empty<VoxelRenderInstance>();
-        public VoxelModelAnimationTrack[] Tracks = Array.Empty<VoxelModelAnimationTrack>();
-        public int AnimationCount;
-        public int CarriedEquipmentCount;
-        public int SubmittedPartCount;
-    }
-
     internal static class VoxelStorePreviewPaths
     {
         internal const string BakedRoot = "Assets/__VoxelStorePreview/Baked";
-        internal const string ScenePath = "Assets/Preview/VoxelStorePreview.unity";
-        internal const string GeneratedGridName = "[Voxel Store Preview Grid]";
-        internal const float GridMargin = 1.0f;
 
         internal static string ProjectRoot =>
             Directory.GetParent(Application.dataPath)?.FullName ??
@@ -505,104 +489,13 @@ namespace VoxelStore.Preview.Editor
         }
     }
 
-    internal static class PreviewGridLayout
-    {
-        internal static int ColumnsForCount(int count) =>
-            count <= 0 ? 0 : Mathf.CeilToInt(Mathf.Sqrt(count));
-
-        internal static Vector3[] Calculate(IReadOnlyList<Bounds> bounds, float margin)
-        {
-            if (bounds == null || bounds.Count == 0)
-                return Array.Empty<Vector3>();
-
-            float cellWidth = bounds.Max(x => x.size.x) + margin;
-            float cellDepth = bounds.Max(x => x.size.z) + margin;
-            int columns = ColumnsForCount(bounds.Count);
-            var positions = new Vector3[bounds.Count];
-
-            for (int i = 0; i < bounds.Count; i++)
-            {
-                int row = i / columns;
-                int column = i % columns;
-                Bounds current = bounds[i];
-                positions[i] = new Vector3(
-                    column * cellWidth - current.center.x,
-                    -current.min.y,
-                    -row * cellDepth - current.center.z);
-            }
-            return positions;
-        }
-
-        internal static int CountXZOverlaps(IReadOnlyList<Bounds> bounds)
-        {
-            int overlaps = 0;
-            for (int i = 0; i < bounds.Count; i++)
-            for (int j = i + 1; j < bounds.Count; j++)
-            {
-                bool x = bounds[i].min.x < bounds[j].max.x &&
-                         bounds[i].max.x > bounds[j].min.x;
-                bool z = bounds[i].min.z < bounds[j].max.z &&
-                         bounds[i].max.z > bounds[j].min.z;
-                if (x && z)
-                    overlaps++;
-            }
-            return overlaps;
-        }
-    }
-
-    internal static class PreviewRefreshOrchestrator
-    {
-        internal static PreviewGridBuildResult Run(
-            Func<PreviewPlanContract> load,
-            Func<PreviewPlanContract, List<BakedPreviewUnit>> bake,
-            Func<IReadOnlyList<BakedPreviewUnit>, PreviewGridBuildResult> build)
-        {
-            PreviewPlanContract plan = load();
-            List<BakedPreviewUnit> baked = bake(plan);
-            return build(baked);
-        }
-    }
-
-
     public static class VoxelStorePreviewCommand
     {
 
         [MenuItem("Voxel Store/Refresh Preview Grid")]
         public static void RefreshAllAndOpenGrid()
         {
-            try
-            {
-                if (EditorApplication.isPlayingOrWillChangePlaymode)
-                {
-                    throw new InvalidOperationException(
-                        "Exit Play Mode before refreshing the canonical Voxel Store preview grid.");
-                }
-
-                PreviewPlanContract plan = PreviewPlanClient.Load();
-                List<BakedPreviewUnit> baked = PreviewBake.BakeAll(plan);
-                PreviewVariantCoverage.ValidateAll(baked);
-                if (baked.Count != plan.Units.Length)
-                {
-                    throw new InvalidOperationException(
-                        "Preview bake count mismatch. plan=" +
-                        plan.Units.Length +
-                        " baked=" +
-                        baked.Count);
-                }
-
-                PreviewGridPlayModeOrchestrator.PrepareAndEnterPlayMode();
-                Debug.Log(
-                    "Voxel Store preview bake complete; entering Play Mode for runtime grid inspection.");
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-                EditorUtility.DisplayDialog(
-                    "Voxel Store Preview Failed",
-                    ex.Message,
-                    "OK");
-                throw;
-            }
+            VoxelPreviewCommand.Open();
         }
 
         public static void BakeAllForBatch()
@@ -640,11 +533,7 @@ namespace VoxelStore.Preview.Editor
 
         public static void CreateShellSceneForBatch()
         {
-            Directory.CreateDirectory(Path.Combine(Application.dataPath, "Preview"));
-            Scene scene = EditorSceneManager.NewScene(
-                NewSceneSetup.EmptyScene,
-                NewSceneMode.Single);
-            EditorSceneManager.SaveScene(scene, VoxelStorePreviewPaths.ScenePath);
+            VoxelPreviewSceneAuthoring.EnsureShellScene();
         }
 
     }

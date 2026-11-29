@@ -10,30 +10,30 @@ using VoxelStore.Preview.Runtime;
 
 namespace VoxelStore.Preview.Editor
 {
-    internal static class RuntimeModelReviewerPaths
+    internal static class VoxelPreviewPaths
     {
         internal const string DerivedRoot =
-            "Assets/__VoxelStorePreview/Reviewer";
+            "Assets/__VoxelStorePreview/Runtime";
         internal const string CatalogDirectory =
             DerivedRoot + "/Resources";
         internal const string CatalogAsset =
             CatalogDirectory +
-            "/RuntimeModelReviewerCatalog.asset";
+            "/VoxelPreviewCatalog.asset";
         internal const string Scene =
-            "Assets/_Game/Scenes/RuntimeModelReviewer.unity";
+            "Assets/_Game/Scenes/VoxelPreview.unity";
         internal const string Ui =
-            "Assets/Preview/Runtime/UI/RuntimeModelReviewer.uxml";
+            "Assets/Preview/Runtime/UI/VoxelPreview.uxml";
         internal const string PanelSettings =
-            "Assets/Preview/Runtime/UI/RuntimeModelReviewerPanelSettings.asset";
+            "Assets/Preview/Runtime/UI/VoxelPreviewPanelSettings.asset";
         internal const string ReferenceShader =
-            "Assets/Preview/Runtime/RuntimeReviewerSpatialReference.shader";
+            "Assets/Preview/Runtime/VoxelPreviewSpatialReference.shader";
         internal const string GameStageShader =
-            "Assets/Preview/Runtime/RuntimeReviewerGameStage.shader";
+            "Assets/Preview/Runtime/VoxelPreviewGameStage.shader";
     }
 
-    internal static class RuntimeModelReviewerPreparation
+    internal static class VoxelPreviewPreparation
     {
-        internal static RuntimeModelReviewerCatalog PrepareCurrent()
+        internal static VoxelPreviewCatalog PrepareCurrent()
         {
             PreviewPlanContract plan =
                 PreviewPlanClient.Load();
@@ -43,13 +43,13 @@ namespace VoxelStore.Preview.Editor
             if (baked.Count != plan.Units.Length)
             {
                 throw new InvalidOperationException(
-                    "Runtime reviewer bake count differs from preview plan.");
+                    "Voxel Preview bake count differs from preview plan.");
             }
 
             return RebuildCatalog(plan, baked);
         }
 
-        internal static RuntimeModelReviewerCatalog RebuildCatalog(
+        internal static VoxelPreviewCatalog RebuildCatalog(
             PreviewPlanContract plan,
             IReadOnlyList<BakedPreviewUnit> baked)
         {
@@ -61,40 +61,40 @@ namespace VoxelStore.Preview.Editor
             var bakedById = baked.ToDictionary(
                 x => x.Unit.Id,
                 StringComparer.Ordinal);
-            RuntimeReviewerModel[] models =
+            VoxelPreviewModel[] models =
                 BuildModels(plan, bakedById);
 
             if (AssetDatabase.IsValidFolder(
-                    RuntimeModelReviewerPaths.DerivedRoot))
+                    VoxelPreviewPaths.DerivedRoot))
             {
                 AssetDatabase.DeleteAsset(
-                    RuntimeModelReviewerPaths.DerivedRoot);
+                    VoxelPreviewPaths.DerivedRoot);
             }
 
             string absoluteDirectory = Path.Combine(
                 VoxelStorePreviewPaths.ProjectRoot,
-                RuntimeModelReviewerPaths.CatalogDirectory.Replace(
+                VoxelPreviewPaths.CatalogDirectory.Replace(
                     '/',
                     Path.DirectorySeparatorChar));
             Directory.CreateDirectory(absoluteDirectory);
             AssetDatabase.Refresh();
 
-            RuntimeModelReviewerCatalog catalog =
+            VoxelPreviewCatalog catalog =
                 ScriptableObject.CreateInstance<
-                    RuntimeModelReviewerCatalog>();
+                    VoxelPreviewCatalog>();
             catalog.Configure(
                 ComputePlanFingerprint(plan),
                 models);
             catalog.Validate();
             AssetDatabase.CreateAsset(
                 catalog,
-                RuntimeModelReviewerPaths.CatalogAsset);
+                VoxelPreviewPaths.CatalogAsset);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             return catalog;
         }
 
-        internal static RuntimeReviewerModel[] BuildModels(
+        internal static VoxelPreviewModel[] BuildModels(
             PreviewPlanContract plan,
             IReadOnlyDictionary<string, BakedPreviewUnit> bakedById)
         {
@@ -125,7 +125,7 @@ namespace VoxelStore.Preview.Editor
                     .FirstOrDefault();
 
             var models =
-                new RuntimeReviewerModel[plan.Units.Length];
+                new VoxelPreviewModel[plan.Units.Length];
             for (int i = 0; i < plan.Units.Length; i++)
             {
                 PreviewUnitContract unit = plan.Units[i];
@@ -138,13 +138,13 @@ namespace VoxelStore.Preview.Editor
                         unit.Id);
                 }
 
-                var model = new RuntimeReviewerModel
+                var model = new VoxelPreviewModel
                 {
                     Id = unit.Id,
                     Kind = IsKind(unit, "avatar")
-                        ? RuntimeReviewerModelKind.Avatar
+                        ? VoxelPreviewModelKind.Avatar
                         : IsKind(unit, "equipment")
-                            ? RuntimeReviewerModelKind.Equipment
+                            ? VoxelPreviewModelKind.Equipment
                             : throw new InvalidOperationException(
                                 "Unsupported runtime reviewer kind: " +
                                 unit.Kind),
@@ -152,7 +152,7 @@ namespace VoxelStore.Preview.Editor
                     Animation = baked.Animation,
                     Poses = unit.RequiredPoses
                         .Select(pose =>
-                            new RuntimeReviewerPose
+                            new VoxelPreviewPose
                             {
                                 Name = pose.Name,
                                 Loop = pose.Loop
@@ -161,7 +161,7 @@ namespace VoxelStore.Preview.Editor
                 };
 
                 if (model.Kind ==
-                    RuntimeReviewerModelKind.Avatar)
+                    VoxelPreviewModelKind.Avatar)
                 {
                     model.MountedEquipment =
                         BuildAvatarEquipment(
@@ -175,7 +175,7 @@ namespace VoxelStore.Preview.Editor
                     BakedPreviewUnit holder =
                         bakedById[holderUnit.Id];
                     model.Holder =
-                        new RuntimeReviewerHolder
+                        new VoxelPreviewHolder
                         {
                             Id = holderUnit.Id,
                             ParentSocket =
@@ -204,7 +204,7 @@ namespace VoxelStore.Preview.Editor
                 .ToLowerInvariant();
         }
 
-        private static RuntimeReviewerMountedEquipment[]
+        private static VoxelPreviewMountedEquipment[]
             BuildAvatarEquipment(
                 PreviewUnitContract avatar,
                 PreviewUnitContract[] equipment,
@@ -212,13 +212,13 @@ namespace VoxelStore.Preview.Editor
                 IReadOnlyDictionary<string, BakedPreviewUnit> bakedById)
         {
             if (equipment.Length == 0)
-                return Array.Empty<RuntimeReviewerMountedEquipment>();
+                return Array.Empty<VoxelPreviewMountedEquipment>();
 
             int avatarIndex = avatarOrder[avatar.Id];
             int primaryIndex =
                 avatarIndex % equipment.Length;
             var result =
-                new List<RuntimeReviewerMountedEquipment>(2)
+                new List<VoxelPreviewMountedEquipment>(2)
                 {
                     Mounted(
                         equipment[primaryIndex],
@@ -246,14 +246,14 @@ namespace VoxelStore.Preview.Editor
             return result.ToArray();
         }
 
-        private static RuntimeReviewerMountedEquipment Mounted(
+        private static VoxelPreviewMountedEquipment Mounted(
             PreviewUnitContract unit,
             string parentSocket,
             IReadOnlyDictionary<string, BakedPreviewUnit> bakedById)
         {
             BakedPreviewUnit baked =
                 bakedById[unit.Id];
-            return new RuntimeReviewerMountedEquipment
+            return new VoxelPreviewMountedEquipment
             {
                 Id = unit.Id,
                 ParentSocket = parentSocket,

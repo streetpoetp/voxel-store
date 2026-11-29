@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace VoxelStore.Preview.Runtime
 {
-    public sealed class RuntimeReviewerGameStage :
+    public sealed class VoxelPreviewGameStage :
         MonoBehaviour,
         IDisposable
     {
@@ -57,7 +57,7 @@ namespace VoxelStore.Preview.Runtime
             if (!IsFinite(reviewEnvelope))
             {
                 throw new ArgumentException(
-                    "Reviewer stage envelope must be finite.",
+                    "Voxel Preview stage envelope must be finite.",
                     nameof(reviewEnvelope));
             }
 
@@ -82,7 +82,7 @@ namespace VoxelStore.Preview.Runtime
             if (!IsFinite(reviewEnvelope))
             {
                 throw new ArgumentException(
-                    "Reviewer stage envelope must be finite.",
+                    "Voxel Preview stage envelope must be finite.",
                     nameof(reviewEnvelope));
             }
 
@@ -151,7 +151,7 @@ namespace VoxelStore.Preview.Runtime
             var mesh = new Mesh
             {
                 name =
-                    "Runtime Reviewer Game Ground"
+                    "Voxel Preview Game Ground"
             };
             mesh.vertices = new[]
             {
@@ -212,18 +212,18 @@ namespace VoxelStore.Preview.Runtime
                 _groundShader != null
                     ? _groundShader
                     : Shader.Find(
-                        "VoxelStore/ReviewerGameStage");
+                        "VoxelStore/PreviewGameStage");
             if (shader == null)
             {
                 throw new InvalidOperationException(
-                    "Reviewer game-stage shader is unavailable.");
+                    "Voxel Preview game-stage shader is unavailable.");
             }
 
             _groundMaterial =
                 new Material(shader)
                 {
                     name =
-                        "Runtime Reviewer Game Stage"
+                        "Voxel Preview Game Stage"
                 };
         }
 

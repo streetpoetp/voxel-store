@@ -2,23 +2,23 @@ using System;
 
 namespace VoxelStore.Preview.Runtime
 {
-    public enum RuntimeReviewerAdvanceResult : byte
+    public enum VoxelPreviewAdvanceResult : byte
     {
         None = 0,
         PoseChanged = 1,
         ModelChanged = 2
     }
 
-    public sealed class RuntimeReviewerNavigation
+    public sealed class VoxelPreviewFocusNavigation
     {
         private readonly int[] _poseCounts;
         private float _poseElapsed;
 
-        public RuntimeReviewerNavigation(int[] poseCounts)
+        public VoxelPreviewFocusNavigation(int[] poseCounts)
         {
             if (poseCounts == null || poseCounts.Length == 0)
                 throw new ArgumentException(
-                    "Reviewer navigation requires model pose counts.",
+                    "Voxel Preview focus navigation requires model pose counts.",
                     nameof(poseCounts));
             _poseCounts = (int[])poseCounts.Clone();
             for (int i = 0; i < _poseCounts.Length; i++)
@@ -26,7 +26,7 @@ namespace VoxelStore.Preview.Runtime
                 if (_poseCounts[i] <= 0)
                     throw new ArgumentOutOfRangeException(
                         nameof(poseCounts),
-                        "Every reviewer model requires at least one pose.");
+                        "Every preview model requires at least one pose.");
             }
         }
 
@@ -36,25 +36,34 @@ namespace VoxelStore.Preview.Runtime
         public bool AutoNextModel { get; set; } = true;
         public float PoseElapsed => _poseElapsed;
 
-        public RuntimeReviewerAdvanceResult MoveModel(int delta)
+        public void SelectModel(int index)
+        {
+            if (index < 0 || index >= _poseCounts.Length)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            ModelIndex = index;
+            PoseIndex = 0;
+            _poseElapsed = 0f;
+        }
+
+        public VoxelPreviewAdvanceResult MoveModel(int delta)
         {
             if (delta == 0)
-                return RuntimeReviewerAdvanceResult.None;
+                return VoxelPreviewAdvanceResult.None;
             ModelIndex = Wrap(ModelIndex + Math.Sign(delta), _poseCounts.Length);
             PoseIndex = 0;
             _poseElapsed = 0f;
-            return RuntimeReviewerAdvanceResult.ModelChanged;
+            return VoxelPreviewAdvanceResult.ModelChanged;
         }
 
-        public RuntimeReviewerAdvanceResult MovePose(int delta)
+        public VoxelPreviewAdvanceResult MovePose(int delta)
         {
             if (delta == 0)
-                return RuntimeReviewerAdvanceResult.None;
+                return VoxelPreviewAdvanceResult.None;
             PoseIndex = Wrap(
                 PoseIndex + Math.Sign(delta),
                 _poseCounts[ModelIndex]);
             _poseElapsed = 0f;
-            return RuntimeReviewerAdvanceResult.PoseChanged;
+            return VoxelPreviewAdvanceResult.PoseChanged;
         }
 
         public void ResetPoseClock()
@@ -62,13 +71,13 @@ namespace VoxelStore.Preview.Runtime
             _poseElapsed = 0f;
         }
 
-        public RuntimeReviewerAdvanceResult AdvanceAutoplay(
+        public VoxelPreviewAdvanceResult AdvanceAutoplay(
             float deltaSeconds,
             float duration,
             bool loop)
         {
             if (!AutoplayPoses)
-                return RuntimeReviewerAdvanceResult.None;
+                return VoxelPreviewAdvanceResult.None;
             if (!float.IsFinite(deltaSeconds) ||
                 deltaSeconds < 0f)
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds));
@@ -81,25 +90,25 @@ namespace VoxelStore.Preview.Runtime
                     ? duration * 2f
                     : duration + 0.4f;
             if (_poseElapsed < threshold)
-                return RuntimeReviewerAdvanceResult.None;
+                return VoxelPreviewAdvanceResult.None;
 
             _poseElapsed = 0f;
             int poseCount = _poseCounts[ModelIndex];
             if (PoseIndex + 1 < poseCount)
             {
                 PoseIndex++;
-                return RuntimeReviewerAdvanceResult.PoseChanged;
+                return VoxelPreviewAdvanceResult.PoseChanged;
             }
 
             if (AutoNextModel)
             {
                 ModelIndex = Wrap(ModelIndex + 1, _poseCounts.Length);
                 PoseIndex = 0;
-                return RuntimeReviewerAdvanceResult.ModelChanged;
+                return VoxelPreviewAdvanceResult.ModelChanged;
             }
 
             PoseIndex = 0;
-            return RuntimeReviewerAdvanceResult.PoseChanged;
+            return VoxelPreviewAdvanceResult.PoseChanged;
         }
 
         private static int Wrap(int value, int count)

@@ -8,9 +8,9 @@ using UnityEngine.UIElements;
 
 namespace VoxelStore.Preview.Runtime
 {
-    public readonly struct RuntimeReviewerSafeAreaInsets
+    public readonly struct VoxelPreviewSafeAreaInsets
     {
-        public RuntimeReviewerSafeAreaInsets(
+        public VoxelPreviewSafeAreaInsets(
             float left,
             float top,
             float right,
@@ -27,33 +27,51 @@ namespace VoxelStore.Preview.Runtime
         public float Right { get; }
         public float Bottom { get; }
 
-        public static RuntimeReviewerSafeAreaInsets Zero =>
-            new RuntimeReviewerSafeAreaInsets(
+        public static VoxelPreviewSafeAreaInsets Zero =>
+            new VoxelPreviewSafeAreaInsets(
                 0f,
                 0f,
                 0f,
                 0f);
     }
 
-    public sealed class RuntimeModelReviewerController :
+    public enum VoxelPreviewMode : byte
+    {
+        Grid = 0,
+        Focus = 1
+    }
+
+    public sealed class VoxelPreviewState
+    {
+        public VoxelPreviewMode Mode { get; internal set; } =
+            VoxelPreviewMode.Grid;
+        public string SelectedModelId { get; internal set; } =
+            string.Empty;
+        public bool ReferenceVisible { get; internal set; } = true;
+    }
+
+    public sealed class VoxelPreviewController :
         MonoBehaviour
     {
         public const string CatalogResourceName =
-            "RuntimeModelReviewerCatalog";
+            "VoxelPreviewCatalog";
 
         [SerializeField] private VoxelRenderWorld _world;
         [SerializeField] private OrbitCameraControl _cameraControl;
         [SerializeField] private UIDocument _uiDocument;
-        [SerializeField] private RuntimeReviewerSpatialReference _spatialReference;
-        [SerializeField] private RuntimeReviewerGameStage _gameStage;
+        [SerializeField] private VoxelPreviewSpatialReference _spatialReference;
+        [SerializeField] private VoxelPreviewGameStage _gameStage;
         [SerializeField] private PanelSettings _panelSettings;
         [SerializeField] private VisualTreeAsset _visualTreeAsset;
 
-        private RuntimeModelReviewerCatalog _catalog;
-        private RuntimeReviewerNavigation _navigation;
-        private RuntimeModelReviewerSession _session;
-        private RuntimeReviewerContext _preferredEquipmentContext =
-            RuntimeReviewerContext.Mounted;
+        private VoxelPreviewCatalog _catalog;
+        private VoxelPreviewFocusNavigation _navigation;
+        private VoxelPreviewFocusPresenter _focusPresenter;
+        private VoxelPreviewGridPresenter _gridPresenter;
+        private readonly VoxelPreviewState _state =
+            new VoxelPreviewState();
+        private VoxelPreviewContext _preferredEquipmentContext =
+            VoxelPreviewContext.Mounted;
         private readonly List<Label> _rulerLabels =
             new List<Label>();
         private bool _initialized;
@@ -83,7 +101,16 @@ namespace VoxelStore.Preview.Runtime
         private Label _compassZLabel;
         private VisualElement _bottomDeck;
         private Label _modelNavigationLabel;
-        private RuntimeReviewerSafeAreaInsets _safeAreaInsets;
+        private Label _modeLabel;
+        private Label _gridSelectionLabel;
+        private VisualElement _gridControls;
+        private VisualElement _focusControls;
+        private Button _focusButton;
+        private Button _gridButton;
+        private int _pointerId = -1;
+        private Vector2 _pointerStart;
+        private bool _pointerMoved;
+        private VoxelPreviewSafeAreaInsets _safeAreaInsets;
         private int _safeAreaScreenWidth = -1;
         private int _safeAreaScreenHeight = -1;
         private Rect _lastSafeArea = new Rect(
@@ -99,35 +126,44 @@ namespace VoxelStore.Preview.Runtime
             CurrentModel?.Id ?? string.Empty;
         public string CurrentPoseName =>
             CurrentPose?.Name ?? string.Empty;
-        public RuntimeReviewerContext CurrentContext =>
-            _session?.Context ?? _preferredEquipmentContext;
+        public VoxelPreviewContext CurrentContext =>
+            _focusPresenter?.Context ??
+            _preferredEquipmentContext;
         public bool AutoplayPoses =>
             _navigation != null && _navigation.AutoplayPoses;
         public bool AutoNextModel =>
             _navigation != null && _navigation.AutoNextModel;
         public bool ReferenceVisible => _referenceVisible;
         public int FitCount => _fitCount;
-        public RuntimeModelReviewerSession Session => _session;
+        public VoxelPreviewMode Mode => _state.Mode;
+        public VoxelPreviewState State => _state;
+        public VoxelPreviewGridPresenter GridPresenter =>
+            _gridPresenter;
+        public VoxelPreviewFocusPresenter FocusPresenter =>
+            _focusPresenter;
+        public VoxelPreviewFocusPresenter Session =>
+            _focusPresenter;
+        public VoxelRenderWorld World => _world;
         public OrbitCameraControl CameraControl => _cameraControl;
-        public RuntimeReviewerSpatialReference SpatialReference =>
+        public VoxelPreviewSpatialReference SpatialReference =>
             _spatialReference;
-        public RuntimeReviewerGameStage GameStage =>
+        public VoxelPreviewGameStage GameStage =>
             _gameStage;
-        public RuntimeReviewerSafeAreaInsets SafeAreaInsets =>
+        public VoxelPreviewSafeAreaInsets SafeAreaInsets =>
             _safeAreaInsets;
         public float BottomSafeAreaInset =>
             _safeAreaInsets.Bottom;
 
-        private RuntimeReviewerModel CurrentModel =>
+        private VoxelPreviewModel CurrentModel =>
             _catalog != null && _navigation != null
                 ? _catalog.GetModel(_navigation.ModelIndex)
                 : null;
 
-        private RuntimeReviewerPose CurrentPose
+        private VoxelPreviewPose CurrentPose
         {
             get
             {
-                RuntimeReviewerModel model = CurrentModel;
+                VoxelPreviewModel model = CurrentModel;
                 if (model == null || _navigation == null)
                     return null;
                 return model.Poses[_navigation.PoseIndex];
@@ -138,8 +174,8 @@ namespace VoxelStore.Preview.Runtime
             VoxelRenderWorld world,
             OrbitCameraControl cameraControl,
             UIDocument uiDocument,
-            RuntimeReviewerSpatialReference spatialReference,
-            RuntimeReviewerGameStage gameStage,
+            VoxelPreviewSpatialReference spatialReference,
+            VoxelPreviewGameStage gameStage,
             PanelSettings panelSettings,
             VisualTreeAsset visualTreeAsset)
         {
@@ -153,7 +189,7 @@ namespace VoxelStore.Preview.Runtime
         }
 
         public void SetCatalogForTesting(
-            RuntimeModelReviewerCatalog catalog)
+            VoxelPreviewCatalog catalog)
         {
             if (_initialized)
                 throw new InvalidOperationException(
@@ -173,10 +209,10 @@ namespace VoxelStore.Preview.Runtime
                     FindFirstObjectByType<UIDocument>();
             if (_spatialReference == null)
                 _spatialReference =
-                    GetComponent<RuntimeReviewerSpatialReference>();
+                    GetComponent<VoxelPreviewSpatialReference>();
             if (_gameStage == null)
                 _gameStage =
-                    GetComponent<RuntimeReviewerGameStage>();
+                    GetComponent<VoxelPreviewGameStage>();
             EnsureUiDocumentBindings();
         }
 
@@ -196,8 +232,11 @@ namespace VoxelStore.Preview.Runtime
 
         private void OnDestroy()
         {
-            _session?.Dispose();
-            _session = null;
+            _gridPresenter?.Dispose();
+            _gridPresenter = null;
+            _focusPresenter?.Dispose();
+            _focusPresenter = null;
+            _state.SelectedModelId = string.Empty;
         }
 
         public void InitializeIfNeeded()
@@ -224,13 +263,13 @@ namespace VoxelStore.Preview.Runtime
             if (_catalog == null)
             {
                 _catalog =
-                    Resources.Load<RuntimeModelReviewerCatalog>(
+                    Resources.Load<VoxelPreviewCatalog>(
                         CatalogResourceName);
             }
             if (_catalog == null)
             {
                 throw new InvalidOperationException(
-                    "Prepared RuntimeModelReviewerCatalog is unavailable.");
+                    "Prepared VoxelPreviewCatalog is unavailable.");
             }
             _catalog.Validate();
 
@@ -238,13 +277,13 @@ namespace VoxelStore.Preview.Runtime
             for (int i = 0; i < poseCounts.Length; i++)
                 poseCounts[i] = _catalog.GetModel(i).Poses.Length;
             _navigation =
-                new RuntimeReviewerNavigation(poseCounts);
-            _session =
-                new RuntimeModelReviewerSession(_world);
+                new VoxelPreviewFocusNavigation(poseCounts);
+            _state.SelectedModelId =
+                _catalog.GetModel(0).Id;
 
             BindUi();
             _initialized = true;
-            LoadCurrentModel(autoFit: true);
+            EnterGrid(autoFit: true);
             RefreshUi();
         }
 
@@ -272,37 +311,51 @@ namespace VoxelStore.Preview.Runtime
             if (!_initialized)
                 return;
 
-            _session.Advance(deltaSeconds);
-            RuntimeReviewerPose clip = CurrentPose;
-            RuntimeReviewerAdvanceResult result =
-                _navigation.AdvanceAutoplay(
-                    deltaSeconds,
-                    _session.ActiveTrack.SelectedClip.Duration,
-                    clip.Loop);
-            ApplyNavigationResult(result);
+            if (_state.Mode == VoxelPreviewMode.Focus &&
+                _focusPresenter != null &&
+                _focusPresenter.HasSubject)
+            {
+                _focusPresenter.Advance(deltaSeconds);
+                VoxelPreviewPose clip = CurrentPose;
+                VoxelPreviewAdvanceResult result =
+                    _navigation.AdvanceAutoplay(
+                        deltaSeconds,
+                        _focusPresenter.ActiveTrack
+                            .SelectedClip.Duration,
+                        clip.Loop);
+                ApplyNavigationResult(result);
+            }
             UpdateReferenceUi();
         }
 
         public void PreviousModel()
         {
+            if (_state.Mode != VoxelPreviewMode.Focus)
+                return;
             ApplyNavigationResult(
                 _navigation.MoveModel(-1));
         }
 
         public void NextModel()
         {
+            if (_state.Mode != VoxelPreviewMode.Focus)
+                return;
             ApplyNavigationResult(
                 _navigation.MoveModel(1));
         }
 
         public void PreviousPose()
         {
+            if (_state.Mode != VoxelPreviewMode.Focus)
+                return;
             ApplyNavigationResult(
                 _navigation.MovePose(-1));
         }
 
         public void NextPose()
         {
+            if (_state.Mode != VoxelPreviewMode.Focus)
+                return;
             ApplyNavigationResult(
                 _navigation.MovePose(1));
         }
@@ -322,6 +375,7 @@ namespace VoxelStore.Preview.Runtime
         public void SetReferenceVisible(bool value)
         {
             _referenceVisible = value;
+            _state.ReferenceVisible = value;
             if (_spatialReference != null)
                 _spatialReference.SetReferenceVisible(value);
             RefreshUi();
@@ -341,35 +395,58 @@ namespace VoxelStore.Preview.Runtime
 
         public void FitCurrent()
         {
-            if (!_initialized || !_session.HasSubject)
+            if (!_initialized)
                 return;
-            _cameraControl.Fit(
-                _session.ComputeMotionEnvelope(),
-                1.18f);
+
+            Bounds bounds;
+            if (_state.Mode == VoxelPreviewMode.Grid)
+            {
+                if (_gridPresenter == null ||
+                    !_gridPresenter.HasContent)
+                    return;
+                bounds = _gridPresenter.CombinedBounds;
+            }
+            else
+            {
+                if (_focusPresenter == null ||
+                    !_focusPresenter.HasSubject)
+                    return;
+                bounds =
+                    _focusPresenter.ComputeMotionEnvelope();
+            }
+
+            _cameraControl.Fit(bounds, 1.18f);
             _fitCount++;
         }
 
         public void ToggleContext()
         {
-            RuntimeReviewerModel model = CurrentModel;
+            VoxelPreviewModel model = CurrentModel;
             if (model == null ||
-                model.Kind != RuntimeReviewerModelKind.Equipment ||
+                model.Kind != VoxelPreviewModelKind.Equipment ||
                 !model.SupportsMountedContext)
             {
                 return;
             }
 
+            if (_state.Mode != VoxelPreviewMode.Focus ||
+                _focusPresenter == null)
+                return;
+
             _preferredEquipmentContext =
-                _session.Context ==
-                RuntimeReviewerContext.Mounted
-                    ? RuntimeReviewerContext.Isolated
-                    : RuntimeReviewerContext.Mounted;
+                _focusPresenter.Context ==
+                VoxelPreviewContext.Mounted
+                    ? VoxelPreviewContext.Isolated
+                    : VoxelPreviewContext.Mounted;
             LoadCurrentModel(autoFit: true);
             RefreshUi();
         }
 
         public bool HandleNavigationKey(KeyCode key)
         {
+            if (_state.Mode != VoxelPreviewMode.Focus)
+                return false;
+
             switch (key)
             {
                 case KeyCode.UpArrow:
@@ -391,21 +468,196 @@ namespace VoxelStore.Preview.Runtime
 
         public void HandleViewportClick(int clickCount)
         {
-            if (clickCount >= 2)
+            if (_state.Mode == VoxelPreviewMode.Focus &&
+                clickCount >= 2)
                 FitCurrent();
+        }
+
+        public void EnterGrid() =>
+            EnterGrid(autoFit: true);
+
+        public void EnterFocus()
+        {
+            if (!_initialized ||
+                string.IsNullOrWhiteSpace(
+                    _state.SelectedModelId))
+                return;
+
+            int index =
+                FindModelIndex(_state.SelectedModelId);
+            if (index < 0)
+                return;
+
+            _gridPresenter?.Dispose();
+            _gridPresenter = null;
+            _state.Mode = VoxelPreviewMode.Focus;
+            _navigation.SelectModel(index);
+            EnsureFocusPresenter();
+            LoadCurrentModel(autoFit: true);
+            RefreshUi();
+        }
+
+        public void SelectGridModel(string modelId)
+        {
+            if (_state.Mode != VoxelPreviewMode.Grid)
+                return;
+
+            int index = FindModelIndex(modelId);
+            if (index < 0)
+                return;
+
+            _state.SelectedModelId = modelId;
+            _navigation.SelectModel(index);
+            RefreshUi();
+        }
+
+        public bool TrySelectGrid(
+            Ray ray,
+            int clickCount = 1)
+        {
+            if (_state.Mode != VoxelPreviewMode.Grid ||
+                _gridPresenter == null)
+            {
+                return false;
+            }
+
+            if (!_gridPresenter.TryPick(
+                    ray,
+                    out string modelId))
+            {
+                return false;
+            }
+
+            SelectGridModel(modelId);
+            if (clickCount >= 2)
+                EnterFocus();
+            return true;
+        }
+
+        public bool TrySelectGridAtScreenPosition(
+            Vector2 screenPosition,
+            int clickCount = 1)
+        {
+            if (_state.Mode != VoxelPreviewMode.Grid ||
+                _gridPresenter == null ||
+                _cameraControl?.targetCamera == null)
+            {
+                return false;
+            }
+
+            Ray ray =
+                _cameraControl.targetCamera.ScreenPointToRay(
+                    screenPosition);
+            return TrySelectGrid(ray, clickCount);
+        }
+
+        public static Vector2 ConvertPanelToScreen(
+            Vector2 panelPosition,
+            float panelWidth,
+            float panelHeight,
+            float screenWidth,
+            float screenHeight)
+        {
+            if (!float.IsFinite(panelWidth) ||
+                !float.IsFinite(panelHeight) ||
+                !float.IsFinite(screenWidth) ||
+                !float.IsFinite(screenHeight) ||
+                panelWidth <= 0f ||
+                panelHeight <= 0f ||
+                screenWidth <= 0f ||
+                screenHeight <= 0f)
+            {
+                return panelPosition;
+            }
+
+            return new Vector2(
+                panelPosition.x / panelWidth *
+                    screenWidth,
+                screenHeight -
+                panelPosition.y / panelHeight *
+                    screenHeight);
+        }
+
+        private void EnterGrid(bool autoFit)
+        {
+            if (!_initialized)
+                return;
+
+            _focusPresenter?.Dispose();
+            _focusPresenter = null;
+            _gridPresenter?.Dispose();
+            _gridPresenter =
+                new VoxelPreviewGridPresenter(
+                    _world,
+                    _catalog);
+            _gridPresenter.Load();
+            _state.Mode = VoxelPreviewMode.Grid;
+
+            int selected =
+                FindModelIndex(
+                    _state.SelectedModelId);
+            if (selected < 0)
+            {
+                selected = 0;
+                _state.SelectedModelId =
+                    _catalog.GetModel(0).Id;
+            }
+            _navigation.SelectModel(selected);
+
+            Bounds bounds =
+                _gridPresenter.CombinedBounds;
+            _gameStage.Configure(bounds);
+            _spatialReference.Configure(
+                bounds,
+                bounds);
+            _spatialReference.SetReferenceVisible(
+                _referenceVisible);
+            RebuildRulerLabels();
+            if (autoFit)
+                FitCurrent();
+            RefreshUi();
+            UpdateReferenceUi();
+        }
+
+        private void EnsureFocusPresenter()
+        {
+            if (_focusPresenter == null)
+            {
+                _focusPresenter =
+                    new VoxelPreviewFocusPresenter(
+                        _world);
+            }
+        }
+
+        private int FindModelIndex(string modelId)
+        {
+            if (string.IsNullOrWhiteSpace(modelId))
+                return -1;
+
+            for (int i = 0; i < _catalog.Count; i++)
+            {
+                if (string.Equals(
+                        _catalog.GetModel(i).Id,
+                        modelId,
+                        StringComparison.Ordinal))
+                    return i;
+            }
+            return -1;
         }
 
         private void LoadCurrentModel(bool autoFit)
         {
-            RuntimeReviewerModel model = CurrentModel;
-            RuntimeReviewerContext context =
-                model.Kind == RuntimeReviewerModelKind.Avatar
-                    ? RuntimeReviewerContext.Mounted
+            VoxelPreviewModel model = CurrentModel;
+            VoxelPreviewContext context =
+                model.Kind == VoxelPreviewModelKind.Avatar
+                    ? VoxelPreviewContext.Mounted
                     : _preferredEquipmentContext;
-            _session.Load(model, context);
+            EnsureFocusPresenter();
+            _focusPresenter.Load(model, context);
+            _state.SelectedModelId = model.Id;
             SelectCurrentPose();
             Bounds envelope =
-                _session.ComputeMotionEnvelope();
+                _focusPresenter.ComputeMotionEnvelope();
             _gameStage.Configure(envelope);
             ConfigureSpatialReference(envelope);
             if (autoFit)
@@ -415,7 +667,7 @@ namespace VoxelStore.Preview.Runtime
 
         private void SelectCurrentPose()
         {
-            _session.SelectPose(CurrentPose);
+            _focusPresenter.SelectPose(CurrentPose);
             _navigation.ResetPoseClock();
             RefreshUi();
         }
@@ -425,7 +677,7 @@ namespace VoxelStore.Preview.Runtime
         {
             _spatialReference.Configure(
                 envelope,
-                _session.ReferenceMetrics);
+                _focusPresenter.ReferenceMetrics);
             _spatialReference.SetReferenceVisible(
                 _referenceVisible);
             RebuildRulerLabels();
@@ -433,11 +685,11 @@ namespace VoxelStore.Preview.Runtime
         }
 
         private void ApplyNavigationResult(
-            RuntimeReviewerAdvanceResult result)
+            VoxelPreviewAdvanceResult result)
         {
-            if (result == RuntimeReviewerAdvanceResult.None)
+            if (result == VoxelPreviewAdvanceResult.None)
                 return;
-            if (result == RuntimeReviewerAdvanceResult.ModelChanged)
+            if (result == VoxelPreviewAdvanceResult.ModelChanged)
                 LoadCurrentModel(autoFit: true);
             else
                 SelectCurrentPose();
@@ -497,6 +749,21 @@ namespace VoxelStore.Preview.Runtime
             _modelNavigationLabel =
                 root.Q<Label>(
                     "model-navigation-current");
+            _modeLabel =
+                root.Q<Label>("mode-name");
+            _gridSelectionLabel =
+                root.Q<Label>(
+                    "grid-selection-current");
+            _gridControls =
+                root.Q<VisualElement>(
+                    "grid-controls");
+            _focusControls =
+                root.Q<VisualElement>(
+                    "focus-controls");
+            _focusButton =
+                root.Q<Button>("focus");
+            _gridButton =
+                root.Q<Button>("grid");
 
             RequireElement(_modelLabel, "model-name");
             RequireElement(_poseLabel, "pose-name");
@@ -525,6 +792,18 @@ namespace VoxelStore.Preview.Runtime
             RequireElement(
                 _modelNavigationLabel,
                 "model-navigation-current");
+            RequireElement(_modeLabel, "mode-name");
+            RequireElement(
+                _gridSelectionLabel,
+                "grid-selection-current");
+            RequireElement(
+                _gridControls,
+                "grid-controls");
+            RequireElement(
+                _focusControls,
+                "focus-controls");
+            RequireElement(_focusButton, "focus");
+            RequireElement(_gridButton, "grid");
 
             root.Q<Button>("previous-model").clicked +=
                 PreviousModel;
@@ -536,6 +815,8 @@ namespace VoxelStore.Preview.Runtime
                 NextPose;
             root.Q<Button>("fit").clicked +=
                 FitCurrent;
+            _focusButton.clicked += EnterFocus;
+            _gridButton.clicked += EnterGrid;
             _projectionButton.clicked +=
                 ToggleProjection;
             _contextButton.clicked +=
@@ -553,6 +834,15 @@ namespace VoxelStore.Preview.Runtime
             root.RegisterCallback<PointerDownEvent>(
                 OnRootPointerDown,
                 TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerMoveEvent>(
+                OnRootPointerMove,
+                TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerUpEvent>(
+                OnRootPointerUp,
+                TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerCancelEvent>(
+                OnRootPointerCancel,
+                TrickleDown.TrickleDown);
             root.focusable = true;
             root.Focus();
             UpdateSafeAreaLayout();
@@ -561,14 +851,89 @@ namespace VoxelStore.Preview.Runtime
         private void OnRootPointerDown(
             PointerDownEvent evt)
         {
-            if (evt.clickCount >= 2 &&
-                evt.target is VisualElement target &&
-                target.GetFirstAncestorOfType<Button>() == null &&
-                target.GetFirstAncestorOfType<Toggle>() == null &&
-                !IsInside(target, _bottomDeck))
+            if (evt.target is not VisualElement target ||
+                target.GetFirstAncestorOfType<Button>() != null ||
+                target.GetFirstAncestorOfType<Toggle>() != null ||
+                IsInside(target, _bottomDeck))
             {
-                HandleViewportClick(evt.clickCount);
+                return;
             }
+
+            if (_state.Mode == VoxelPreviewMode.Focus)
+            {
+                if (evt.clickCount >= 2)
+                    HandleViewportClick(evt.clickCount);
+                return;
+            }
+
+            if (evt.button != 0 || _pointerId >= 0)
+                return;
+
+            _pointerId = evt.pointerId;
+            _pointerStart = new Vector2(evt.position.x, evt.position.y);
+            _pointerMoved = false;
+        }
+
+        public static bool ExceedsGridSelectionDrag(
+            Vector2 start,
+            Vector2 current) =>
+            (current - start).sqrMagnitude > 36f;
+
+        private void OnRootPointerMove(
+            PointerMoveEvent evt)
+        {
+            if (_state.Mode != VoxelPreviewMode.Grid ||
+                evt.pointerId != _pointerId)
+                return;
+
+            Vector2 position =
+                new Vector2(
+                    evt.position.x,
+                    evt.position.y);
+            if (ExceedsGridSelectionDrag(
+                    _pointerStart,
+                    position))
+            {
+                _pointerMoved = true;
+            }
+        }
+
+        private void OnRootPointerUp(
+            PointerUpEvent evt)
+        {
+            if (_state.Mode != VoxelPreviewMode.Grid ||
+                evt.pointerId != _pointerId)
+                return;
+
+            bool moved = _pointerMoved;
+            _pointerId = -1;
+            _pointerMoved = false;
+            if (moved)
+                return;
+
+            VisualElement root =
+                _uiDocument.rootVisualElement;
+            Vector2 screen =
+                ConvertPanelToScreen(
+                    new Vector2(
+                        evt.position.x,
+                        evt.position.y),
+                    root.resolvedStyle.width,
+                    root.resolvedStyle.height,
+                    Screen.width,
+                    Screen.height);
+            TrySelectGridAtScreenPosition(
+                screen,
+                evt.clickCount);
+        }
+
+        private void OnRootPointerCancel(
+            PointerCancelEvent evt)
+        {
+            if (evt.pointerId != _pointerId)
+                return;
+            _pointerId = -1;
+            _pointerMoved = false;
         }
 
         private void HandleKeyboard()
@@ -588,21 +953,38 @@ namespace VoxelStore.Preview.Runtime
             if (!_initialized ||
                 _modelLabel == null)
                 return;
-            RuntimeReviewerModel model = CurrentModel;
-            RuntimeReviewerPose clip = CurrentPose;
+            VoxelPreviewModel model = CurrentModel;
+            VoxelPreviewPose pose = CurrentPose;
+            bool grid =
+                _state.Mode == VoxelPreviewMode.Grid;
 
+            _modeLabel.text =
+                grid ? "GRID" : "FOCUS";
             _modelLabel.text = model.Id;
-            _poseLabel.text = clip.Name;
             _positionLabel.text =
                 (_navigation.ModelIndex + 1) +
                 " / " +
                 _catalog.Count;
+            _gridSelectionLabel.text = model.Id;
             _modelNavigationLabel.text =
                 model.Id +
                 "  ·  " +
                 (_navigation.ModelIndex + 1) +
                 " / " +
                 _catalog.Count;
+            _poseLabel.text =
+                pose?.Name ?? string.Empty;
+            _gridControls.style.display =
+                grid
+                    ? DisplayStyle.Flex
+                    : DisplayStyle.None;
+            _focusControls.style.display =
+                grid
+                    ? DisplayStyle.None
+                    : DisplayStyle.Flex;
+            _focusButton.SetEnabled(
+                !string.IsNullOrWhiteSpace(
+                    _state.SelectedModelId));
             _autoplayToggle.SetValueWithoutNotify(
                 _navigation.AutoplayPoses);
             _autoNextToggle.SetValueWithoutNotify(
@@ -615,11 +997,12 @@ namespace VoxelStore.Preview.Runtime
                     ? "Orthographic"
                     : "Perspective";
 
-            if (_session != null &&
-                _session.HasReferenceMetrics)
+            if (!grid &&
+                _focusPresenter != null &&
+                _focusPresenter.HasReferenceMetrics)
             {
-                RuntimeReviewerReferenceMetrics metrics =
-                    _session.ReferenceMetrics;
+                VoxelPreviewReferenceMetrics metrics =
+                    _focusPresenter.ReferenceMetrics;
                 Vector3 size = metrics.Size;
                 _sizeLabel.text =
                     "Size " +
@@ -636,21 +1019,33 @@ namespace VoxelStore.Preview.Runtime
                 _facingLabel.text =
                     "Facing -Z Forward";
             }
+            else
+            {
+                _sizeLabel.text =
+                    _catalog.Count + " models";
+                _vpuLabel.text = "Grid";
+                _facingLabel.text =
+                    "Facing -Z Forward";
+            }
 
             bool canToggleContext =
+                !grid &&
                 model.Kind ==
-                RuntimeReviewerModelKind.Equipment &&
+                    VoxelPreviewModelKind.Equipment &&
                 model.SupportsMountedContext;
-            _contextButton.SetEnabled(canToggleContext);
+            _contextButton.SetEnabled(
+                canToggleContext);
             _contextButton.text =
+                !grid &&
                 model.Kind ==
-                RuntimeReviewerModelKind.Equipment
-                    ? _session.Context.ToString()
+                    VoxelPreviewModelKind.Equipment &&
+                _focusPresenter != null
+                    ? _focusPresenter.Context.ToString()
                     : "Mounted";
             UpdateReferenceUi();
         }
 
-        public static RuntimeReviewerSafeAreaInsets
+        public static VoxelPreviewSafeAreaInsets
             ComputeSafeAreaInsets(
                 Rect safeArea,
                 float screenWidth,
@@ -667,7 +1062,7 @@ namespace VoxelStore.Preview.Runtime
                 panelWidth <= 0f ||
                 panelHeight <= 0f)
             {
-                return RuntimeReviewerSafeAreaInsets.Zero;
+                return VoxelPreviewSafeAreaInsets.Zero;
             }
 
             float xMin =
@@ -695,7 +1090,7 @@ namespace VoxelStore.Preview.Runtime
             float verticalScale =
                 panelHeight / screenHeight;
 
-            return new RuntimeReviewerSafeAreaInsets(
+            return new VoxelPreviewSafeAreaInsets(
                 xMin * horizontalScale,
                 (screenHeight - yMax) * verticalScale,
                 (screenWidth - xMax) * horizontalScale,
@@ -704,7 +1099,7 @@ namespace VoxelStore.Preview.Runtime
 
         public static float ComputeInteractionDeckMaxHeight(
             float panelHeight,
-            RuntimeReviewerSafeAreaInsets insets)
+            VoxelPreviewSafeAreaInsets insets)
         {
             if (!float.IsFinite(panelHeight) ||
                 panelHeight <= 0f)
@@ -901,22 +1296,22 @@ namespace VoxelStore.Preview.Runtime
 
             PositionCompassLabel(
                 _compassXLabel,
-                RuntimeReviewerSpatialReference
+                VoxelPreviewSpatialReference
                     .ProjectWorldDirection(
                         camera,
-                        RuntimeReviewerSpatialReference.WorldRight));
+                        VoxelPreviewSpatialReference.WorldRight));
             PositionCompassLabel(
                 _compassYLabel,
-                RuntimeReviewerSpatialReference
+                VoxelPreviewSpatialReference
                     .ProjectWorldDirection(
                         camera,
-                        RuntimeReviewerSpatialReference.WorldUp));
+                        VoxelPreviewSpatialReference.WorldUp));
             PositionCompassLabel(
                 _compassZLabel,
-                RuntimeReviewerSpatialReference
+                VoxelPreviewSpatialReference
                     .ProjectWorldDirection(
                         camera,
-                        RuntimeReviewerSpatialReference.WorldForward));
+                        VoxelPreviewSpatialReference.WorldForward));
         }
 
         private static void PositionWorldLabel(
@@ -926,7 +1321,7 @@ namespace VoxelStore.Preview.Runtime
             float width,
             float height)
         {
-            if (!RuntimeReviewerSpatialReference
+            if (!VoxelPreviewSpatialReference
                     .TryProjectWorldPoint(
                         camera,
                         worldPoint,

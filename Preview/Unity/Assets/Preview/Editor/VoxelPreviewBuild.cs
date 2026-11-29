@@ -3,7 +3,7 @@ using UnityEditor;
 
 namespace VoxelStore.Preview.Editor
 {
-    internal static class RuntimeModelReviewerBuild
+    internal static class VoxelPreviewBuild
     {
         internal static PlayerBuildRequest CreateAndroidRequest() =>
             new PlayerBuildRequest(
@@ -15,14 +15,14 @@ namespace VoxelStore.Preview.Editor
                 PlayerArtifactKind.AndroidApk,
                 overrides: new PlayerBuildOverrides(
                     companyName: "Hero Studio",
-                    productName: "VoxelStoreModelReviewer",
+                    productName: "VoxelStorePreview",
                     applicationId: "com.herostudio.voxelstore.preview"));
 
         [MenuItem(
-            "Voxel Store/Build Model Reviewer/Android APK")]
+            "Voxel Store/Build Preview/Android APK")]
         private static void BuildAndroid()
         {
-            RuntimeModelReviewerCommand.PrepareForBatch();
+            VoxelPreviewCommand.PrepareForBatch();
             GameBuildRunner.Build(CreateAndroidRequest());
         }
     }

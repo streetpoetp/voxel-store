@@ -48,7 +48,10 @@ namespace VoxelStore.Preview.Editor
             ValidateFamily(unit, family);
 
             var root = new GameObject("[Voxel Store Family Comparison]");
-            PreviewGridRuntimeBuilder.ConfigureGenerated(root);
+            root.tag = "EditorOnly";
+            root.hideFlags =
+                HideFlags.DontSaveInEditor |
+                HideFlags.DontSaveInBuild;
             VoxelRenderWorld world = root.AddComponent<VoxelRenderWorld>();
             world.Initialize();
             var entries = new List<ComparisonEntry>(4);

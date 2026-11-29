@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Hero.Build.Editor;
+using Hero.Camera.Control;
 using Hero.Consumer.Editor;
 using Hero.Voxel.Render.Runtime.Unity;
 using NUnit.Framework;
@@ -15,17 +16,17 @@ using VoxelStore.Preview.Runtime;
 
 namespace VoxelStore.Preview.Editor.Tests
 {
-    public sealed class RuntimeModelReviewerEditorTests
+    public sealed class VoxelPreviewEditorTests
     {
-        private RuntimeModelReviewerCatalog _catalog;
+        private VoxelPreviewCatalog _catalog;
         private PreviewPlanContract _plan;
 
         [OneTimeSetUp]
         public void PrepareReviewer()
         {
             _catalog =
-                RuntimeModelReviewerPreparation.PrepareCurrent();
-            RuntimeModelReviewerSceneAuthoring
+                VoxelPreviewPreparation.PrepareCurrent();
+            VoxelPreviewSceneAuthoring
                 .EnsureShellScene();
             _plan = PreviewPlanClient.Load();
         }
@@ -37,7 +38,7 @@ namespace VoxelStore.Preview.Editor.Tests
             for (int i = 0; i < _plan.Units.Length; i++)
             {
                 PreviewUnitContract planned = _plan.Units[i];
-                RuntimeReviewerModel model =
+                VoxelPreviewModel model =
                     _catalog.GetModel(i);
                 Assert.AreEqual(planned.Id, model.Id);
                 CollectionAssert.AreEqual(
@@ -60,16 +61,16 @@ namespace VoxelStore.Preview.Editor.Tests
         [Test]
         public void CatalogUsesSameDeterministicAvatarEquipmentPairingAsGrid()
         {
-            RuntimeReviewerModel[] avatars =
+            VoxelPreviewModel[] avatars =
                 _catalog.Models
                     .Where(x =>
                         x.Kind ==
-                        RuntimeReviewerModelKind.Avatar)
+                        VoxelPreviewModelKind.Avatar)
                     .ToArray();
             int equipmentCount =
                 _catalog.Models.Count(x =>
                     x.Kind ==
-                    RuntimeReviewerModelKind.Equipment);
+                    VoxelPreviewModelKind.Equipment);
             Assert.That(avatars.Length, Is.GreaterThan(0));
             for (int i = 0; i < avatars.Length; i++)
             {
@@ -103,8 +104,8 @@ namespace VoxelStore.Preview.Editor.Tests
 
             try
             {
-                RuntimeModelReviewerCatalog one =
-                    RuntimeModelReviewerPreparation
+                VoxelPreviewCatalog one =
+                    VoxelPreviewPreparation
                         .RebuildCatalog(
                             subset,
                             new[] { full[0] });
@@ -119,7 +120,7 @@ namespace VoxelStore.Preview.Editor.Tests
             finally
             {
                 _catalog =
-                    RuntimeModelReviewerPreparation
+                    VoxelPreviewPreparation
                         .RebuildCatalog(
                             _plan,
                             full);
@@ -129,26 +130,26 @@ namespace VoxelStore.Preview.Editor.Tests
         [Test]
         public void RuntimeSessionReplacesAvatarAndIsolatedEquipmentCleanly()
         {
-            RuntimeReviewerModel avatar =
+            VoxelPreviewModel avatar =
                 _catalog.Models.First(x =>
                     x.Kind ==
-                    RuntimeReviewerModelKind.Avatar);
-            RuntimeReviewerModel equipment =
+                    VoxelPreviewModelKind.Avatar);
+            VoxelPreviewModel equipment =
                 _catalog.Models.First(x =>
                     x.Kind ==
-                    RuntimeReviewerModelKind.Equipment);
+                    VoxelPreviewModelKind.Equipment);
 
             var root =
                 new GameObject("runtime-reviewer-session-test");
             VoxelRenderWorld world =
                 root.AddComponent<VoxelRenderWorld>();
             var session =
-                new RuntimeModelReviewerSession(world);
+                new VoxelPreviewFocusPresenter(world);
             try
             {
                 session.Load(
                     avatar,
-                    RuntimeReviewerContext.Mounted);
+                    VoxelPreviewContext.Mounted);
                 session.SelectPose(avatar.Poses[0]);
                 Assert.That(
                     session.BindingCount,
@@ -166,7 +167,7 @@ namespace VoxelStore.Preview.Editor.Tests
 
                 session.Load(
                     equipment,
-                    RuntimeReviewerContext.Isolated);
+                    VoxelPreviewContext.Isolated);
                 session.SelectPose(equipment.Poses[0]);
                 Assert.AreEqual(0, session.BindingCount);
                 Assert.AreEqual(1, session.RenderInstanceCount);
@@ -187,21 +188,21 @@ namespace VoxelStore.Preview.Editor.Tests
         [Test]
         public void MotionEnvelopeRestoresPlaybackPhaseAndSubjectTransform()
         {
-            RuntimeReviewerModel avatar =
+            VoxelPreviewModel avatar =
                 _catalog.Models.First(x =>
                     x.Kind ==
-                    RuntimeReviewerModelKind.Avatar);
+                    VoxelPreviewModelKind.Avatar);
             var root =
                 new GameObject("runtime-reviewer-envelope-test");
             VoxelRenderWorld world =
                 root.AddComponent<VoxelRenderWorld>();
             var session =
-                new RuntimeModelReviewerSession(world);
+                new VoxelPreviewFocusPresenter(world);
             try
             {
                 session.Load(
                     avatar,
-                    RuntimeReviewerContext.Mounted);
+                    VoxelPreviewContext.Mounted);
                 session.SelectPose(avatar.Poses[0]);
                 session.Advance(0.13f);
                 float phase =
@@ -232,7 +233,7 @@ namespace VoxelStore.Preview.Editor.Tests
         {
             VisualTreeAsset tree =
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
-                    RuntimeModelReviewerPaths.Ui);
+                    VoxelPreviewPaths.Ui);
             Assert.That(tree, Is.Not.Null);
             TemplateContainer root = tree.CloneTree();
             VisualElement deck =
@@ -326,7 +327,7 @@ namespace VoxelStore.Preview.Editor.Tests
         {
             VisualTreeAsset tree =
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
-                    RuntimeModelReviewerPaths.Ui);
+                    VoxelPreviewPaths.Ui);
             Assert.That(tree, Is.Not.Null);
 
             TemplateContainer root = tree.CloneTree();
@@ -350,13 +351,33 @@ namespace VoxelStore.Preview.Editor.Tests
                     statuses[0],
                     decks[0]),
                 "Viewport status must remain outside the bottom interaction deck.");
+            Assert.AreEqual(
+                1,
+                root.Query<VisualElement>(
+                        "grid-controls")
+                    .ToList()
+                    .Count);
+            Assert.AreEqual(
+                1,
+                root.Query<VisualElement>(
+                        "focus-controls")
+                    .ToList()
+                    .Count);
+            AssertInside(
+                root.Q<Button>("focus"),
+                decks[0],
+                "focus");
+            AssertInside(
+                root.Q<Button>("grid"),
+                decks[0],
+                "grid");
         }
 
         [Test]
         public void ReviewerUssConstrainsInteractionDeckWidth()
         {
             string uss = File.ReadAllText(
-                "Assets/Preview/Runtime/UI/RuntimeModelReviewer.uss");
+                "Assets/Preview/Runtime/UI/VoxelPreview.uss");
 
             StringAssert.Contains(
                 ".bottom-interaction-deck",
@@ -370,7 +391,7 @@ namespace VoxelStore.Preview.Editor.Tests
         public void ReviewerOpenCommandDoesNotBuildAndroid()
         {
             string source = File.ReadAllText(
-                "Assets/Preview/Editor/RuntimeModelReviewerCommand.cs");
+                "Assets/Preview/Editor/VoxelPreviewCommand.cs");
 
             StringAssert.DoesNotContain(
                 "CreateAndroidRequest",
@@ -388,7 +409,7 @@ namespace VoxelStore.Preview.Editor.Tests
         {
             PanelSettings panel =
                 AssetDatabase.LoadAssetAtPath<PanelSettings>(
-                    RuntimeModelReviewerPaths.PanelSettings);
+                    VoxelPreviewPaths.PanelSettings);
 
             Assert.That(panel, Is.Not.Null);
             Assert.AreEqual(
@@ -407,7 +428,7 @@ namespace VoxelStore.Preview.Editor.Tests
         {
             PanelSettings panel =
                 AssetDatabase.LoadAssetAtPath<PanelSettings>(
-                    RuntimeModelReviewerPaths.PanelSettings);
+                    VoxelPreviewPaths.PanelSettings);
             Assert.That(panel, Is.Not.Null);
 
             panel.scaleMode =
@@ -419,12 +440,12 @@ namespace VoxelStore.Preview.Editor.Tests
             EditorUtility.SetDirty(panel);
             AssetDatabase.SaveAssets();
 
-            RuntimeModelReviewerSceneAuthoring
+            VoxelPreviewSceneAuthoring
                 .EnsureShellScene();
 
             panel =
                 AssetDatabase.LoadAssetAtPath<PanelSettings>(
-                    RuntimeModelReviewerPaths.PanelSettings);
+                    VoxelPreviewPaths.PanelSettings);
             Assert.AreEqual(
                 PanelScaleMode.ScaleWithScreenSize,
                 panel.scaleMode);
@@ -440,13 +461,13 @@ namespace VoxelStore.Preview.Editor.Tests
         public void ReviewerSceneBindsRuntimePanelSettingsAndVisualTree()
         {
             EditorSceneManager.OpenScene(
-                RuntimeModelReviewerPaths.Scene,
+                VoxelPreviewPaths.Scene,
                 OpenSceneMode.Single);
             UIDocument document =
                 UnityEngine.Object.FindFirstObjectByType<UIDocument>();
-            RuntimeModelReviewerController controller =
+            VoxelPreviewController controller =
                 UnityEngine.Object.FindFirstObjectByType<
-                    RuntimeModelReviewerController>();
+                    VoxelPreviewController>();
 
             Assert.That(document, Is.Not.Null);
             Assert.That(controller, Is.Not.Null);
@@ -468,14 +489,142 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
+        public void CanonicalSceneContainsOneUnifiedPreviewInfrastructure()
+        {
+            EditorSceneManager.OpenScene(
+                VoxelPreviewPaths.Scene,
+                OpenSceneMode.Single);
+
+            Assert.AreEqual(
+                1,
+                UnityEngine.Object
+                    .FindObjectsByType<VoxelPreviewController>(
+                        FindObjectsSortMode.None)
+                    .Length);
+            Assert.AreEqual(
+                1,
+                UnityEngine.Object
+                    .FindObjectsByType<VoxelRenderWorld>(
+                        FindObjectsSortMode.None)
+                    .Length);
+            Assert.AreEqual(
+                1,
+                UnityEngine.Object
+                    .FindObjectsByType<OrbitCameraControl>(
+                        FindObjectsSortMode.None)
+                    .Length);
+            Assert.AreEqual(
+                1,
+                UnityEngine.Object
+                    .FindObjectsByType<UIDocument>(
+                        FindObjectsSortMode.None)
+                    .Length);
+            Assert.AreEqual(
+                1,
+                UnityEngine.Object
+                    .FindObjectsByType<VoxelPreviewGameStage>(
+                        FindObjectsSortMode.None)
+                    .Length);
+            Assert.AreEqual(
+                1,
+                UnityEngine.Object
+                    .FindObjectsByType<VoxelPreviewSpatialReference>(
+                        FindObjectsSortMode.None)
+                    .Length);
+
+            Assert.That(
+                AssetDatabase.LoadAssetAtPath<SceneAsset>(
+                    "Assets/Preview/VoxelStorePreview.unity"),
+                Is.Null,
+                "The obsolete separate Grid scene must be retired.");
+        }
+
+        [Test]
+        public void RuntimePreviewHasNoEditorPlanOrSceneViewDependency()
+        {
+            string[] runtimeFiles =
+                Directory.GetFiles(
+                    "Assets/Preview/Runtime",
+                    "*.cs",
+                    SearchOption.AllDirectories);
+            Assert.That(runtimeFiles.Length, Is.GreaterThan(0));
+
+            foreach (string file in runtimeFiles)
+            {
+                string source = File.ReadAllText(file);
+                StringAssert.DoesNotContain(
+                    "PreviewPlanClient",
+                    source,
+                    file);
+                StringAssert.DoesNotContain(
+                    "SceneView",
+                    source,
+                    file);
+                StringAssert.DoesNotContain(
+                    "using UnityEditor",
+                    source,
+                    file);
+            }
+
+            string adapter = File.ReadAllText(
+                "Assets/Preview/Editor/VoxelPreviewEditorAdapter.cs");
+            StringAssert.Contains(
+                "VoxelRuntimeInspectionController.BeginPreview",
+                adapter);
+            StringAssert.Contains(
+                "VoxelRuntimeInspectionInspector.Open",
+                adapter);
+            StringAssert.DoesNotContain(
+                "PreviewPlanClient",
+                adapter);
+            StringAssert.DoesNotContain(
+                "SceneView",
+                adapter);
+        }
+
+        [Test]
+        public void RefreshPreviewGridLaunchesUnifiedPreviewCommand()
+        {
+            string source = File.ReadAllText(
+                "Assets/Preview/Editor/VoxelStorePreview.cs");
+
+            StringAssert.Contains(
+                "VoxelPreviewCommand.Open();",
+                source);
+            StringAssert.DoesNotContain(
+                "PreviewGridPlayModeOrchestrator",
+                source);
+            StringAssert.DoesNotContain(
+                "PreviewGridRuntimeBuilder",
+                source);
+        }
+
+        [Test]
+        public void GridScreenSelectionBuildsHeroCameraRayAndDelegates()
+        {
+            string source = File.ReadAllText(
+                "Assets/Preview/Runtime/VoxelPreviewController.cs");
+
+            StringAssert.Contains(
+                ".ScreenPointToRay(",
+                source);
+            StringAssert.Contains(
+                "return TrySelectGrid(ray, clickCount);",
+                source);
+            StringAssert.Contains(
+                "_gridPresenter.TryPick(",
+                source);
+        }
+
+        [Test]
         public void ReviewerSceneBindsSpatialReferenceAndShader()
         {
             EditorSceneManager.OpenScene(
-                RuntimeModelReviewerPaths.Scene,
+                VoxelPreviewPaths.Scene,
                 OpenSceneMode.Single);
-            RuntimeReviewerSpatialReference reference =
+            VoxelPreviewSpatialReference reference =
                 UnityEngine.Object.FindFirstObjectByType<
-                    RuntimeReviewerSpatialReference>();
+                    VoxelPreviewSpatialReference>();
 
             Assert.That(reference, Is.Not.Null);
             var serialized =
@@ -488,7 +637,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 Is.Not.Null,
                 "Reviewer spatial reference must serialize its runtime shader.");
             Assert.AreEqual(
-                "VoxelStore/ReviewerSpatialReference",
+                "VoxelStore/PreviewSpatialReference",
                 ((Shader)shader.objectReferenceValue).name);
         }
 
@@ -496,11 +645,11 @@ namespace VoxelStore.Preview.Editor.Tests
         public void ReviewerSceneBindsGameStageAndHardShadowLight()
         {
             EditorSceneManager.OpenScene(
-                RuntimeModelReviewerPaths.Scene,
+                VoxelPreviewPaths.Scene,
                 OpenSceneMode.Single);
-            RuntimeReviewerGameStage stage =
+            VoxelPreviewGameStage stage =
                 UnityEngine.Object.FindFirstObjectByType<
-                    RuntimeReviewerGameStage>();
+                    VoxelPreviewGameStage>();
 
             Assert.That(stage, Is.Not.Null);
             var serialized =
@@ -515,7 +664,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 shader?.objectReferenceValue,
                 Is.Not.Null);
             Assert.AreEqual(
-                "VoxelStore/ReviewerGameStage",
+                "VoxelStore/PreviewGameStage",
                 ((Shader)shader.objectReferenceValue)
                     .name);
             Assert.That(
@@ -532,7 +681,7 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.That(
                 keyLight.intensity,
                 Is.EqualTo(
-                    RuntimeReviewerGameStage
+                    VoxelPreviewGameStage
                         .KeyLightIntensity)
                     .Within(0.0001f));
         }
@@ -541,15 +690,15 @@ namespace VoxelStore.Preview.Editor.Tests
         public void ReviewerSceneContainsNoSerializedModelContent()
         {
             string scene = File.ReadAllText(
-                RuntimeModelReviewerPaths.Scene);
+                VoxelPreviewPaths.Scene);
             StringAssert.Contains(
-                "Voxel Store Model Reviewer",
+                "Voxel Preview",
                 scene);
             StringAssert.Contains(
-                "Reviewer Camera",
+                "Voxel Preview Camera",
                 scene);
             StringAssert.DoesNotContain(
-                "RuntimeModelReviewerCatalog.asset",
+                "VoxelPreviewCatalog.asset",
                 scene);
             StringAssert.DoesNotContain(
                 "__VoxelStorePreview/Baked",
@@ -560,7 +709,7 @@ namespace VoxelStore.Preview.Editor.Tests
         public void AndroidBuildUsesCanonicalHeroBuildRequest()
         {
             PlayerBuildRequest request =
-                RuntimeModelReviewerBuild.CreateAndroidRequest();
+                VoxelPreviewBuild.CreateAndroidRequest();
 
             Assert.AreEqual(BuildTarget.Android, request.Target);
             Assert.AreEqual(
@@ -579,13 +728,13 @@ namespace VoxelStore.Preview.Editor.Tests
                 PlayerArtifactKind.AndroidApk,
                 request.ArtifactKind);
             Assert.AreEqual(
-                "VoxelStoreModelReviewer",
+                "VoxelStorePreview",
                 request.Overrides.ProductName);
             Assert.AreEqual(
                 "com.herostudio.voxelstore.preview",
                 request.Overrides.ApplicationId);
             CollectionAssert.AreEqual(
-                new[] { RuntimeModelReviewerPaths.Scene },
+                new[] { VoxelPreviewPaths.Scene },
                 GameBuildRunner.GetBuildScenes(
                     request.ApplicationProfile));
         }
@@ -614,7 +763,7 @@ namespace VoxelStore.Preview.Editor.Tests
         public void AndroidBuildEntryDoesNotBypassHeroBuild()
         {
             string source = File.ReadAllText(
-                "Assets/Preview/Editor/RuntimeModelReviewerBuild.cs");
+                "Assets/Preview/Editor/VoxelPreviewBuild.cs");
             StringAssert.Contains(
                 "GameBuildRunner.Build",
                 source);
@@ -638,7 +787,7 @@ namespace VoxelStore.Preview.Editor.Tests
 
         private static List<BakedPreviewUnit> BakedFromCatalog(
             PreviewPlanContract plan,
-            RuntimeModelReviewerCatalog catalog)
+            VoxelPreviewCatalog catalog)
         {
             var models = catalog.Models.ToDictionary(
                 x => x.Id,
@@ -646,7 +795,7 @@ namespace VoxelStore.Preview.Editor.Tests
             return plan.Units
                 .Select(unit =>
                 {
-                    RuntimeReviewerModel model =
+                    VoxelPreviewModel model =
                         models[unit.Id];
                     return new BakedPreviewUnit
                     {

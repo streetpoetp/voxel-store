@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace VoxelStore.Preview.Runtime
 {
-    public sealed class RuntimeReviewerSpatialReference :
+    public sealed class VoxelPreviewSpatialReference :
         MonoBehaviour,
         IDisposable
     {
@@ -72,19 +72,26 @@ namespace VoxelStore.Preview.Runtime
 
         public void Configure(
             Bounds reviewEnvelope,
-            RuntimeReviewerReferenceMetrics metrics)
+            VoxelPreviewReferenceMetrics metrics) =>
+            Configure(
+                reviewEnvelope,
+                metrics.NeutralBounds);
+
+        public void Configure(
+            Bounds reviewEnvelope,
+            Bounds measurementBounds)
         {
             if (!IsFinite(reviewEnvelope))
             {
                 throw new ArgumentException(
-                    "Reviewer spatial reference requires finite review bounds.",
+                    "Preview spatial reference requires finite review bounds.",
                     nameof(reviewEnvelope));
             }
-            if (!IsFinite(metrics.NeutralBounds))
+            if (!IsFinite(measurementBounds))
             {
                 throw new ArgumentException(
-                    "Reviewer spatial reference requires finite focused bounds.",
-                    nameof(metrics));
+                    "Preview spatial reference requires finite measurement bounds.",
+                    nameof(measurementBounds));
             }
 
             float halfExtent =
@@ -92,7 +99,7 @@ namespace VoxelStore.Preview.Runtime
             float rulerHeight =
                 ComputeRulerHeight(
                     reviewEnvelope,
-                    metrics.NeutralBounds);
+                    measurementBounds);
             Rebuild(halfExtent, rulerHeight);
         }
 
@@ -316,7 +323,7 @@ namespace VoxelStore.Preview.Runtime
             var mesh = new Mesh
             {
                 name =
-                    "Runtime Reviewer Reference Board"
+                    "Voxel Preview Reference Board"
             };
             mesh.SetVertices(vertices);
             mesh.SetColors(colors);
@@ -484,7 +491,7 @@ namespace VoxelStore.Preview.Runtime
             var mesh = new Mesh
             {
                 name =
-                    "Runtime Reviewer Reference Guides"
+                    "Voxel Preview Reference Guides"
             };
             mesh.SetVertices(vertices);
             mesh.SetColors(colors);
@@ -605,17 +612,17 @@ namespace VoxelStore.Preview.Runtime
                 _referenceShader != null
                     ? _referenceShader
                     : Shader.Find(
-                        "VoxelStore/ReviewerSpatialReference");
+                        "VoxelStore/PreviewSpatialReference");
             if (shader == null)
             {
                 throw new InvalidOperationException(
-                    "Reviewer spatial-reference shader is unavailable.");
+                    "Voxel Preview spatial-reference shader is unavailable.");
             }
             _material =
                 new Material(shader)
                 {
                     name =
-                        "Runtime Reviewer Spatial Reference"
+                        "Voxel Preview Spatial Reference"
                 };
         }
 

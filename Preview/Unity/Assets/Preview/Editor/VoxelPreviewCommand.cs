@@ -12,7 +12,7 @@ using Debug = UnityEngine.Debug;
 
 namespace VoxelStore.Preview.Editor
 {
-    internal static class RuntimeModelReviewerSceneAuthoring
+    internal static class VoxelPreviewSceneAuthoring
     {
         internal static void EnsureShellScene()
         {
@@ -26,7 +26,7 @@ namespace VoxelStore.Preview.Editor
 
             PanelSettings panel =
                 AssetDatabase.LoadAssetAtPath<PanelSettings>(
-                    RuntimeModelReviewerPaths.PanelSettings);
+                    VoxelPreviewPaths.PanelSettings);
             if (panel == null)
             {
                 panel =
@@ -34,18 +34,18 @@ namespace VoxelStore.Preview.Editor
                         PanelSettings>();
                 AssetDatabase.CreateAsset(
                     panel,
-                    RuntimeModelReviewerPaths.PanelSettings);
+                    VoxelPreviewPaths.PanelSettings);
                 AssetDatabase.SaveAssets();
                 AssetDatabase.ImportAsset(
-                    RuntimeModelReviewerPaths.PanelSettings,
+                    VoxelPreviewPaths.PanelSettings,
                     ImportAssetOptions.ForceSynchronousImport);
                 panel =
                     AssetDatabase.LoadAssetAtPath<PanelSettings>(
-                        RuntimeModelReviewerPaths.PanelSettings);
+                        VoxelPreviewPaths.PanelSettings);
                 if (panel == null)
                 {
                     throw new InvalidOperationException(
-                        "Runtime reviewer PanelSettings could not be persisted.");
+                        "Voxel Preview PanelSettings could not be persisted.");
                 }
             }
 
@@ -53,42 +53,61 @@ namespace VoxelStore.Preview.Editor
 
             VisualTreeAsset tree =
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
-                    RuntimeModelReviewerPaths.Ui);
+                    VoxelPreviewPaths.Ui);
             if (tree == null)
             {
                 throw new InvalidOperationException(
-                    "Runtime reviewer UXML is missing.");
+                    "Voxel Preview UXML is missing.");
             }
             Shader referenceShader =
                 AssetDatabase.LoadAssetAtPath<Shader>(
-                    RuntimeModelReviewerPaths.ReferenceShader);
+                    VoxelPreviewPaths.ReferenceShader);
             if (referenceShader == null)
             {
                 throw new InvalidOperationException(
-                    "Runtime reviewer spatial-reference shader is missing.");
+                    "Voxel Preview spatial-reference shader is missing.");
             }
             Shader gameStageShader =
                 AssetDatabase.LoadAssetAtPath<Shader>(
-                    RuntimeModelReviewerPaths.GameStageShader);
+                    VoxelPreviewPaths.GameStageShader);
             if (gameStageShader == null)
             {
                 throw new InvalidOperationException(
-                    "Runtime reviewer game-stage shader is missing.");
+                    "Voxel Preview game-stage shader is missing.");
             }
 
             SceneAsset existingSceneAsset =
                 AssetDatabase.LoadAssetAtPath<SceneAsset>(
-                    RuntimeModelReviewerPaths.Scene);
+                    VoxelPreviewPaths.Scene);
             if (existingSceneAsset != null)
             {
                 EditorSceneManager.OpenScene(
-                    RuntimeModelReviewerPaths.Scene,
+                    VoxelPreviewPaths.Scene,
                     OpenSceneMode.Single);
                 UIDocument existingDocument =
                     UnityEngine.Object.FindFirstObjectByType<UIDocument>();
+                VoxelPreviewController existingController =
+                    UnityEngine.Object.FindFirstObjectByType<
+                        VoxelPreviewController>();
+                Camera existingCamera =
+                    UnityEngine.Object.FindFirstObjectByType<Camera>();
+                VoxelPreviewGameStage existingStage =
+                    UnityEngine.Object.FindFirstObjectByType<
+                        VoxelPreviewGameStage>();
+                VoxelPreviewSpatialReference existingReference =
+                    UnityEngine.Object.FindFirstObjectByType<
+                        VoxelPreviewSpatialReference>();
                 if (existingDocument != null &&
                     existingDocument.panelSettings == panel &&
-                    existingDocument.visualTreeAsset == tree)
+                    existingDocument.visualTreeAsset == tree &&
+                    existingController != null &&
+                    existingController.gameObject.name ==
+                        "Voxel Preview" &&
+                    existingCamera != null &&
+                    existingCamera.gameObject.name ==
+                        "Voxel Preview Camera" &&
+                    existingStage != null &&
+                    existingReference != null)
                 {
                     return;
                 }
@@ -99,23 +118,23 @@ namespace VoxelStore.Preview.Editor
                 NewSceneMode.Single);
 
             GameObject runtime =
-                new GameObject("Voxel Store Model Reviewer");
+                new GameObject("Voxel Preview");
             VoxelRenderWorld world =
                 runtime.AddComponent<VoxelRenderWorld>();
-            RuntimeReviewerSpatialReference spatialReference =
+            VoxelPreviewSpatialReference spatialReference =
                 runtime.AddComponent<
-                    RuntimeReviewerSpatialReference>();
+                    VoxelPreviewSpatialReference>();
             spatialReference.SetShader(referenceShader);
-            RuntimeReviewerGameStage gameStage =
+            VoxelPreviewGameStage gameStage =
                 runtime.AddComponent<
-                    RuntimeReviewerGameStage>();
+                    VoxelPreviewGameStage>();
             gameStage.SetShader(gameStageShader);
-            RuntimeModelReviewerController controller =
+            VoxelPreviewController controller =
                 runtime.AddComponent<
-                    RuntimeModelReviewerController>();
+                    VoxelPreviewController>();
 
             GameObject cameraObject =
-                new GameObject("Reviewer Camera");
+                new GameObject("Voxel Preview Camera");
             cameraObject.tag = "MainCamera";
             Camera camera =
                 cameraObject.AddComponent<Camera>();
@@ -144,7 +163,7 @@ namespace VoxelStore.Preview.Editor
             orbit.uiDocument = document;
 
             GameObject lightObject =
-                new GameObject("Reviewer Light");
+                new GameObject("Voxel Preview Light");
             Light light =
                 lightObject.AddComponent<Light>();
             gameStage.SetKeyLight(light);
@@ -164,30 +183,30 @@ namespace VoxelStore.Preview.Editor
                 new Color(0.45f, 0.47f, 0.5f);
             if (!EditorSceneManager.SaveScene(
                     scene,
-                    RuntimeModelReviewerPaths.Scene))
+                    VoxelPreviewPaths.Scene))
             {
                 throw new InvalidOperationException(
-                    "Failed to save runtime reviewer shell scene.");
+                    "Failed to save Voxel Preview shell scene.");
             }
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
             Scene verifiedScene =
                 EditorSceneManager.OpenScene(
-                    RuntimeModelReviewerPaths.Scene,
+                    VoxelPreviewPaths.Scene,
                     OpenSceneMode.Single);
             UIDocument verifiedDocument =
                 UnityEngine.Object.FindFirstObjectByType<
                     UIDocument>();
-            RuntimeModelReviewerController verifiedController =
+            VoxelPreviewController verifiedController =
                 UnityEngine.Object.FindFirstObjectByType<
-                    RuntimeModelReviewerController>();
+                    VoxelPreviewController>();
             if (!verifiedScene.IsValid() ||
                 verifiedDocument == null ||
                 verifiedController == null)
             {
                 throw new InvalidOperationException(
-                    "Saved runtime reviewer scene lost its UIDocument or controller.");
+                    "Saved Voxel Preview scene lost its UIDocument or controller.");
             }
 
             var serializedController =
@@ -200,7 +219,7 @@ namespace VoxelStore.Preview.Editor
                     ?.objectReferenceValue == null)
             {
                 throw new InvalidOperationException(
-                    "Saved runtime reviewer controller lost its runtime UI fallback assets.");
+                    "Saved Voxel Preview controller lost its runtime UI fallback assets.");
             }
         }
 
@@ -251,7 +270,7 @@ namespace VoxelStore.Preview.Editor
                 treeProperty == null)
             {
                 throw new InvalidOperationException(
-                    "Runtime reviewer UIDocument serialized fields are unavailable.");
+                    "Voxel Preview UIDocument serialized fields are unavailable.");
             }
             panelProperty.objectReferenceValue = panel;
             treeProperty.objectReferenceValue = tree;
@@ -260,9 +279,9 @@ namespace VoxelStore.Preview.Editor
         }
     }
 
-    public static class RuntimeModelReviewerCommand
+    public static class VoxelPreviewCommand
     {
-        [MenuItem("Voxel Store/Open Model Reviewer")]
+        [MenuItem("Voxel Store/Open Preview")]
         public static void Open()
         {
             try
@@ -271,22 +290,22 @@ namespace VoxelStore.Preview.Editor
                     .isPlayingOrWillChangePlaymode)
                 {
                     throw new InvalidOperationException(
-                        "Exit Play Mode before opening the model reviewer.");
+                        "Exit Play Mode before opening Voxel Preview.");
                 }
 
                 PrepareForBatch();
                 EditorSceneManager.OpenScene(
-                    RuntimeModelReviewerPaths.Scene,
+                    VoxelPreviewPaths.Scene,
                     OpenSceneMode.Single);
                 EditorApplication.isPlaying = true;
                 Debug.Log(
-                    "Voxel Store model reviewer ready; entering Play Mode.");
+                    "Voxel Preview ready; entering Play Mode in Grid mode.");
             }
             catch (Exception ex)
             {
                 Debug.LogException(ex);
                 EditorUtility.DisplayDialog(
-                    "Voxel Store Model Reviewer Failed",
+                    "Voxel Preview Failed",
                     ex.Message,
                     "OK");
                 throw;
@@ -295,9 +314,9 @@ namespace VoxelStore.Preview.Editor
 
         public static void PrepareForBatch()
         {
-            RuntimeModelReviewerPreparation
+            VoxelPreviewPreparation
                 .PrepareCurrent();
-            RuntimeModelReviewerSceneAuthoring
+            VoxelPreviewSceneAuthoring
                 .EnsureShellScene();
         }
     }

@@ -36,18 +36,18 @@ namespace VoxelStore.Preview.Editor
     }
 
     [InitializeOnLoad]
-    public static class RuntimeModelReviewerProofRunner
+    public static class VoxelPreviewFocusProofRunner
     {
         private const string RunKey =
-            "VoxelStore.Preview.ModelReviewerProof.Run";
+            "VoxelStore.Preview.FocusProof.Run";
         private const string StartedKey =
-            "VoxelStore.Preview.ModelReviewerProof.Started";
+            "VoxelStore.Preview.FocusProof.Started";
         private const string ResultKey =
-            "VoxelStore.Preview.ModelReviewerProof.Result";
+            "VoxelStore.Preview.FocusProof.Result";
         private const string ErrorKey =
-            "VoxelStore.Preview.ModelReviewerProof.Error";
+            "VoxelStore.Preview.FocusProof.Error";
 
-        static RuntimeModelReviewerProofRunner()
+        static VoxelPreviewFocusProofRunner()
         {
             EditorApplication.update -= Poll;
             EditorApplication.update += Poll;
@@ -63,9 +63,9 @@ namespace VoxelStore.Preview.Editor
                         "Model reviewer proof must start outside Play Mode.");
                 }
 
-                RuntimeModelReviewerCommand.PrepareForBatch();
+                VoxelPreviewCommand.PrepareForBatch();
                 EditorSceneManager.OpenScene(
-                    RuntimeModelReviewerPaths.Scene,
+                    VoxelPreviewPaths.Scene,
                     OpenSceneMode.Single);
 
                 SessionState.SetBool(RunKey, true);
@@ -124,9 +124,9 @@ namespace VoxelStore.Preview.Editor
         {
             try
             {
-                RuntimeModelReviewerController controller =
+                VoxelPreviewController controller =
                     UnityEngine.Object.FindFirstObjectByType<
-                        RuntimeModelReviewerController>();
+                        VoxelPreviewController>();
                 VoxelRenderWorld world =
                     UnityEngine.Object.FindFirstObjectByType<
                         VoxelRenderWorld>();
@@ -139,10 +139,21 @@ namespace VoxelStore.Preview.Editor
                     document == null)
                 {
                     throw new InvalidOperationException(
-                        "Reviewer shell did not create its runtime components.");
+                        "Voxel Preview Focus shell did not create its runtime components.");
                 }
 
                 controller.InitializeIfNeeded();
+                if (controller.Mode ==
+                    VoxelPreviewMode.Grid)
+                {
+                    controller.EnterFocus();
+                }
+                if (controller.Mode !=
+                    VoxelPreviewMode.Focus)
+                {
+                    throw new InvalidOperationException(
+                        "Unified Voxel Preview did not enter Focus mode.");
+                }
                 ValidateUi(document);
                 ValidateSpatialReference(controller, document);
                 ValidateGameStage(controller);
@@ -150,7 +161,7 @@ namespace VoxelStore.Preview.Editor
                 if (world.SubmittedPartCount <= 0)
                 {
                     throw new InvalidOperationException(
-                        "Reviewer submitted no voxel parts.");
+                        "Voxel Preview Focus submitted no voxel parts.");
                 }
                 if (!controller.IsInitialized ||
                     string.IsNullOrWhiteSpace(
@@ -159,7 +170,7 @@ namespace VoxelStore.Preview.Editor
                         controller.CurrentPoseName))
                 {
                     throw new InvalidOperationException(
-                        "Reviewer did not realize the prepared current subject.");
+                        "Voxel Preview Focus did not realize the prepared current subject.");
                 }
 
                 Matrix4x4 stationary =
@@ -195,17 +206,17 @@ namespace VoxelStore.Preview.Editor
                     world.InstanceCount <= 0)
                 {
                     throw new InvalidOperationException(
-                        "Reviewer lost render submission after interaction.");
+                        "Voxel Preview Focus lost render submission after interaction.");
                 }
 
                 var driverObject =
                     new GameObject(
-                        "[Runtime Reviewer Shadow Proof]");
+                        "[Voxel Preview Shadow Proof]");
                 driverObject.hideFlags =
                     HideFlags.HideAndDontSave;
-                RuntimeReviewerShadowProofDriver driver =
+                VoxelPreviewShadowProofDriver driver =
                     driverObject.AddComponent<
-                        RuntimeReviewerShadowProofDriver>();
+                        VoxelPreviewShadowProofDriver>();
                 driver.Begin(
                     controller,
                     (evidence, error) =>
@@ -226,7 +237,7 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void CompleteProof(
-            RuntimeModelReviewerController controller,
+            VoxelPreviewController controller,
             VoxelRenderWorld world,
             ShadowProofEvidence evidence,
             Exception failure)
@@ -249,7 +260,7 @@ namespace VoxelStore.Preview.Editor
                     world == null)
                 {
                     throw new InvalidOperationException(
-                        "Reviewer proof completion lost runtime state.");
+                        "Voxel Preview Focus proof completion lost runtime state.");
                 }
 
                 WriteReport(
@@ -260,7 +271,7 @@ namespace VoxelStore.Preview.Editor
                     ResultKey,
                     "success");
                 Debug.Log(
-                    "VOXEL_RUNTIME_MODEL_REVIEWER_PROOF_PASS");
+                    "VOXEL_PREVIEW_FOCUS_PROOF_PASS");
             }
             catch (Exception exception)
             {
@@ -285,7 +296,7 @@ namespace VoxelStore.Preview.Editor
             if (document.panelSettings == null)
             {
                 throw new InvalidOperationException(
-                    "Reviewer UIDocument has no PanelSettings and cannot render.");
+                    "Voxel Preview Focus UIDocument has no PanelSettings and cannot render.");
             }
 
             VisualElement root =
@@ -293,7 +304,7 @@ namespace VoxelStore.Preview.Editor
             if (root.panel == null)
             {
                 throw new InvalidOperationException(
-                    "Reviewer UI tree is not attached to a runtime panel.");
+                    "Voxel Preview Focus UI tree is not attached to a runtime panel.");
             }
             VisualElement deck =
                 root.Q<VisualElement>(
@@ -307,7 +318,7 @@ namespace VoxelStore.Preview.Editor
                 PickingMode.Ignore)
             {
                 throw new InvalidOperationException(
-                    "Reviewer passive viewport or bottom interaction deck is missing.");
+                    "Voxel Preview Focus passive viewport or bottom interaction deck is missing.");
             }
             string[] buttons =
             {
@@ -326,13 +337,13 @@ namespace VoxelStore.Preview.Editor
                 if (button == null)
                 {
                     throw new InvalidOperationException(
-                        "Reviewer UI is missing button: " +
+                        "Voxel Preview Focus UI is missing button: " +
                         buttons[i]);
                 }
                 if (!IsInside(button, deck))
                 {
                     throw new InvalidOperationException(
-                        "Reviewer action escaped the bottom interaction deck: " +
+                        "Voxel Preview Focus action escaped the bottom interaction deck: " +
                         buttons[i]);
                 }
             }
@@ -350,7 +361,7 @@ namespace VoxelStore.Preview.Editor
                     !IsInside(toggle, deck))
                 {
                     throw new InvalidOperationException(
-                        "Reviewer toggle is missing from the bottom interaction deck: " +
+                        "Voxel Preview Focus toggle is missing from the bottom interaction deck: " +
                         toggles[i]);
                 }
             }
@@ -363,7 +374,7 @@ namespace VoxelStore.Preview.Editor
                 deck.Q<Label>("pose-name") == null)
             {
                 throw new InvalidOperationException(
-                    "Reviewer UI is missing passive status or navigation state.");
+                    "Voxel Preview Focus UI is missing passive status or navigation state.");
             }
 
             List<Button> allButtons =
@@ -375,7 +386,7 @@ namespace VoxelStore.Preview.Editor
                         deck))
                 {
                     throw new InvalidOperationException(
-                        "Reviewer contains an actionable button outside the bottom deck.");
+                        "Voxel Preview Focus contains an actionable button outside the bottom deck.");
                 }
             }
             List<Toggle> allToggles =
@@ -387,7 +398,7 @@ namespace VoxelStore.Preview.Editor
                         deck))
                 {
                     throw new InvalidOperationException(
-                        "Reviewer contains an actionable toggle outside the bottom deck.");
+                        "Voxel Preview Focus contains an actionable toggle outside the bottom deck.");
                 }
             }
             if (root.Query<Label>()
@@ -400,15 +411,15 @@ namespace VoxelStore.Preview.Editor
                             StringComparison.OrdinalIgnoreCase) >= 0))
             {
                 throw new InvalidOperationException(
-                    "Reviewer still shows persistent gesture-help text.");
+                    "Voxel Preview Focus still shows persistent gesture-help text.");
             }
         }
 
         private static void ValidateSpatialReference(
-            RuntimeModelReviewerController controller,
+            VoxelPreviewController controller,
             UIDocument document)
         {
-            RuntimeReviewerSpatialReference reference =
+            VoxelPreviewSpatialReference reference =
                 controller.SpatialReference;
             if (reference == null ||
                 !controller.ReferenceVisible ||
@@ -418,15 +429,15 @@ namespace VoxelStore.Preview.Editor
                 reference.GuideMesh == null)
             {
                 throw new InvalidOperationException(
-                    "Reviewer spatial reference is not realized by default.");
+                    "Voxel Preview Focus spatial reference is not realized by default.");
             }
-            if (RuntimeReviewerSpatialReference.ReferencePlaneY != 0f ||
-                RuntimeReviewerSpatialReference.WorldRight != Vector3.right ||
-                RuntimeReviewerSpatialReference.WorldUp != Vector3.up ||
-                RuntimeReviewerSpatialReference.WorldForward != Vector3.back)
+            if (VoxelPreviewSpatialReference.ReferencePlaneY != 0f ||
+                VoxelPreviewSpatialReference.WorldRight != Vector3.right ||
+                VoxelPreviewSpatialReference.WorldUp != Vector3.up ||
+                VoxelPreviewSpatialReference.WorldForward != Vector3.back)
             {
                 throw new InvalidOperationException(
-                    "Reviewer spatial reference does not use the canonical model frame.");
+                    "Voxel Preview Focus spatial reference does not use the canonical model frame.");
             }
 
             VisualElement root =
@@ -442,12 +453,12 @@ namespace VoxelStore.Preview.Editor
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Reviewer spatial-reference HUD is not populated.");
+                    "Voxel Preview Focus spatial-reference HUD is not populated.");
             }
 
             int revision = reference.ConfigurationRevision;
             float halfExtent = reference.BoardHalfExtent;
-            RuntimeReviewerReferenceMetrics metrics =
+            VoxelPreviewReferenceMetrics metrics =
                 controller.Session.ReferenceMetrics;
             controller.Tick(0.01f);
             if (reference.ConfigurationRevision != revision ||
@@ -465,18 +476,18 @@ namespace VoxelStore.Preview.Editor
             Camera camera =
                 controller.CameraControl.targetCamera;
             Vector2 before =
-                RuntimeReviewerSpatialReference.ProjectWorldDirection(
+                VoxelPreviewSpatialReference.ProjectWorldDirection(
                     camera,
-                    RuntimeReviewerSpatialReference.WorldRight);
+                    VoxelPreviewSpatialReference.WorldRight);
             float yaw = controller.CameraControl.Yaw;
             float pitch = controller.CameraControl.Pitch;
             controller.CameraControl.SetOrbit(
                 yaw + 21f,
                 pitch);
             Vector2 after =
-                RuntimeReviewerSpatialReference.ProjectWorldDirection(
+                VoxelPreviewSpatialReference.ProjectWorldDirection(
                     camera,
-                    RuntimeReviewerSpatialReference.WorldRight);
+                    VoxelPreviewSpatialReference.WorldRight);
             if (Vector2.Distance(before, after) <= 0.05f)
             {
                 throw new InvalidOperationException(
@@ -486,9 +497,9 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidateGameStage(
-            RuntimeModelReviewerController controller)
+            VoxelPreviewController controller)
         {
-            RuntimeReviewerGameStage stage =
+            VoxelPreviewGameStage stage =
                 controller.GameStage;
             if (stage == null ||
                 stage.ConfigurationRevision <= 0 ||
@@ -498,15 +509,15 @@ namespace VoxelStore.Preview.Editor
                 stage.KeyLight == null)
             {
                 throw new InvalidOperationException(
-                    "Reviewer game-preview stage is not realized.");
+                    "Voxel Preview Focus game-preview stage is not realized.");
             }
-            if (RuntimeReviewerGameStage.ReferencePlaneY != 0f ||
+            if (VoxelPreviewGameStage.ReferencePlaneY != 0f ||
                 !stage.GroundRenderer.receiveShadows ||
                 stage.GroundRenderer.shadowCastingMode !=
                 ShadowCastingMode.Off)
             {
                 throw new InvalidOperationException(
-                    "Reviewer game ground does not use the canonical shadow-receiving contract.");
+                    "Voxel Preview Focus game ground does not use the canonical shadow-receiving contract.");
             }
 
             Light light = stage.KeyLight;
@@ -514,18 +525,18 @@ namespace VoxelStore.Preview.Editor
                 light.shadows != LightShadows.Hard ||
                 Mathf.Abs(
                     light.intensity -
-                    RuntimeReviewerGameStage
+                    VoxelPreviewGameStage
                         .KeyLightIntensity) >
                 0.0001f ||
                 Quaternion.Angle(
                     Quaternion.Euler(
-                        RuntimeReviewerGameStage
+                        VoxelPreviewGameStage
                             .KeyLightEuler),
                     light.transform.rotation) >
                 0.0001f)
             {
                 throw new InvalidOperationException(
-                    "Reviewer key light is not the stable hard-shadow baseline.");
+                    "Voxel Preview Focus key light is not the stable hard-shadow baseline.");
             }
 
             Bounds groundBounds =
@@ -536,12 +547,12 @@ namespace VoxelStore.Preview.Editor
                 groundBounds.extents.z <= 0f)
             {
                 throw new InvalidOperationException(
-                    "Reviewer game ground is not anchored to world Y=0.");
+                    "Voxel Preview Focus game ground is not anchored to world Y=0.");
             }
         }
 
         private static void ValidateProjectionSwitch(
-            RuntimeModelReviewerController controller)
+            VoxelPreviewController controller)
         {
             OrbitCameraControl camera =
                 controller.CameraControl;
@@ -593,7 +604,7 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidatePosePreservesCamera(
-            RuntimeModelReviewerController controller)
+            VoxelPreviewController controller)
         {
             CameraState camera =
                 CameraState.Capture(controller.CameraControl);
@@ -605,7 +616,7 @@ namespace VoxelStore.Preview.Editor
                 controller.GameStage.ConfigurationRevision;
             float stageHalfExtent =
                 controller.GameStage.GroundHalfExtent;
-            RuntimeReviewerReferenceMetrics metrics =
+            VoxelPreviewReferenceMetrics metrics =
                 controller.Session.ReferenceMetrics;
 
             controller.NextPose();
@@ -649,7 +660,7 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidateModelChangeFits(
-            RuntimeModelReviewerController controller)
+            VoxelPreviewController controller)
         {
             string model = controller.CurrentModelId;
             int fitCount = controller.FitCount;
@@ -680,7 +691,7 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidateFitAndKeyboard(
-            RuntimeModelReviewerController controller)
+            VoxelPreviewController controller)
         {
             int fit = controller.FitCount;
             controller.HandleViewportClick(2);
@@ -736,19 +747,19 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidateEquipmentContext(
-            RuntimeModelReviewerController controller)
+            VoxelPreviewController controller)
         {
             const int MaxNavigation = 128;
             int steps = 0;
             while (controller.Session.Model.Kind !=
-                   RuntimeReviewerModelKind.Equipment)
+                   VoxelPreviewModelKind.Equipment)
             {
                 controller.NextModel();
                 steps++;
                 if (steps > MaxNavigation)
                 {
                     throw new InvalidOperationException(
-                        "Reviewer catalog contains no equipment model.");
+                        "Voxel Preview Focus catalog contains no equipment model.");
                 }
             }
 
@@ -757,9 +768,9 @@ namespace VoxelStore.Preview.Editor
                 throw new InvalidOperationException(
                     "Prepared equipment lacks deterministic mounted context.");
             }
-            RuntimeReviewerContext before =
+            VoxelPreviewContext before =
                 controller.CurrentContext;
-            RuntimeReviewerReferenceMetrics mounted =
+            VoxelPreviewReferenceMetrics mounted =
                 controller.Session.ReferenceMetrics;
             if (mounted.VoxelsPerUnit !=
                 controller.Session.Model.Assembly.VoxelsPerUnit)
@@ -775,7 +786,7 @@ namespace VoxelStore.Preview.Editor
                 throw new InvalidOperationException(
                     "Mounted/isolated equipment context did not switch.");
             }
-            RuntimeReviewerReferenceMetrics isolated =
+            VoxelPreviewReferenceMetrics isolated =
                 controller.Session.ReferenceMetrics;
             if (isolated.VoxelsPerUnit != mounted.VoxelsPerUnit ||
                 (isolated.Size - mounted.Size).sqrMagnitude >
@@ -795,17 +806,17 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidateReferenceToggleAndFit(
-            RuntimeModelReviewerController controller)
+            VoxelPreviewController controller)
         {
             string model = controller.CurrentModelId;
             string clip = controller.CurrentPoseName;
-            RuntimeReviewerContext context =
+            VoxelPreviewContext context =
                 controller.CurrentContext;
             bool autoplay = controller.AutoplayPoses;
             bool autoNext = controller.AutoNextModel;
             int revision =
                 controller.SpatialReference.ConfigurationRevision;
-            RuntimeReviewerGameStage stage =
+            VoxelPreviewGameStage stage =
                 controller.GameStage;
             int stageRevision =
                 stage.ConfigurationRevision;
@@ -887,7 +898,7 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidateAutoplay(
-            RuntimeModelReviewerController controller)
+            VoxelPreviewController controller)
         {
             controller.SetAutoplayPoses(true);
             controller.SetAutoNextModel(true);
@@ -953,7 +964,7 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void WriteReport(
-            RuntimeModelReviewerController controller,
+            VoxelPreviewController controller,
             VoxelRenderWorld world,
             ShadowProofEvidence shadowEvidence)
         {
@@ -966,7 +977,7 @@ namespace VoxelStore.Preview.Editor
                 "Library",
                 "VoxelStorePreview");
             Directory.CreateDirectory(directory);
-            var report = new ReviewerProofReport
+            var report = new FocusProofReport
             {
                 ModelId = controller.CurrentModelId,
                 PoseName = controller.CurrentPoseName,
@@ -1002,7 +1013,7 @@ namespace VoxelStore.Preview.Editor
             File.WriteAllText(
                 Path.Combine(
                     directory,
-                    "runtime-model-reviewer-report.json"),
+                    "voxel-preview-focus-report.json"),
                 JsonUtility.ToJson(report, true));
         }
 
@@ -1076,7 +1087,7 @@ namespace VoxelStore.Preview.Editor
         }
 
         [Serializable]
-        private sealed class ReviewerProofReport
+        private sealed class FocusProofReport
         {
             public string ModelId;
             public string PoseName;
@@ -1157,16 +1168,16 @@ namespace VoxelStore.Preview.Editor
         }
     }
 
-    internal sealed class RuntimeReviewerShadowProofDriver :
+    internal sealed class VoxelPreviewShadowProofDriver :
         MonoBehaviour
     {
         private const int CaptureSize = 384;
 
-        private RuntimeModelReviewerController _controller;
+        private VoxelPreviewController _controller;
         private Action<ShadowProofEvidence, Exception>
             _completion;
         private Camera _camera;
-        private RuntimeReviewerGameStage _stage;
+        private VoxelPreviewGameStage _stage;
         private RenderTexture _renderTexture;
         private RenderTexture _originalTarget;
         private Texture2D _shadowed;
@@ -1177,7 +1188,7 @@ namespace VoxelStore.Preview.Editor
         private ShadowProofEvidence _evidence;
 
         internal void Begin(
-            RuntimeModelReviewerController controller,
+            VoxelPreviewController controller,
             Action<ShadowProofEvidence, Exception>
                 completion)
         {
@@ -1238,15 +1249,15 @@ namespace VoxelStore.Preview.Editor
         {
             _stage = _controller.GameStage ??
                 throw new InvalidOperationException(
-                    "Reviewer shadow proof has no game stage.");
+                    "Voxel Preview Focus shadow proof has no game stage.");
             _camera =
                 _controller.CameraControl
                     .targetCamera ??
                 throw new InvalidOperationException(
-                    "Reviewer shadow proof has no camera.");
+                    "Voxel Preview Focus shadow proof has no camera.");
             Light light = _stage.KeyLight ??
                 throw new InvalidOperationException(
-                    "Reviewer shadow proof has no key light.");
+                    "Voxel Preview Focus shadow proof has no key light.");
 
             _stage.ApplyKeyLightContract();
             _originalShadows = light.shadows;
@@ -1265,19 +1276,19 @@ namespace VoxelStore.Preview.Editor
                     RenderTextureFormat.ARGB32)
                 {
                     name =
-                        "Runtime Reviewer Shadow Proof"
+                        "Voxel Preview Focus Shadow Proof"
                 };
             _renderTexture.Create();
             _camera.targetTexture =
                 _renderTexture;
 
-            yield return WaitForReviewerCameraRender();
+            yield return WaitForPreviewCameraRender();
             _shadowed =
                 Capture(_renderTexture);
 
             light.shadows =
                 LightShadows.None;
-            yield return WaitForReviewerCameraRender();
+            yield return WaitForPreviewCameraRender();
             _unshadowed =
                 Capture(_renderTexture);
 
@@ -1296,7 +1307,7 @@ namespace VoxelStore.Preview.Editor
                     _stage.GroundHalfExtent);
         }
 
-        private IEnumerator WaitForReviewerCameraRender()
+        private IEnumerator WaitForPreviewCameraRender()
         {
             bool rendered = false;
             void OnEndCameraRendering(
@@ -1317,7 +1328,7 @@ namespace VoxelStore.Preview.Editor
                     if (Time.frameCount - startFrame > 120)
                     {
                         throw new InvalidOperationException(
-                            "Reviewer shadow proof did not observe the reviewer camera render.");
+                            "Voxel Preview Focus shadow proof did not observe the preview camera render.");
                     }
                     yield return null;
                 }
@@ -1375,7 +1386,7 @@ namespace VoxelStore.Preview.Editor
                 shadowed.height != unshadowed.height)
             {
                 throw new InvalidOperationException(
-                    "Reviewer shadow captures are invalid.");
+                    "Voxel Preview Focus shadow captures are invalid.");
             }
 
             Color32[] withShadow =
@@ -1459,7 +1470,7 @@ namespace VoxelStore.Preview.Editor
             if (groundSamples < 64)
             {
                 throw new InvalidOperationException(
-                    "Reviewer shadow proof could not sample enough visible game ground.");
+                    "Voxel Preview Focus shadow proof could not sample enough visible game ground.");
             }
             int minimumDarkened =
                 Mathf.Max(
@@ -1470,7 +1481,7 @@ namespace VoxelStore.Preview.Editor
                 maximumDarkening < 0.015f)
             {
                 throw new InvalidOperationException(
-                    "Reviewer game ground showed no measurable subject shadow.");
+                    "Voxel Preview Focus game ground showed no measurable subject shadow.");
             }
 
             return new ShadowProofEvidence(
@@ -1541,12 +1552,12 @@ namespace VoxelStore.Preview.Editor
             File.WriteAllBytes(
                 Path.Combine(
                     directory,
-                    "runtime-model-reviewer-shadowed.png"),
+                    "voxel-preview-focus-shadowed.png"),
                 shadowed.EncodeToPNG());
             File.WriteAllBytes(
                 Path.Combine(
                     directory,
-                    "runtime-model-reviewer-unshadowed.png"),
+                    "voxel-preview-focus-unshadowed.png"),
                 unshadowed.EncodeToPNG());
         }
 

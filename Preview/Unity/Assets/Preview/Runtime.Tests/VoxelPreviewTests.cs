@@ -8,12 +8,12 @@ using UnityEngine.Rendering;
 
 namespace VoxelStore.Preview.Runtime.Tests
 {
-    public sealed class RuntimeModelReviewerTests
+    public sealed class VoxelPreviewTests
     {
         private Mesh _mesh;
         private VoxelAssemblyAsset _assembly;
         private VoxelAnimationAsset _animation;
-        private RuntimeModelReviewerCatalog _catalog;
+        private VoxelPreviewCatalog _catalog;
 
         [SetUp]
         public void SetUp()
@@ -35,7 +35,19 @@ namespace VoxelStore.Preview.Runtime.Tests
                         Quaternion.identity,
                         Vector3.one)
                 },
-                Array.Empty<VoxelAssemblySocket>());
+                new[]
+                {
+                    new VoxelAssemblySocket(
+                        "Equip.Hand.Right.0",
+                        0,
+                        Vector3.zero,
+                        Quaternion.identity),
+                    new VoxelAssemblySocket(
+                        "Mount",
+                        0,
+                        Vector3.zero,
+                        Quaternion.identity)
+                });
             _animation = VoxelAnimationAsset.Create(
                 _assembly,
                 new[]
@@ -53,7 +65,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                 });
             _catalog =
                 ScriptableObject.CreateInstance<
-                    RuntimeModelReviewerCatalog>();
+                    VoxelPreviewCatalog>();
         }
 
         [TearDown]
@@ -81,7 +93,7 @@ namespace VoxelStore.Preview.Runtime.Tests
         [Test]
         public void Catalog_RejectsMissingBakedReferences()
         {
-            RuntimeReviewerModel model =
+            VoxelPreviewModel model =
                 ValidModel("avatar.a");
             model.Assembly = null;
             _catalog.Configure(
@@ -118,7 +130,7 @@ namespace VoxelStore.Preview.Runtime.Tests
         [Test]
         public void Catalog_RejectsPlannedLoopMismatch()
         {
-            RuntimeReviewerModel model =
+            VoxelPreviewModel model =
                 ValidModel("avatar.a");
             model.Poses[0].Loop = false;
             _catalog.Configure(
@@ -134,14 +146,149 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
+        public void GridPresenter_MapsRootCarriedAndStandaloneInstancesToGridEntries()
+        {
+            VoxelPreviewModel avatar =
+                ValidModel("avatar.a");
+            avatar.MountedEquipment =
+                new[]
+                {
+                    new VoxelPreviewMountedEquipment
+                    {
+                        Id = "equipment.b",
+                        ParentSocket =
+                            "Equip.Hand.Right.0",
+                        Assembly = _assembly,
+                        Animation = _animation
+                    }
+                };
+            VoxelPreviewModel equipment =
+                ValidModel("equipment.b");
+            equipment.Kind =
+                VoxelPreviewModelKind.Equipment;
+            equipment.Holder = null;
+
+            _catalog.Configure(
+                "plan-grid",
+                new[] { avatar, equipment });
+            Assert.DoesNotThrow(_catalog.Validate);
+
+            var root =
+                new GameObject("grid-presenter-test");
+            try
+            {
+                VoxelRenderWorld world =
+                    root.AddComponent<VoxelRenderWorld>();
+                using var presenter =
+                    new VoxelPreviewGridPresenter(
+                        world,
+                        _catalog);
+                presenter.Load();
+
+                CollectionAssert.AreEqual(
+                    new[]
+                    {
+                        "avatar.a",
+                        "equipment.b"
+                    },
+                    presenter.EntryIds);
+                Assert.AreEqual(
+                    1,
+                    presenter.CarriedEquipmentCount);
+                Assert.AreEqual(
+                    3,
+                    presenter.RenderInstanceCount);
+                Assert.AreEqual(
+                    3,
+                    presenter.Tracks.Count);
+                Assert.AreEqual(
+                    3,
+                    world.InstanceCount);
+                Assert.AreEqual(
+                    0,
+                    VoxelPreviewGridLayout
+                        .CountXZOverlaps(
+                            presenter.WorldBounds));
+                Assert.AreEqual(
+                    0,
+                    root.GetComponentsInChildren<Collider>(
+                        true).Length);
+
+                Assert.IsTrue(
+                    presenter.TryGetModelId(
+                        presenter.Instances[0],
+                        out string rootId));
+                Assert.AreEqual(
+                    "avatar.a",
+                    rootId);
+                Assert.IsTrue(
+                    presenter.TryGetModelId(
+                        presenter.Instances[1],
+                        out string carriedId));
+                Assert.AreEqual(
+                    "avatar.a",
+                    carriedId);
+                Assert.IsTrue(
+                    presenter.TryGetModelId(
+                        presenter.Instances[2],
+                        out string standaloneId));
+                Assert.AreEqual(
+                    "equipment.b",
+                    standaloneId);
+                Assert.That(
+                    presenter.CombinedBounds.size.sqrMagnitude,
+                    Is.GreaterThan(0f));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void Navigation_SelectModelResetsPoseAndClock()
+        {
+            var navigation =
+                new VoxelPreviewFocusNavigation(
+                    new[] { 2, 3 });
+            navigation.MovePose(1);
+            navigation.AdvanceAutoplay(
+                0.25f,
+                1f,
+                true);
+
+            navigation.SelectModel(1);
+
+            Assert.AreEqual(1, navigation.ModelIndex);
+            Assert.AreEqual(0, navigation.PoseIndex);
+            Assert.AreEqual(0f, navigation.PoseElapsed);
+        }
+
+        [Test]
+        public void GridSelectionDragThresholdSeparatesTapFromCameraGesture()
+        {
+            Vector2 start = new Vector2(10f, 10f);
+            Assert.IsFalse(
+                VoxelPreviewController
+                    .ExceedsGridSelectionDrag(
+                        start,
+                        new Vector2(16f, 10f)));
+            Assert.IsTrue(
+                VoxelPreviewController
+                    .ExceedsGridSelectionDrag(
+                        start,
+                        new Vector2(16.1f, 10f)));
+        }
+
+        [Test]
         public void Navigation_WrapsManualModelAndClipSelection()
         {
             var navigation =
-                new RuntimeReviewerNavigation(
+                new VoxelPreviewFocusNavigation(
                     new[] { 2, 3 });
 
             Assert.AreEqual(
-                RuntimeReviewerAdvanceResult.ModelChanged,
+                VoxelPreviewAdvanceResult.ModelChanged,
                 navigation.MoveModel(-1));
             Assert.AreEqual(1, navigation.ModelIndex);
             Assert.AreEqual(0, navigation.PoseIndex);
@@ -157,17 +304,17 @@ namespace VoxelStore.Preview.Runtime.Tests
         public void Navigation_LoopAdvancesAfterTwoCycles()
         {
             var navigation =
-                new RuntimeReviewerNavigation(
+                new VoxelPreviewFocusNavigation(
                     new[] { 2 });
 
             Assert.AreEqual(
-                RuntimeReviewerAdvanceResult.None,
+                VoxelPreviewAdvanceResult.None,
                 navigation.AdvanceAutoplay(
                     1.99f,
                     1f,
                     true));
             Assert.AreEqual(
-                RuntimeReviewerAdvanceResult.PoseChanged,
+                VoxelPreviewAdvanceResult.PoseChanged,
                 navigation.AdvanceAutoplay(
                     0.01f,
                     1f,
@@ -179,17 +326,17 @@ namespace VoxelStore.Preview.Runtime.Tests
         public void Navigation_NonLoopHoldsTerminalPoseBeforeAdvance()
         {
             var navigation =
-                new RuntimeReviewerNavigation(
+                new VoxelPreviewFocusNavigation(
                     new[] { 2 });
 
             Assert.AreEqual(
-                RuntimeReviewerAdvanceResult.None,
+                VoxelPreviewAdvanceResult.None,
                 navigation.AdvanceAutoplay(
                     0.89f,
                     0.5f,
                     false));
             Assert.AreEqual(
-                RuntimeReviewerAdvanceResult.PoseChanged,
+                VoxelPreviewAdvanceResult.PoseChanged,
                 navigation.AdvanceAutoplay(
                     0.01f,
                     0.5f,
@@ -200,12 +347,12 @@ namespace VoxelStore.Preview.Runtime.Tests
         public void Navigation_LastClipHonorsAutoNextModelToggle()
         {
             var navigation =
-                new RuntimeReviewerNavigation(
+                new VoxelPreviewFocusNavigation(
                     new[] { 1, 1 });
             navigation.AutoNextModel = false;
 
             Assert.AreEqual(
-                RuntimeReviewerAdvanceResult.PoseChanged,
+                VoxelPreviewAdvanceResult.PoseChanged,
                 navigation.AdvanceAutoplay(
                     2f,
                     1f,
@@ -214,7 +361,7 @@ namespace VoxelStore.Preview.Runtime.Tests
 
             navigation.AutoNextModel = true;
             Assert.AreEqual(
-                RuntimeReviewerAdvanceResult.ModelChanged,
+                VoxelPreviewAdvanceResult.ModelChanged,
                 navigation.AdvanceAutoplay(
                     2f,
                     1f,
@@ -226,14 +373,14 @@ namespace VoxelStore.Preview.Runtime.Tests
         public void Navigation_DisabledAutoplayDoesNotAdvance()
         {
             var navigation =
-                new RuntimeReviewerNavigation(
+                new VoxelPreviewFocusNavigation(
                     new[] { 2 })
                 {
                     AutoplayPoses = false
                 };
 
             Assert.AreEqual(
-                RuntimeReviewerAdvanceResult.None,
+                VoxelPreviewAdvanceResult.None,
                 navigation.AdvanceAutoplay(
                     100f,
                     1f,
@@ -322,24 +469,24 @@ namespace VoxelStore.Preview.Runtime.Tests
                             StaticTracks())
                     });
 
-                RuntimeReviewerModel avatarModel =
-                    new RuntimeReviewerModel
+                VoxelPreviewModel avatarModel =
+                    new VoxelPreviewModel
                     {
                         Id = "avatar.focus",
-                        Kind = RuntimeReviewerModelKind.Avatar,
+                        Kind = VoxelPreviewModelKind.Avatar,
                         Assembly = avatarAssembly,
                         Animation = avatarAnimation,
                         Poses = SingleIdlePose()
                     };
-                RuntimeReviewerModel equipmentModel =
-                    new RuntimeReviewerModel
+                VoxelPreviewModel equipmentModel =
+                    new VoxelPreviewModel
                     {
                         Id = "equipment.focus",
-                        Kind = RuntimeReviewerModelKind.Equipment,
+                        Kind = VoxelPreviewModelKind.Equipment,
                         Assembly = equipmentAssembly,
                         Animation = equipmentAnimation,
                         Poses = SingleIdlePose(),
-                        Holder = new RuntimeReviewerHolder
+                        Holder = new VoxelPreviewHolder
                         {
                             Id = "avatar-holder",
                             ParentSocket = "Equip.Hand.Right.0",
@@ -352,11 +499,11 @@ namespace VoxelStore.Preview.Runtime.Tests
                 VoxelRenderWorld world =
                     root.AddComponent<VoxelRenderWorld>();
                 using var session =
-                    new RuntimeModelReviewerSession(world);
+                    new VoxelPreviewFocusPresenter(world);
 
                 session.Load(
                     avatarModel,
-                    RuntimeReviewerContext.Mounted);
+                    VoxelPreviewContext.Mounted);
                 Assert.AreEqual(
                     8,
                     session.ReferenceMetrics.VoxelsPerUnit);
@@ -366,7 +513,7 @@ namespace VoxelStore.Preview.Runtime.Tests
 
                 session.Load(
                     equipmentModel,
-                    RuntimeReviewerContext.Mounted);
+                    VoxelPreviewContext.Mounted);
                 Bounds composition = session.GetWorldBounds();
                 Assert.AreEqual(
                     12,
@@ -381,7 +528,7 @@ namespace VoxelStore.Preview.Runtime.Tests
 
                 session.Load(
                     equipmentModel,
-                    RuntimeReviewerContext.Isolated);
+                    VoxelPreviewContext.Isolated);
                 Assert.AreEqual(
                     12,
                     session.ReferenceMetrics.VoxelsPerUnit);
@@ -455,16 +602,16 @@ namespace VoxelStore.Preview.Runtime.Tests
                                     scale: null)
                             })
                     });
-                RuntimeReviewerModel model =
-                    new RuntimeReviewerModel
+                VoxelPreviewModel model =
+                    new VoxelPreviewModel
                     {
                         Id = "avatar.floating",
-                        Kind = RuntimeReviewerModelKind.Avatar,
+                        Kind = VoxelPreviewModelKind.Avatar,
                         Assembly = assembly,
                         Animation = animation,
                         Poses = new[]
                         {
-                            new RuntimeReviewerPose
+                            new VoxelPreviewPose
                             {
                                 Name = "Move",
                                 Loop = true
@@ -476,11 +623,11 @@ namespace VoxelStore.Preview.Runtime.Tests
                 VoxelRenderWorld world =
                     root.AddComponent<VoxelRenderWorld>();
                 using var session =
-                    new RuntimeModelReviewerSession(world);
+                    new VoxelPreviewFocusPresenter(world);
                 session.Load(
                     model,
-                    RuntimeReviewerContext.Mounted);
-                RuntimeReviewerReferenceMetrics neutral =
+                    VoxelPreviewContext.Mounted);
+                VoxelPreviewReferenceMetrics neutral =
                     session.ReferenceMetrics;
 
                 Assert.That(
@@ -524,12 +671,12 @@ namespace VoxelStore.Preview.Runtime.Tests
                 new GameObject("reviewer-spatial-reference");
             try
             {
-                RuntimeReviewerSpatialReference reference =
+                VoxelPreviewSpatialReference reference =
                     root.AddComponent<
-                        RuntimeReviewerSpatialReference>();
+                        VoxelPreviewSpatialReference>();
                 Shader shader =
                     Shader.Find(
-                        "VoxelStore/ReviewerSpatialReference");
+                        "VoxelStore/PreviewSpatialReference");
                 Assert.That(shader, Is.Not.Null);
                 reference.SetShader(shader);
 
@@ -538,7 +685,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                         new Vector3(1f, 1f, -2f),
                         new Vector3(6f, 2f, 4f));
                 var metrics =
-                    new RuntimeReviewerReferenceMetrics(
+                    new VoxelPreviewReferenceMetrics(
                         new Bounds(
                             new Vector3(0f, 1f, 0f),
                             new Vector3(1f, 2f, 1f)),
@@ -549,25 +696,25 @@ namespace VoxelStore.Preview.Runtime.Tests
 
                 Assert.AreEqual(
                     1f,
-                    RuntimeReviewerSpatialReference.MajorCadence);
+                    VoxelPreviewSpatialReference.MajorCadence);
                 Assert.AreEqual(
                     0.25f,
-                    RuntimeReviewerSpatialReference.MinorCadence);
+                    VoxelPreviewSpatialReference.MinorCadence);
                 Assert.AreEqual(
                     0f,
-                    RuntimeReviewerSpatialReference.ReferencePlaneY);
+                    VoxelPreviewSpatialReference.ReferencePlaneY);
                 Assert.AreEqual(
                     6f,
                     reference.BoardHalfExtent);
                 AssertVectorNear(
                     Vector3.right,
-                    RuntimeReviewerSpatialReference.WorldRight);
+                    VoxelPreviewSpatialReference.WorldRight);
                 AssertVectorNear(
                     Vector3.up,
-                    RuntimeReviewerSpatialReference.WorldUp);
+                    VoxelPreviewSpatialReference.WorldUp);
                 AssertVectorNear(
                     Vector3.back,
-                    RuntimeReviewerSpatialReference.WorldForward);
+                    VoxelPreviewSpatialReference.WorldForward);
 
                 Bounds board =
                     reference.BoardMesh.bounds;
@@ -607,14 +754,14 @@ namespace VoxelStore.Preview.Runtime.Tests
             VoxelRenderWorld world =
                 root.AddComponent<VoxelRenderWorld>();
             world.Initialize();
-            RuntimeReviewerSpatialReference reference =
+            VoxelPreviewSpatialReference reference =
                 root.AddComponent<
-                    RuntimeReviewerSpatialReference>();
+                    VoxelPreviewSpatialReference>();
             reference.SetShader(
                 Shader.Find(
-                    "VoxelStore/ReviewerSpatialReference"));
+                    "VoxelStore/PreviewSpatialReference"));
             var metrics =
-                new RuntimeReviewerReferenceMetrics(
+                new VoxelPreviewReferenceMetrics(
                     new Bounds(
                         Vector3.up,
                         Vector3.one),
@@ -684,7 +831,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                 camera.fieldOfView = 40f;
 
                 Assert.IsTrue(
-                    RuntimeReviewerSpatialReference
+                    VoxelPreviewSpatialReference
                         .TryProjectWorldPoint(
                             camera,
                             Vector3.zero,
@@ -692,48 +839,48 @@ namespace VoxelStore.Preview.Runtime.Tests
                 Assert.That(origin.x, Is.InRange(0f, 1f));
                 Assert.That(origin.y, Is.InRange(0f, 1f));
                 Assert.IsFalse(
-                    RuntimeReviewerSpatialReference
+                    VoxelPreviewSpatialReference
                         .TryProjectWorldPoint(
                             camera,
                             camera.transform.position -
                             camera.transform.forward,
                             out _));
                 Assert.IsFalse(
-                    RuntimeReviewerSpatialReference
+                    VoxelPreviewSpatialReference
                         .TryProjectWorldPoint(
                             camera,
                             new Vector3(1000f, 0f, 0f),
                             out _));
 
                 Vector2 before =
-                    RuntimeReviewerSpatialReference
+                    VoxelPreviewSpatialReference
                         .ProjectWorldDirection(
                             camera,
-                            RuntimeReviewerSpatialReference.WorldRight);
+                            VoxelPreviewSpatialReference.WorldRight);
                 camera.transform.rotation =
                     Quaternion.Euler(
                         camera.transform.eulerAngles +
                         new Vector3(0f, 45f, 0f));
                 Vector2 after =
-                    RuntimeReviewerSpatialReference
+                    VoxelPreviewSpatialReference
                         .ProjectWorldDirection(
                             camera,
-                            RuntimeReviewerSpatialReference.WorldRight);
+                            VoxelPreviewSpatialReference.WorldRight);
                 Assert.That(
                     Vector2.Distance(before, after),
                     Is.GreaterThan(0.05f));
 
                 Vector2 perspective =
-                    RuntimeReviewerSpatialReference
+                    VoxelPreviewSpatialReference
                         .ProjectWorldDirection(
                             camera,
-                            RuntimeReviewerSpatialReference.WorldUp);
+                            VoxelPreviewSpatialReference.WorldUp);
                 camera.orthographic = true;
                 Vector2 orthographic =
-                    RuntimeReviewerSpatialReference
+                    VoxelPreviewSpatialReference
                         .ProjectWorldDirection(
                             camera,
-                            RuntimeReviewerSpatialReference.WorldUp);
+                            VoxelPreviewSpatialReference.WorldUp);
                 Assert.That(
                     Vector2.Distance(
                         perspective,
@@ -755,12 +902,12 @@ namespace VoxelStore.Preview.Runtime.Tests
             VoxelRenderWorld world =
                 root.AddComponent<VoxelRenderWorld>();
             world.Initialize();
-            RuntimeReviewerGameStage stage =
+            VoxelPreviewGameStage stage =
                 root.AddComponent<
-                    RuntimeReviewerGameStage>();
+                    VoxelPreviewGameStage>();
             Shader shader =
                 Shader.Find(
-                    "VoxelStore/ReviewerGameStage");
+                    "VoxelStore/PreviewGameStage");
             Assert.That(shader, Is.Not.Null);
             stage.SetShader(shader);
 
@@ -779,7 +926,7 @@ namespace VoxelStore.Preview.Runtime.Tests
 
                 Assert.AreEqual(
                     0f,
-                    RuntimeReviewerGameStage
+                    VoxelPreviewGameStage
                         .ReferencePlaneY);
                 Assert.AreEqual(
                     8f,
@@ -804,13 +951,13 @@ namespace VoxelStore.Preview.Runtime.Tests
                     LightShadows.Hard,
                     keyLight.shadows);
                 Assert.AreEqual(
-                    RuntimeReviewerGameStage
+                    VoxelPreviewGameStage
                         .KeyLightIntensity,
                     keyLight.intensity);
                 Assert.That(
                     Quaternion.Angle(
                         Quaternion.Euler(
-                            RuntimeReviewerGameStage
+                            VoxelPreviewGameStage
                                 .KeyLightEuler),
                         keyLight.transform.rotation),
                     Is.LessThan(0.0001f));
@@ -857,12 +1004,12 @@ namespace VoxelStore.Preview.Runtime.Tests
             var root =
                 new GameObject(
                     "reviewer-game-stage-lifetime");
-            RuntimeReviewerGameStage stage =
+            VoxelPreviewGameStage stage =
                 root.AddComponent<
-                    RuntimeReviewerGameStage>();
+                    VoxelPreviewGameStage>();
             stage.SetShader(
                 Shader.Find(
-                    "VoxelStore/ReviewerGameStage"));
+                    "VoxelStore/PreviewGameStage"));
             var lightObject =
                 new GameObject(
                     "reviewer-game-stage-light");
@@ -928,8 +1075,8 @@ namespace VoxelStore.Preview.Runtime.Tests
         [Test]
         public void SafeAreaInsets_MapAllScreenEdgesIntoPanelSpace()
         {
-            RuntimeReviewerSafeAreaInsets insets =
-                RuntimeModelReviewerController
+            VoxelPreviewSafeAreaInsets insets =
+                VoxelPreviewController
                     .ComputeSafeAreaInsets(
                         new Rect(
                             30f,
@@ -962,8 +1109,8 @@ namespace VoxelStore.Preview.Runtime.Tests
         [Test]
         public void SafeAreaInsets_ZeroAndInvalidGeometryAreSafe()
         {
-            RuntimeReviewerSafeAreaInsets zero =
-                RuntimeModelReviewerController
+            VoxelPreviewSafeAreaInsets zero =
+                VoxelPreviewController
                     .ComputeSafeAreaInsets(
                         new Rect(
                             0f,
@@ -979,8 +1126,8 @@ namespace VoxelStore.Preview.Runtime.Tests
             Assert.AreEqual(0f, zero.Right);
             Assert.AreEqual(0f, zero.Bottom);
 
-            RuntimeReviewerSafeAreaInsets invalid =
-                RuntimeModelReviewerController
+            VoxelPreviewSafeAreaInsets invalid =
+                VoxelPreviewController
                     .ComputeSafeAreaInsets(
                         new Rect(),
                         0f,
@@ -996,8 +1143,8 @@ namespace VoxelStore.Preview.Runtime.Tests
         [Test]
         public void SafeAreaInsets_RecomputeAcrossPortraitAndLandscapeGeometry()
         {
-            RuntimeReviewerSafeAreaInsets portrait =
-                RuntimeModelReviewerController
+            VoxelPreviewSafeAreaInsets portrait =
+                VoxelPreviewController
                     .ComputeSafeAreaInsets(
                         new Rect(
                             0f,
@@ -1008,8 +1155,8 @@ namespace VoxelStore.Preview.Runtime.Tests
                         2400f,
                         800f,
                         1777.7778f);
-            RuntimeReviewerSafeAreaInsets landscape =
-                RuntimeModelReviewerController
+            VoxelPreviewSafeAreaInsets landscape =
+                VoxelPreviewController
                     .ComputeSafeAreaInsets(
                         new Rect(
                             90f,
@@ -1043,23 +1190,23 @@ namespace VoxelStore.Preview.Runtime.Tests
         public void InteractionDeckBudget_IsFortyPercentOfUsablePanelHeight()
         {
             var insets =
-                new RuntimeReviewerSafeAreaInsets(
+                new VoxelPreviewSafeAreaInsets(
                     20f,
                     60f,
                     20f,
                     40f);
             Assert.That(
-                RuntimeModelReviewerController
+                VoxelPreviewController
                     .ComputeInteractionDeckMaxHeight(
                         1600f,
                         insets),
                 Is.EqualTo(600f)
                     .Within(0.0001f));
             Assert.That(
-                RuntimeModelReviewerController
+                VoxelPreviewController
                     .ComputeInteractionDeckMaxHeight(
                         800f,
-                        new RuntimeReviewerSafeAreaInsets(
+                        new VoxelPreviewSafeAreaInsets(
                             60f,
                             20f,
                             60f,
@@ -1068,23 +1215,23 @@ namespace VoxelStore.Preview.Runtime.Tests
                     .Within(0.0001f));
         }
 
-        private RuntimeReviewerModel ValidModel(
+        private VoxelPreviewModel ValidModel(
             string id)
         {
-            return new RuntimeReviewerModel
+            return new VoxelPreviewModel
             {
                 Id = id,
-                Kind = RuntimeReviewerModelKind.Avatar,
+                Kind = VoxelPreviewModelKind.Avatar,
                 Assembly = _assembly,
                 Animation = _animation,
                 Poses = new[]
                 {
-                    new RuntimeReviewerPose
+                    new VoxelPreviewPose
                     {
                         Name = "Idle",
                         Loop = true
                     },
-                    new RuntimeReviewerPose
+                    new VoxelPreviewPose
                     {
                         Name = "Attack",
                         Loop = false
@@ -1105,11 +1252,11 @@ namespace VoxelStore.Preview.Runtime.Tests
             };
         }
 
-        private static RuntimeReviewerPose[] SingleIdlePose()
+        private static VoxelPreviewPose[] SingleIdlePose()
         {
             return new[]
             {
-                new RuntimeReviewerPose
+                new VoxelPreviewPose
                 {
                     Name = "Idle",
                     Loop = true

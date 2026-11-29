@@ -9,6 +9,7 @@ using Hero.Voxel.Render.Runtime.Unity;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using VoxelStore.Preview.Runtime;
 
 namespace VoxelStore.Preview.Editor.Tests
 {
@@ -321,35 +322,6 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void BakeFailurePreventsGridBuild()
-        {
-            bool built = false;
-            Assert.Throws<InvalidOperationException>(
-                () => PreviewRefreshOrchestrator.Run(
-                    () => new PreviewPlanContract
-                    {
-                        Units = new[]
-                        {
-                            new PreviewUnitContract
-                            {
-                                Id = "broken",
-                                Kind = "avatar"
-                            }
-                        }
-                    },
-                    plan => PreviewBake.BakeAll(
-                        plan,
-                        _ => { },
-                        _ => throw new IOException("bake exploded")),
-                    _ =>
-                    {
-                        built = true;
-                        return new PreviewGridBuildResult();
-                    }));
-            Assert.IsFalse(built);
-        }
-
-        [Test]
         public void EmptyPlanBakesNoUnits()
         {
             int calls = 0;
@@ -417,7 +389,7 @@ namespace VoxelStore.Preview.Editor.Tests
         [Test]
         public void GridMathUsesFiveColumnsForTwentyFiveWithoutOverlap()
         {
-            Assert.AreEqual(5, PreviewGridLayout.ColumnsForCount(25));
+            Assert.AreEqual(5, VoxelPreviewGridLayout.ColumnsForCount(25));
             var source = Enumerable.Range(0, 25)
                 .Select(i => new Bounds(
                     new Vector3(i == 0 ? 1f : 0f, 1f, 0f),
@@ -427,7 +399,7 @@ namespace VoxelStore.Preview.Editor.Tests
                         i == 1 ? 3f : 1f)))
                 .ToArray();
             Vector3[] positions =
-                PreviewGridLayout.Calculate(source, 1f);
+                VoxelPreviewGridLayout.Calculate(source, 1f);
             var placed = new Bounds[source.Length];
             for (int i = 0; i < source.Length; i++)
             {
@@ -436,25 +408,7 @@ namespace VoxelStore.Preview.Editor.Tests
             }
             Assert.AreEqual(
                 0,
-                PreviewGridLayout.CountXZOverlaps(placed));
-        }
-
-        [Test]
-        public void GeneratedObjectsRemainEditorOnlyAndTransient()
-        {
-            var go = new GameObject("generated-test");
-            try
-            {
-                PreviewGridRuntimeBuilder.ConfigureGenerated(go);
-                Assert.AreEqual("EditorOnly", go.tag);
-                Assert.AreNotEqual(
-                    0,
-                    go.hideFlags & HideFlags.DontSaveInEditor);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(go);
-            }
+                VoxelPreviewGridLayout.CountXZOverlaps(placed));
         }
 
         [Test]
@@ -479,51 +433,6 @@ namespace VoxelStore.Preview.Editor.Tests
                         SourceBase =
                             "Assets/Avatars/Wrong/Source/Other"
                     }));
-        }
-
-        [Test]
-        public void RuntimeGridBuildRejectsEditMode()
-        {
-            Assert.IsFalse(EditorApplication.isPlaying);
-            Assert.Throws<InvalidOperationException>(
-                () => PreviewGridRuntimeBuilder.Build(
-                    new PreviewPlanContract
-                    {
-                        Units = Array.Empty<PreviewUnitContract>()
-                    }));
-        }
-
-        [Test]
-        public void PreviewShellDoesNotSerializeRuntimeGridAuthority()
-        {
-            string scenePath = Path.Combine(
-                VoxelStorePreviewPaths.ProjectRoot,
-                "Assets",
-                "Preview",
-                "VoxelStorePreview.unity");
-            string yaml = File.ReadAllText(scenePath);
-            StringAssert.DoesNotContain(
-                VoxelStorePreviewPaths.GeneratedGridName,
-                yaml);
-            StringAssert.DoesNotContain(
-                "[Voxel Store Preview Runtime]",
-                yaml);
-        }
-
-        [Test]
-        public void RuntimeGridLaunchIntentUsesTransientSessionState()
-        {
-            PreviewGridPlayModeOrchestrator.ClearPendingForTesting();
-            Assert.IsFalse(
-                PreviewGridPlayModeOrchestrator.PendingForTesting);
-
-            PreviewGridPlayModeOrchestrator.SetPendingForTesting();
-            Assert.IsTrue(
-                PreviewGridPlayModeOrchestrator.PendingForTesting);
-
-            PreviewGridPlayModeOrchestrator.ClearPendingForTesting();
-            Assert.IsFalse(
-                PreviewGridPlayModeOrchestrator.PendingForTesting);
         }
 
         [Test]

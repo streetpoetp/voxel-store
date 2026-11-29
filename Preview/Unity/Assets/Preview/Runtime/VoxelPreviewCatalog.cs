@@ -5,27 +5,27 @@ using UnityEngine;
 
 namespace VoxelStore.Preview.Runtime
 {
-    public enum RuntimeReviewerModelKind : byte
+    public enum VoxelPreviewModelKind : byte
     {
         Avatar = 0,
         Equipment = 1
     }
 
-    public enum RuntimeReviewerContext : byte
+    public enum VoxelPreviewContext : byte
     {
         Mounted = 0,
         Isolated = 1
     }
 
     [Serializable]
-    public sealed class RuntimeReviewerPose
+    public sealed class VoxelPreviewPose
     {
         public string Name;
         public bool Loop;
     }
 
     [Serializable]
-    public sealed class RuntimeReviewerMountedEquipment
+    public sealed class VoxelPreviewMountedEquipment
     {
         public string Id;
         public string ParentSocket;
@@ -34,7 +34,7 @@ namespace VoxelStore.Preview.Runtime
     }
 
     [Serializable]
-    public sealed class RuntimeReviewerHolder
+    public sealed class VoxelPreviewHolder
     {
         public string Id;
         public string ParentSocket;
@@ -43,46 +43,46 @@ namespace VoxelStore.Preview.Runtime
     }
 
     [Serializable]
-    public sealed class RuntimeReviewerModel
+    public sealed class VoxelPreviewModel
     {
         public string Id;
-        public RuntimeReviewerModelKind Kind;
+        public VoxelPreviewModelKind Kind;
         public VoxelAssemblyAsset Assembly;
         public VoxelAnimationAsset Animation;
-        public RuntimeReviewerPose[] Poses = Array.Empty<RuntimeReviewerPose>();
-        public RuntimeReviewerMountedEquipment[] MountedEquipment =
-            Array.Empty<RuntimeReviewerMountedEquipment>();
-        public RuntimeReviewerHolder Holder;
+        public VoxelPreviewPose[] Poses = Array.Empty<VoxelPreviewPose>();
+        public VoxelPreviewMountedEquipment[] MountedEquipment =
+            Array.Empty<VoxelPreviewMountedEquipment>();
+        public VoxelPreviewHolder Holder;
 
         public bool SupportsIsolatedContext =>
-            Kind == RuntimeReviewerModelKind.Equipment;
+            Kind == VoxelPreviewModelKind.Equipment;
 
         public bool SupportsMountedContext =>
-            Kind == RuntimeReviewerModelKind.Avatar ||
-            (Kind == RuntimeReviewerModelKind.Equipment &&
+            Kind == VoxelPreviewModelKind.Avatar ||
+            (Kind == VoxelPreviewModelKind.Equipment &&
              Holder != null &&
              Holder.Assembly != null &&
              Holder.Animation != null);
     }
 
-    public sealed class RuntimeModelReviewerCatalog : ScriptableObject
+    public sealed class VoxelPreviewCatalog : ScriptableObject
     {
         [SerializeField] private string _planFingerprint;
-        [SerializeField] private RuntimeReviewerModel[] _models =
-            Array.Empty<RuntimeReviewerModel>();
+        [SerializeField] private VoxelPreviewModel[] _models =
+            Array.Empty<VoxelPreviewModel>();
 
         public string PlanFingerprint => _planFingerprint;
-        public IReadOnlyList<RuntimeReviewerModel> Models => _models;
+        public IReadOnlyList<VoxelPreviewModel> Models => _models;
         public int Count => _models?.Length ?? 0;
 
-        public RuntimeReviewerModel GetModel(int index) => _models[index];
+        public VoxelPreviewModel GetModel(int index) => _models[index];
 
         public void Configure(
             string planFingerprint,
-            RuntimeReviewerModel[] models)
+            VoxelPreviewModel[] models)
         {
             _planFingerprint = planFingerprint;
-            _models = models ?? Array.Empty<RuntimeReviewerModel>();
+            _models = models ?? Array.Empty<VoxelPreviewModel>();
         }
 
         public void Validate()
@@ -101,7 +101,7 @@ namespace VoxelStore.Preview.Runtime
             var ids = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < _models.Length; i++)
             {
-                RuntimeReviewerModel model = _models[i] ??
+                VoxelPreviewModel model = _models[i] ??
                     throw new InvalidOperationException(
                         "Runtime reviewer catalog contains a null model.");
                 if (string.IsNullOrWhiteSpace(model.Id) || !ids.Add(model.Id))
@@ -116,11 +116,11 @@ namespace VoxelStore.Preview.Runtime
                     model.Animation);
                 ValidatePoses(model);
 
-                if (model.Kind == RuntimeReviewerModelKind.Avatar)
+                if (model.Kind == VoxelPreviewModelKind.Avatar)
                 {
                     ValidateMountedEquipment(model);
                 }
-                else if (model.Kind == RuntimeReviewerModelKind.Equipment)
+                else if (model.Kind == VoxelPreviewModelKind.Equipment)
                 {
                     if (model.Holder != null)
                     {
@@ -163,7 +163,7 @@ namespace VoxelStore.Preview.Runtime
             }
         }
 
-        private static void ValidatePoses(RuntimeReviewerModel model)
+        private static void ValidatePoses(VoxelPreviewModel model)
         {
             if (model.Poses == null || model.Poses.Length == 0)
             {
@@ -175,7 +175,7 @@ namespace VoxelStore.Preview.Runtime
             var names = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < model.Poses.Length; i++)
             {
-                RuntimeReviewerPose planned = model.Poses[i];
+                VoxelPreviewPose planned = model.Poses[i];
                 if (planned == null ||
                     string.IsNullOrWhiteSpace(planned.Name) ||
                     !names.Add(planned.Name))
@@ -204,15 +204,15 @@ namespace VoxelStore.Preview.Runtime
         }
 
         private static void ValidateMountedEquipment(
-            RuntimeReviewerModel model)
+            VoxelPreviewModel model)
         {
             var ids = new HashSet<string>(StringComparer.Ordinal);
-            RuntimeReviewerMountedEquipment[] bindings =
+            VoxelPreviewMountedEquipment[] bindings =
                 model.MountedEquipment ??
-                Array.Empty<RuntimeReviewerMountedEquipment>();
+                Array.Empty<VoxelPreviewMountedEquipment>();
             for (int i = 0; i < bindings.Length; i++)
             {
-                RuntimeReviewerMountedEquipment binding = bindings[i] ??
+                VoxelPreviewMountedEquipment binding = bindings[i] ??
                     throw new InvalidOperationException(
                         "Runtime reviewer avatar contains null mounted equipment.");
                 if (string.IsNullOrWhiteSpace(binding.Id) ||
