@@ -1,5 +1,12 @@
 {
   "dependencies": {
+    "com.code-philosophy.hybridclr": {
+      "version": "ssh://git@github.com/focus-creative-games/hybridclr_unity.git#6cadd24d101f4cbd00cd80190106f6621132d24d",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "6cadd24d101f4cbd00cd80190106f6621132d24d"
+    },
     "com.cysharp.unitask": {
       "version": "ssh://git@github.com/Cysharp/UniTask.git?path=/src/UniTask/Assets/Plugins/UniTask#f74aace058f4ee7d3aa5bcc89cc98dbfb2a02892",
       "depth": 0,
@@ -87,7 +94,7 @@
     },
     "com.unity.ext.nunit": {
       "version": "2.0.5",
-      "depth": 2,
+      "depth": 3,
       "source": "builtin",
       "dependencies": {}
     },
@@ -100,7 +107,7 @@
     },
     "com.unity.nuget.mono-cecil": {
       "version": "1.11.6",
-      "depth": 2,
+      "depth": 1,
       "source": "registry",
       "dependencies": {},
       "url": "https://packages.unity.com"
@@ -162,7 +169,7 @@
     },
     "com.unity.test-framework": {
       "version": "1.6.0",
-      "depth": 1,
+      "depth": 2,
       "source": "builtin",
       "dependencies": {
         "com.unity.ext.nunit": "2.0.3",
@@ -194,18 +201,228 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
+        "hero.studio.build": "2.0.0",
+        "hero.studio.camera": "2.0.0",
+        "hero.studio.config": "2.0.0",
+        "hero.studio.content": "2.0.0",
+        "hero.studio.core": "2.0.0",
+        "hero.studio.debug": "2.0.0",
+        "hero.studio.dynamicload": "2.0.0",
+        "hero.studio.legacy": "2.0.0",
+        "hero.studio.logging": "2.0.0",
+        "hero.studio.mathematics": "2.0.0",
+        "hero.studio.navigation": "2.0.0",
+        "hero.studio.persistence": "2.0.0",
+        "hero.studio.realtime": "2.0.0",
+        "hero.studio.render": "2.0.0",
+        "hero.studio.rpc": "2.0.0",
+        "hero.studio.streaming": "2.0.0",
+        "hero.studio.streaming.json": "2.0.0",
+        "hero.studio.ui.workbench": "2.0.0",
+        "hero.studio.voxel": "2.0.0",
+        "hero.studio.voxel.workbench": "2.0.0"
+      }
+    },
+    "hero.studio.build": {
+      "version": "file:hero.studio.build",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "hero.studio.config": "2.0.0",
+        "hero.studio.logging": "2.0.0"
+      }
+    },
+    "hero.studio.camera": {
+      "version": "file:hero.studio.camera",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.modules.uielements": "1.0.0"
+      }
+    },
+    "hero.studio.config": {
+      "version": "file:hero.studio.config",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "hero.studio.logging": "2.0.0",
+        "hero.studio.mathematics": "2.0.0"
+      }
+    },
+    "hero.studio.content": {
+      "version": "file:hero.studio.content",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
         "com.cysharp.unitask": "2.5.11",
-        "com.demigiant.dotweenpro": "1.0.0",
+        "com.unity.modules.androidjni": "1.0.0",
+        "hero.studio.streaming": "2.0.0"
+      }
+    },
+    "hero.studio.core": {
+      "version": "file:hero.studio.core",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "hero.studio.mathematics": "2.0.0"
+      }
+    },
+    "hero.studio.debug": {
+      "version": "file:hero.studio.debug",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
         "com.stompyrobot": "1.0.0",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.ugui": "2.0.0"
+      }
+    },
+    "hero.studio.dynamicload": {
+      "version": "file:hero.studio.dynamicload",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.code-philosophy.hybridclr": "1.0.0",
+        "com.cysharp.unitask": "2.5.11",
+        "com.unity.modules.assetbundle": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "hero.studio.build": "2.0.0",
+        "hero.studio.content": "2.0.0",
+        "hero.studio.logging": "2.0.0"
+      }
+    },
+    "hero.studio.legacy": {
+      "version": "file:hero.studio.legacy",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.demigiant.dotweenpro": "1.0.0",
         "com.unity.2d.psdimporter": "12.0.2",
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.ugui": "2.0.0",
+        "hero.studio.config": "2.0.0",
+        "hero.studio.core": "2.0.0",
+        "hero.studio.logging": "2.0.0"
+      }
+    },
+    "hero.studio.logging": {
+      "version": "file:hero.studio.logging",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.nuget.mono-cecil": "1.11.6"
+      }
+    },
+    "hero.studio.mathematics": {
+      "version": "file:hero.studio.mathematics",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.mathematics": "1.3.3"
+      }
+    },
+    "hero.studio.navigation": {
+      "version": "file:hero.studio.navigation",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "hero.studio.logging": "2.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "hero.studio.mathematics": "2.0.0"
+      }
+    },
+    "hero.studio.persistence": {
+      "version": "file:hero.studio.persistence",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "hero.studio.realtime": {
+      "version": "file:hero.studio.realtime",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "hero.studio.render": {
+      "version": "file:hero.studio.render",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.collections": "2.6.8",
+        "com.unity.mathematics": "1.3.3",
+        "hero.studio.logging": "2.0.0"
+      }
+    },
+    "hero.studio.rpc": {
+      "version": "file:hero.studio.rpc",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "hero.studio.build": "2.0.0",
+        "hero.studio.persistence": "2.0.0"
+      }
+    },
+    "hero.studio.streaming": {
+      "version": "file:hero.studio.streaming",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.cysharp.unitask": "2.5.11",
+        "hero.studio.logging": "2.0.0"
+      }
+    },
+    "hero.studio.streaming.json": {
+      "version": "file:hero.studio.streaming.json",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.nuget.newtonsoft-json": "3.2.2",
+        "hero.studio.streaming": "2.0.0"
+      }
+    },
+    "hero.studio.ui.workbench": {
+      "version": "file:hero.studio.ui.workbench",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "hero.studio.voxel": {
+      "version": "file:hero.studio.voxel",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.cysharp.unitask": "2.5.11",
         "com.unity.burst": "1.8.30",
         "com.unity.collections": "2.6.8",
         "com.unity.mathematics": "1.3.3",
-        "com.unity.modules.androidjni": "1.0.0",
-        "com.unity.nuget.newtonsoft-json": "3.2.2",
+        "com.unity.modules.particlesystem": "1.0.0",
+        "hero.studio.config": "2.0.0",
+        "hero.studio.core": "2.0.0",
+        "hero.studio.logging": "2.0.0",
+        "hero.studio.mathematics": "2.0.0",
+        "hero.studio.render": "2.0.0",
+        "hero.studio.streaming": "2.0.0"
+      }
+    },
+    "hero.studio.voxel.workbench": {
+      "version": "file:hero.studio.voxel.workbench",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
         "com.unity.render-pipelines.universal": "17.3.0",
-        "com.unity.test-framework": "1.6.0",
-        "com.unity.ugui": "2.0.0"
+        "hero.studio.render": "2.0.0",
+        "hero.studio.voxel": "2.0.0"
       }
     },
     "com.unity.modules.androidjni": {
@@ -311,13 +528,6 @@
       "depth": 0,
       "source": "builtin",
       "dependencies": {}
-    },
-    "com.code-philosophy.hybridclr": {
-      "version": "ssh://git@github.com/focus-creative-games/hybridclr_unity.git#6cadd24d101f4cbd00cd80190106f6621132d24d",
-      "depth": 0,
-      "source": "git",
-      "dependencies": {},
-      "hash": "6cadd24d101f4cbd00cd80190106f6621132d24d"
     }
   }
 }

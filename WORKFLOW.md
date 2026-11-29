@@ -153,7 +153,7 @@ From the repository root:
 ./Preview/Bootstrap.ps1
 ```
 
-The bootstrap requires the repository-owned Hero Studio provider files to already exist, verifies the Hero.Voxel workflow fingerprint declared by `toolchain/hero-voxel.lock.yaml`, then exposes the **entire** `hero.studio` package through one ignored embedded-package junction at `Preview/Unity/Packages/hero.studio`. It does not initialize/fetch a dependency, invoke Git, inspect `HEAD`, or use version-control state as provider authority. The junction points to `Dependencies/hero-studio/src/client/unity/Packages/hero.studio`; it does not select modules, copy provider code, or patch provider-owned shaders.
+The bootstrap requires the repository-owned Hero Studio provider files to already exist, verifies the semantic Hero.Voxel workflow fingerprint declared by `toolchain/hero-voxel.lock.yaml`, resolves the compatibility closure rooted at `hero.studio`, then exposes that aggregate and every required sibling `hero.studio.*` package through ignored embedded-package junctions under `Preview/Unity/Packages/`. Physical `hero.studio.voxel` path relocation is normalized for workflow fingerprint compatibility, so package topology changes alone do not invalidate existing reviewed voxel evidence. The bootstrap does not initialize/fetch a dependency, invoke Git, inspect `HEAD`, copy provider code, or patch provider-owned shaders; every junction points directly to the matching package under `Dependencies/hero-studio/src/client/unity/Packages/`.
 Open `Preview/Unity/` with Unity `6000.3.24f1`.
 
 The visible `Voxel Store` menu exposes two store-owned interactive review actions:

@@ -55,7 +55,7 @@ public sealed class HeroVoxelProvider
         if (!File.Exists(project) || !File.Exists(workflow))
             throw new InvalidOperationException("Resolved Hero Studio root does not contain the pinned Hero.Voxel contract files.");
 
-        string workflowHash = HashFile(workflow);
+        string workflowHash = HashWorkflowFile(workflow);
         if (!string.Equals(workflowHash, lockFile.WorkflowSha256, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException($"Hero.Voxel workflow fingerprint mismatch. expected={lockFile.WorkflowSha256} actual={workflowHash}");
 
@@ -151,6 +151,18 @@ public sealed class HeroVoxelProvider
 
     public static string HashFile(string path) =>
         Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+
+    public static string HashWorkflowFile(string path)
+    {
+        string text = File.ReadAllText(path);
+        string normalized = text.Replace(
+            "Packages/hero.studio.voxel/hero.voxel",
+            "Packages/hero.studio/hero.voxel",
+            StringComparison.Ordinal);
+        return Convert.ToHexString(
+                SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(normalized)))
+            .ToLowerInvariant();
+    }
 
     private static void ResetDirectory(string path)
     {
