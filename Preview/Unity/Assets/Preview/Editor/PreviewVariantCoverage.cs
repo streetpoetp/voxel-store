@@ -28,21 +28,21 @@ namespace VoxelStore.Preview.Editor
 
         internal static void ValidateInventory(
             PreviewUnitContract unit,
-            IEnumerable<(string Name, bool Loop)> actualClips)
+            IEnumerable<(string Name, bool Loop)> actualPoses)
         {
-            if (unit == null || unit.RequiredClips == null)
+            if (unit == null || unit.RequiredPoses == null)
                 throw new ArgumentNullException(nameof(unit));
 
-            var actual = (actualClips ??
+            var actual = (actualPoses ??
                           Array.Empty<(string Name, bool Loop)>())
                 .ToDictionary(
-                    clip => clip.Name,
-                    clip => clip.Loop,
+                    pose => pose.Name,
+                    pose => pose.Loop,
                     StringComparer.Ordinal);
-            var expected = unit.RequiredClips
+            var expected = unit.RequiredPoses
                 .ToDictionary(
-                    clip => clip.Name,
-                    clip => clip.Loop,
+                    pose => pose.Name,
+                    pose => pose.Loop,
                     StringComparer.Ordinal);
 
             string[] missing = expected.Keys
@@ -69,7 +69,7 @@ namespace VoxelStore.Preview.Editor
                 return;
 
             throw new InvalidOperationException(
-                "Preview baked animation inventory differs from the " +
+                "Preview baked pose inventory differs from the " +
                 "Tool-resolved profile for " +
                 unit.Id +
                 ": missing=[" +

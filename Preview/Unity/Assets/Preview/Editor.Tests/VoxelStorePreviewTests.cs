@@ -19,7 +19,7 @@ namespace VoxelStore.Preview.Editor.Tests
             "\"SourceBase\":\"Assets/A/Source/A\",\"Palette\":\"Assets/A/Source/A.palette.yaml\"," +
             "\"GeneratedVox\":\"Assets/A/Source/A.generated.vox\"," +
             "\"GeneratedAnimation\":\"Assets/A/Source/A.animation.generated.yaml\"," +
-            "\"AnimationProfile\":\"avatar.grounded\",\"RequiredClips\":[" +
+            "\"AnimationProfile\":\"avatar.grounded\",\"RequiredPoses\":[" +
             "{\"Name\":\"Idle\",\"Loop\":true},{\"Name\":\"Idle.V1\",\"Loop\":true}," +
             "{\"Name\":\"Idle.V2\",\"Loop\":true},{\"Name\":\"Idle.V3\",\"Loop\":true}]," +
             "\"Comparisons\":[{\"Family\":\"Idle\",\"Loop\":true," +

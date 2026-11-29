@@ -21,11 +21,11 @@ internal sealed class ProfileAnimationQuality
     {
         ProfileAnimationCoverage.Evaluate(policy, asset, compilation.Animations).RequireComplete(asset.Id);
         var result = new ProfileAnimationQuality();
-        var groups = compilation.Animations.GroupBy(clip =>
-        {
-            var identity = SemanticAnimationClipName.Parse(clip.Name, policy.Families.Keys);
-            return (identity.Motion, identity.Side);
-        });
+        var groups = compilation.Animations.GroupBy(
+            clip => PoseAnimationClipName
+                .Parse(clip.Name, policy.Families.Keys)
+                .Family,
+            StringComparer.Ordinal);
 
         foreach (var family in groups)
         {
@@ -50,16 +50,6 @@ internal sealed class ProfileAnimationQuality
                     result.InvalidTakes.Add($"{clip.Name}: no authored motion");
                 if (clip.Loop && !Same(samples[0], samples[^1], compilation.VoxelsPerUnit))
                     result.InvalidTakes.Add($"{clip.Name}: loop seam does not close");
-                if (asset.Kind == "equipment")
-                {
-                    if (family.Key.Motion == "Drop" &&
-                        (!Near(samples[0].Influence, 1f) || !Near(samples[^1].Influence, 0f)))
-                        result.InvalidTakes.Add($"{clip.Name}: Drop must release its reference from 1 to terminal 0");
-                    if (family.Key.Motion == "Attack" &&
-                        (!Near(samples[0].Influence, 1f) || !Near(samples[^1].Influence, 1f)))
-                        result.InvalidTakes.Add($"{clip.Name}: Attack must start and finish at its attachment reference");
-                }
-
                 foreach (var previous in trajectories)
                     if (samples.Zip(previous.Samples, (a, b) => Same(a, b, compilation.VoxelsPerUnit)).All(equal => equal))
                         result.DuplicateTakes.Add($"{clip.Name} duplicates {previous.Name}");

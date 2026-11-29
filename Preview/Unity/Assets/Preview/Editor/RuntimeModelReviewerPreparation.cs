@@ -146,7 +146,7 @@ namespace VoxelStore.Preview.Editor
                                 unit.Kind),
                     Assembly = baked.Assembly,
                     Animation = baked.Animation,
-                    Clips = unit.RequiredClips
+                    Clips = unit.RequiredPoses
                         .Select(clip =>
                             new RuntimeReviewerClip
                             {

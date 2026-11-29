@@ -32,8 +32,18 @@ internal static class AnimationProfileTests
         var wrongLoop = ProfileAnimationCoverage.Evaluate(policy, equipment,
             Replace(baseline, "Idle.V2", clip => clip with { Loop = false }));
         Require(wrongLoop.InvalidClips.Single().Contains("loop policy"), "profile determines looping");
-        var side = ProfileAnimationCoverage.Evaluate(policy, equipment, baseline.Append(Clip("Attack.Left.V1", false, 1)).ToArray());
-        Require(side.MissingClips.SequenceEqual(new[] { "Attack.Left", "Attack.Left.V2", "Attack.Left.V3" }), "side family requires its own four takes");
+        policy.Families.Add(
+            "Commit.Left",
+            new AnimationFamilyPolicy { Loop = false });
+        policy.Profiles["equipment.heavy"].Optional.Add("Commit.Left");
+        var dottedFamily = ProfileAnimationCoverage.Evaluate(
+            policy,
+            equipment,
+            baseline.Concat(
+                FourTakes(policy, "Commit.Left")).ToArray());
+        Require(
+            dottedFamily.Complete,
+            "dotted pose family is opaque, profile-owned, and requires its own default plus variants");
 
         var ranged = new AssetManifest { Id = "ranged", Kind = "equipment", Form = "bow", AnimationProfile = "equipment.ranged" };
         var optional = ProfileAnimationCoverage.Evaluate(policy, ranged, baseline.Append(Clip("Aim", true, 0)).ToArray());
@@ -80,19 +90,53 @@ internal static class AnimationProfileTests
             Tracks = new[] { clip.Tracks[0] with { Scale = Channel((0, new Float3(1, 1, 1)), (1, new Float3(0, 0, 0))) } }
         }));
         Require(zeroScale.InvalidTakes.Any(x => x.Contains("unsupported")), "singular pose rejected");
-        Require(Quality(Replace(baseline, "Drop.V1", clip => clip with { ReferenceInfluence = null })).InvalidTakes
-            .Any(x => x.Contains("Drop must release")), "terminal Drop must release");
+        Require(
+            Quality(
+                Replace(
+                    baseline,
+                    "Drop.V1",
+                    clip => clip with
+                    {
+                        ReferenceInfluence = null
+                    }))
+                .Complete,
+            "pose-family spelling does not require reference-influence behavior");
         var detached = attack with
         {
             Name = "Attack.V1",
-            ReferenceInfluence = Influence((0, 1), (.25f, 0), (.75f, 0), (1, 1))
+            ReferenceInfluence =
+                Influence(
+                    (0, 1),
+                    (.25f, 0),
+                    (.75f, 0),
+                    (1, 0))
         };
-        Require(Quality(Replace(baseline, "Attack.V1", _ => detached)).Complete,
-            "authored release and return distinguishes otherwise matching local motion");
-        Require(Quality(Replace(baseline, "Attack.V1", _ => detached with
-        {
-            ReferenceInfluence = Influence((0, 1), (.25f, 0), (1, 0))
-        })).InvalidTakes.Any(x => x.Contains("Attack must start and finish")), "nonterminal release returns");
+        Require(
+            Quality(
+                Replace(
+                    baseline,
+                    "Attack.V1",
+                    _ => detached))
+                .Complete,
+            "authored reference influence is validated as data rather than inferred from the pose-family name");
+        Require(
+            Quality(
+                Replace(
+                    baseline,
+                    "Attack.V1",
+                    _ => detached with
+                    {
+                        ReferenceInfluence =
+                            Influence(
+                                (0, 1),
+                                (.25f, -0.1f),
+                                (1, 0))
+                    }))
+                .InvalidTakes.Any(
+                    x => x.Contains(
+                        "invalid reference-influence",
+                        StringComparison.Ordinal)),
+            "mechanically invalid reference influence is rejected independent of pose-family spelling");
 
         var avatarAsset = new AssetManifest
         {
@@ -116,11 +160,23 @@ internal static class AnimationProfileTests
         Require(
             baseline.All(clip => samples.Any(sample => sample.EquipmentClip == clip.Name)),
             "every authored equipment take receives compatibility coverage");
+        string releasedPose = baseline
+            .First(clip =>
+                clip.ReferenceInfluence != null &&
+                clip.ReferenceInfluence.Keys.Any(
+                    key => key.Value < 0.9999f))
+            .Name;
         Require(
             samples.Any(sample =>
-                sample.BodyClip == "Death.V2" &&
-                sample.EquipmentClip == "Drop.V2"),
-            "terminal body/equipment motions are paired independently");
+                sample.Label == "moving-reference:" + releasedPose &&
+                sample.EquipmentClip == releasedPose),
+            "reference-release pairing is driven by authored influence rather than pose-family spelling");
+        Require(
+            !samples.Any(sample =>
+                sample.Label.StartsWith(
+                    "death-drop:",
+                    StringComparison.Ordinal)),
+            "compatibility planning does not infer cross-model Death/Drop relationships");
         Require(
             samples.Count < avatarClips.Length * baseline.Length,
             "compatibility planning avoids a Cartesian product of authored takes");

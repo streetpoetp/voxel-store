@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hero.Voxel.Actor.Runtime.Unity;
+using Hero.Voxel.Game.Runtime.Unity;
 using Hero.Voxel.Render.Runtime.Unity;
 using Hero.Voxel.Runtime.Assets;
 using UnityEditor;
@@ -21,7 +22,7 @@ namespace VoxelStore.Preview.Editor
             VoxelRenderWorld world,
             List<ComparisonEntry> entries,
             ComparisonLabelOverlay labels,
-            PreviewFamilyContract family)
+            PreviewPoseFamilyContract family)
         {
             _root = root;
             _world = world;
@@ -30,7 +31,7 @@ namespace VoxelStore.Preview.Editor
             Family = family;
         }
 
-        internal PreviewFamilyContract Family { get; }
+        internal PreviewPoseFamilyContract Family { get; }
         internal VoxelRenderWorld World => _world;
         internal int EntryCount => _entries.Count;
         internal string[] TakeNames => _entries.Select(x => x.TakeName).ToArray();
@@ -40,7 +41,7 @@ namespace VoxelStore.Preview.Editor
         internal static PreviewFamilyComparisonSession Create(
             PreviewPlanContract plan,
             PreviewUnitContract unit,
-            PreviewFamilyContract family)
+            PreviewPoseFamilyContract family)
         {
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (unit == null) throw new ArgumentNullException(nameof(unit));
@@ -80,7 +81,7 @@ namespace VoxelStore.Preview.Editor
                 foreach (ComparisonEntry entry in entries)
                 {
                     entry.SetReviewOffset(Vector3.zero);
-                    entry.SampleNormalized(0f, false);
+                    entry.SampleNormalized(0f);
                     maxWidth = Mathf.Max(maxWidth, entry.GetWorldBounds().size.x);
                 }
                 float spacing = Mathf.Max(3.25f, maxWidth * 1.35f + 0.75f);
@@ -123,13 +124,12 @@ namespace VoxelStore.Preview.Editor
         }
 
         internal void SampleNormalized(
-            float phase,
-            bool moveReference)
+            float phase)
         {
             if (!float.IsFinite(phase) || phase < 0f || phase > 1f)
                 throw new ArgumentOutOfRangeException(nameof(phase));
             foreach (ComparisonEntry entry in _entries)
-                entry.SampleNormalized(phase, moveReference);
+                entry.SampleNormalized(phase);
             _world.SubmitNow();
         }
 
@@ -160,14 +160,14 @@ namespace VoxelStore.Preview.Editor
 
         private static void ValidateFamily(
             PreviewUnitContract unit,
-            PreviewFamilyContract family)
+            PreviewPoseFamilyContract family)
         {
             if (family == null ||
                 family.Takes == null ||
                 family.Takes.Length != 4)
                 throw new InvalidOperationException(
                     "Comparison family requires exactly four takes.");
-            var planned = unit.RequiredClips
+            var planned = unit.RequiredPoses
                 .ToDictionary(x => x.Name, x => x.Loop, StringComparer.Ordinal);
             foreach (string take in family.Takes)
             {
@@ -220,7 +220,7 @@ namespace VoxelStore.Preview.Editor
             internal abstract void SetReviewOffset(Vector3 offset);
             internal abstract void StartRealtime();
             internal abstract float AdvanceRealtime(float deltaSeconds);
-            internal abstract void SampleNormalized(float phase, bool moveReference);
+            internal abstract void SampleNormalized(float phase);
             internal abstract Bounds GetWorldBounds();
             internal Vector3 LabelPosition
             {
@@ -281,8 +281,20 @@ namespace VoxelStore.Preview.Editor
                 _actor.Reset();
                 _actor.SetWorldTransform(
                     _offset, Quaternion.identity, Vector3.one);
-                Track.Play(new[] { TakeName });
-                _actor.Refresh();
+                VoxelActorPoseOrchestrator.Apply(
+                    _actor,
+                    new VoxelActorPosePlan(
+                        new[]
+                        {
+                            VoxelActorPoseCommand.Play(
+                                VoxelActorPoseTarget.Root,
+                                new VoxelPoseSelection(
+                                    new[]
+                                    {
+                                        new VoxelPoseName(
+                                            TakeName)
+                                    }))
+                        }));
             }
 
             internal override float AdvanceRealtime(float deltaSeconds)
@@ -293,8 +305,7 @@ namespace VoxelStore.Preview.Editor
             }
 
             internal override void SampleNormalized(
-                float phase,
-                bool moveReference)
+                float phase)
             {
                 if (!Track.HasSelection ||
                     !string.Equals(
@@ -400,22 +411,37 @@ namespace VoxelStore.Preview.Editor
                 ApplyReferencePosition(0f, false);
                 _holder.RootTrack.Select(new[] { "Idle" });
                 _holder.RootTrack.SampleNormalized(0.5f);
-                Track.Play(new[] { TakeName });
+                VoxelActorPoseOrchestrator.Apply(
+                    _holder,
+                    new VoxelActorPosePlan(
+                        new[]
+                        {
+                            VoxelActorPoseCommand.Play(
+                                VoxelActorPoseTarget.Binding(
+                                    _binding),
+                                new VoxelPoseSelection(
+                                    new[]
+                                    {
+                                        new VoxelPoseName(
+                                            TakeName)
+                                    }))
+                        }));
                 _standaloneTrack.Play(new[] { TakeName });
-                _holder.Refresh();
             }
 
             internal override float AdvanceRealtime(float deltaSeconds)
             {
                 float phase = Track.Advance(deltaSeconds);
                 _standaloneTrack.Advance(deltaSeconds);
+                ApplyReferencePosition(
+                    phase,
+                    Track.ReferenceInfluence < 0.9999f);
                 _holder.Refresh();
                 return phase;
             }
 
             internal override void SampleNormalized(
-                float phase,
-                bool moveReference)
+                float phase)
             {
                 if (!Track.HasSelection ||
                     !string.Equals(
@@ -426,9 +452,11 @@ namespace VoxelStore.Preview.Editor
                     Track.Select(new[] { TakeName });
                     _standaloneTrack.Select(new[] { TakeName });
                 }
-                ApplyReferencePosition(phase, moveReference);
                 Track.SampleNormalized(phase);
                 _standaloneTrack.SampleNormalized(phase);
+                ApplyReferencePosition(
+                    phase,
+                    Track.ReferenceInfluence < 0.9999f);
                 _holder.Refresh();
             }
 

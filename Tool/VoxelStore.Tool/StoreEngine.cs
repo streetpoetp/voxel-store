@@ -71,8 +71,7 @@ public sealed class AssetHealth
     public string? AttachmentAnchor { get; set; }
     public List<string> SlotInstances { get; } = new();
     public Dictionary<string, int> SlotCounts { get; } = new(StringComparer.Ordinal);
-    public List<string> SemanticMotions { get; } = new();
-    public List<SemanticMotionCoverage> SemanticMotionCoverage { get; } = new();
+    public List<PoseFamilyCoverage> PoseCoverage { get; } = new();
     public string? AnimationProfile { get; set; }
     public bool AnimationCoverageComplete { get; set; }
     public List<string> RequiredAnimationClips { get; } = new();
@@ -95,8 +94,8 @@ public sealed class StoreSnapshot
     public MaintenanceJob? NextJob { get; set; }
     public bool Healthy => Assets.All(x => x.Published) && CoverageGaps.All(x => !x.Required);
 }
-public sealed record PreviewPlanClip(string Name, bool Loop);
-public sealed record PreviewPlanFamily(
+public sealed record PreviewPlanPose(string Name, bool Loop);
+public sealed record PreviewPlanPoseFamily(
     string Family,
     bool Loop,
     IReadOnlyList<string> Takes,
@@ -111,8 +110,8 @@ public sealed record PreviewPlanUnit(
     string GeneratedVox,
     string? GeneratedAnimation,
     string AnimationProfile,
-    IReadOnlyList<PreviewPlanClip> RequiredClips,
-    IReadOnlyList<PreviewPlanFamily> Comparisons,
+    IReadOnlyList<PreviewPlanPose> RequiredPoses,
+    IReadOnlyList<PreviewPlanPoseFamily> Comparisons,
     bool Candidate);
 public sealed class PreviewPlan
 {
@@ -545,14 +544,14 @@ public sealed class StoreEngine
                         x.RequiredAnimationClips
                             .Select(name =>
                             {
-                                SemanticAnimationClipIdentity identity =
-                                    SemanticAnimationClipName.Parse(
+                                PoseAnimationClipIdentity identity =
+                                    PoseAnimationClipName.Parse(
                                         name,
                                         animationProfiles.Families.Keys);
-                                return new PreviewPlanClip(
+                                return new PreviewPlanPose(
                                     name,
                                     animationProfiles.LoopFor(
-                                        identity.Motion));
+                                        identity.Family));
                             })
                             .ToArray(),
                         BuildPreviewComparisons(
@@ -565,28 +564,26 @@ public sealed class StoreEngine
         };
     }
 
-    internal static IReadOnlyList<PreviewPlanFamily> BuildPreviewComparisons(
+    internal static IReadOnlyList<PreviewPlanPoseFamily> BuildPreviewComparisons(
         IEnumerable<string> clipNames,
         AnimationProfilePolicy animationProfiles)
     {
         return clipNames.Select(name =>
             {
-                SemanticAnimationClipIdentity identity =
-                    SemanticAnimationClipName.Parse(
+                PoseAnimationClipIdentity identity =
+                    PoseAnimationClipName.Parse(
                         name,
                         animationProfiles.Families.Keys);
                 return new { Name = name, Identity = identity };
             })
             .GroupBy(
-                x => (x.Identity.Motion, x.Identity.Side),
-                x => x.Name)
-            .OrderBy(group => group.Key.Motion, StringComparer.Ordinal)
-            .ThenBy(group => group.Key.Side ?? string.Empty, StringComparer.Ordinal)
+                x => x.Identity.Family,
+                x => x.Name,
+                StringComparer.Ordinal)
+            .OrderBy(group => group.Key, StringComparer.Ordinal)
             .Select(group =>
             {
-                string family =
-                    group.Key.Motion +
-                    (group.Key.Side == null ? string.Empty : "." + group.Key.Side);
+                string family = group.Key;
                 string[] takes =
                 {
                     family,
@@ -600,8 +597,8 @@ public sealed class StoreEngine
                         StringComparer.Ordinal))
                     throw new InvalidDataException(
                         $"Preview family '{family}' does not contain exact base/V1/V2/V3 takes.");
-                bool loop = animationProfiles.LoopFor(group.Key.Motion);
-                return new PreviewPlanFamily(
+                bool loop = animationProfiles.LoopFor(family);
+                return new PreviewPlanPoseFamily(
                     family,
                     loop,
                     takes,
@@ -748,7 +745,7 @@ public sealed class StoreEngine
         string[] clips = compiled.Compilation.Animations
             .Select(x => x.Name)
             .ToArray();
-        IReadOnlyList<PreviewPlanFamily> comparisons =
+        IReadOnlyList<PreviewPlanPoseFamily> comparisons =
             BuildPreviewComparisons(clips, policy);
         AnimationVisualReviewValidation review =
             AnimationVisualReview.Validate(
@@ -935,7 +932,7 @@ public sealed class StoreEngine
             if (string.IsNullOrWhiteSpace(visualReviewPath))
                 throw new InvalidDataException(
                     "Template-managed animation review requires explicit visual-review JSON.");
-            IReadOnlyList<PreviewPlanFamily> comparisons =
+            IReadOnlyList<PreviewPlanPoseFamily> comparisons =
                 BuildPreviewComparisons(clips, policy);
             visualReview =
                 AnimationVisualReview.Validate(
@@ -1906,7 +1903,7 @@ public sealed class StoreEngine
         }
         if (templateManaged)
         {
-            IReadOnlyList<PreviewPlanFamily> comparisons =
+            IReadOnlyList<PreviewPlanPoseFamily> comparisons =
                 BuildPreviewComparisons(
                     expectedClips,
                     animationProfiles);
@@ -1915,7 +1912,7 @@ public sealed class StoreEngine
                 comparisons.Count)
                 throw new InvalidDataException(
                     "Animation review comparative family evidence is incomplete.");
-            foreach (PreviewPlanFamily comparison in comparisons)
+            foreach (PreviewPlanPoseFamily comparison in comparisons)
             {
                 if (!evidence.FamilyComparisonCheckpoints.TryGetValue(
                         comparison.Family,
@@ -2033,34 +2030,34 @@ public sealed class StoreEngine
                 Add("equipment:" + clip.Name, bodyIdle.Name, 0.5f, clip.Name, phase);
         }
 
-        string[] suffixes = { "", ".V1", ".V2", ".V3" };
-        foreach (string suffix in suffixes)
+        CompiledAnimationClip? movingReference =
+            avatar.Animations
+                .Where(clip => clip.Loop)
+                .OrderByDescending(PositionTravelSquared)
+                .ThenBy(clip => clip.Name, StringComparer.Ordinal)
+                .FirstOrDefault();
+        if (movingReference != null)
         {
-            string death = "Death" + suffix;
-            string drop = "Drop" + suffix;
-            if (HasExactClip(avatar, death) && HasExactClip(equipment, drop))
+            foreach (CompiledAnimationClip releasedPose in
+                     equipment.Animations
+                         .Where(clip =>
+                             clip.ReferenceInfluence != null &&
+                             clip.ReferenceInfluence.Keys.Any(
+                                 key => key.Value < 0.9999f))
+                         .OrderBy(
+                             clip => clip.Name,
+                             StringComparer.Ordinal))
             {
-                Add("death-drop:" + (suffix.Length == 0 ? "base" : suffix[1..]),
-                    death, 0.75f, drop, 0.75f);
-                Add("death-drop-terminal:" + (suffix.Length == 0 ? "base" : suffix[1..]),
-                    death, 1f, drop, 1f);
-            }
-        }
-
-        string? locomotion = new[] { "WalkForward", "Glide", "Fly" }
-            .FirstOrDefault(name => HasExactClip(avatar, name));
-        if (locomotion != null)
-        {
-            foreach (CompiledAnimationClip attack in equipment.Animations
-                         .Where(x => x.Name == "Attack" ||
-                                     x.Name.StartsWith("Attack.V", StringComparison.Ordinal))
-                         .OrderBy(x => x.Name, StringComparer.Ordinal))
-            {
-                if (attack.ReferenceInfluence == null ||
-                    attack.ReferenceInfluence.Keys.All(x => x.Value >= 0.9999f))
-                    continue;
-                foreach (float phase in new[] { 0.25f, 0.5f, 0.75f })
-                    Add("moving-release:" + attack.Name, locomotion, phase, attack.Name, phase);
+                foreach (float phase in
+                         new[] { 0.25f, 0.5f, 0.75f })
+                {
+                    Add(
+                        "moving-reference:" + releasedPose.Name,
+                        movingReference.Name,
+                        phase,
+                        releasedPose.Name,
+                        phase);
+                }
             }
         }
         return samples;
@@ -2071,8 +2068,33 @@ public sealed class StoreEngine
             ? new[] { 0f, 0.25f, 0.5f, 0.75f }
             : new[] { 0f, 0.5f, 1f };
 
-    private static bool HasExactClip(VoxelCompilation compilation, string name) =>
-        compilation.Animations.Any(x => string.Equals(x.Name, name, StringComparison.Ordinal));
+    private static float PositionTravelSquared(
+        CompiledAnimationClip clip)
+    {
+        float maximum = 0f;
+        foreach (CompiledAnimationTrack track in clip.Tracks)
+        {
+            if (track.Position == null ||
+                track.Position.Keys.Count == 0)
+            {
+                continue;
+            }
+
+            Float3 origin = track.Position.Keys[0].Value;
+            foreach (CompiledAnimationVectorKey key in
+                     track.Position.Keys)
+            {
+                float dx = key.Value.X - origin.X;
+                float dy = key.Value.Y - origin.Y;
+                float dz = key.Value.Z - origin.Z;
+                maximum = Math.Max(
+                    maximum,
+                    dx * dx + dy * dy + dz * dz);
+            }
+        }
+
+        return maximum;
+    }
 
     private static CompiledAnimationClip RequireExactClip(
         VoxelCompilation compilation,
@@ -2607,8 +2629,7 @@ public sealed class StoreEngine
     {
         health.SlotInstances.Clear();
         health.SlotCounts.Clear();
-        health.SemanticMotions.Clear();
-        health.SemanticMotionCoverage.Clear();
+        health.PoseCoverage.Clear();
         health.RequiredAnimationClips.Clear();
         health.MissingAnimationClips.Clear();
         health.InvalidAnimationClips.Clear();
@@ -2620,14 +2641,11 @@ public sealed class StoreEngine
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToArray();
 
-        // Preserve the legacy flat clip-name projection during migration.
-        health.SemanticMotions.AddRange(clipNames);
-
-        IReadOnlyList<SemanticMotionCoverage> semanticCoverage =
-            SemanticAnimationClipName.BuildCoverage(
+        IReadOnlyList<PoseFamilyCoverage> poseCoverage =
+            PoseAnimationClipName.BuildCoverage(
                 clipNames,
                 animationProfiles.Families.Keys);
-        health.SemanticMotionCoverage.AddRange(semanticCoverage);
+        health.PoseCoverage.AddRange(poseCoverage);
         health.RequiredAnimationClips.AddRange(
             coverage.RequiredClips.Select(x => x.Name));
         health.MissingAnimationClips.AddRange(coverage.MissingClips);
@@ -2743,18 +2761,26 @@ public sealed class StoreEngine
         _ => 3
     };
 
-    internal static string ResolveSemanticClipName(
+    internal static string ResolvePoseName(
         VoxelCompilation compilation,
-        string motion,
-        string? side,
-        string? variant = null)
+        IReadOnlyList<string> candidates)
     {
-        foreach (string candidate in
-                 SemanticAnimationClipName.BuildCandidates(
-                     motion,
-                     side,
-                     variant))
+        if (candidates == null)
+            throw new ArgumentNullException(nameof(candidates));
+        if (candidates.Count == 0)
+            throw new ArgumentException(
+                "At least one pose candidate is required.",
+                nameof(candidates));
+
+        foreach (string candidate in candidates)
         {
+            if (string.IsNullOrWhiteSpace(candidate))
+            {
+                throw new ArgumentException(
+                    "Pose candidates must be non-empty exact names.",
+                    nameof(candidates));
+            }
+
             if (compilation.Animations.Any(
                     x => string.Equals(
                         x.Name,
@@ -2766,7 +2792,7 @@ public sealed class StoreEngine
         }
 
         throw new InvalidDataException(
-            $"Semantic animation clip '{motion}' is unavailable.");
+            "None of the explicit pose candidates are available.");
     }
 
     private static int RequireSocketIndex(
@@ -2945,8 +2971,7 @@ public sealed class StoreEngine
                     : null,
                 slotInstances = x.Kind == "avatar" ? x.SlotInstances : null,
                 slotCounts = x.Kind == "avatar" ? x.SlotCounts : null,
-                semanticMotions = x.SemanticMotions,
-                semanticMotionCoverage = x.SemanticMotionCoverage,
+                poseCoverage = x.PoseCoverage,
                 animationProfile = x.AnimationProfile,
                 animationCoverageComplete = x.AnimationCoverageComplete,
                 requiredAnimationClips = x.RequiredAnimationClips,

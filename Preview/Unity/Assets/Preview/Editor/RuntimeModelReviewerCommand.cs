@@ -58,6 +58,24 @@ namespace VoxelStore.Preview.Editor
                     "Runtime reviewer UXML is missing.");
             }
 
+            SceneAsset existingSceneAsset =
+                AssetDatabase.LoadAssetAtPath<SceneAsset>(
+                    RuntimeModelReviewerPaths.Scene);
+            if (existingSceneAsset != null)
+            {
+                EditorSceneManager.OpenScene(
+                    RuntimeModelReviewerPaths.Scene,
+                    OpenSceneMode.Single);
+                UIDocument existingDocument =
+                    UnityEngine.Object.FindFirstObjectByType<UIDocument>();
+                if (existingDocument != null &&
+                    existingDocument.panelSettings == panel &&
+                    existingDocument.visualTreeAsset == tree)
+                {
+                    return;
+                }
+            }
+
             Scene scene = EditorSceneManager.NewScene(
                 NewSceneSetup.EmptyScene,
                 NewSceneMode.Single);
@@ -118,7 +136,6 @@ namespace VoxelStore.Preview.Editor
                 UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight =
                 new Color(0.45f, 0.47f, 0.5f);
-
             if (!EditorSceneManager.SaveScene(
                     scene,
                     RuntimeModelReviewerPaths.Scene))

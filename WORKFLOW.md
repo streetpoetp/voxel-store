@@ -7,7 +7,7 @@
 3. Use OpenSpec for architecture, ownership, schema, workflow, or other cross-cutting changes.
 4. Start maintenance from deterministic Tool state; do not choose work from generated catalog/status files by hand.
 
-Repository domain roots are explicit: `Assets` is reusable product content; `Styles` is visual authority; `Collections` is desired coverage; `Store` is global policy/history, including reusable visual animation profiles; `Catalog` is derived state. Physical avatar/equipment compatibility remains model-owned socket/Mount data and is independent of visual animation-profile classification.
+Repository domain roots are explicit: `Assets` is reusable product content; `Styles` is visual authority; `Collections` is desired coverage; `Store` is global policy/history, including reusable visual named-pose profiles; `Catalog` is derived state. Physical avatar/equipment compatibility remains model-owned socket/Mount data and is independent of visual pose-profile classification.
 
 ### Canonical model identity
 

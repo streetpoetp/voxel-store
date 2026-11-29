@@ -39,14 +39,14 @@ namespace VoxelStore.Preview.Editor.Tests
                     _catalog.GetModel(i);
                 Assert.AreEqual(planned.Id, model.Id);
                 CollectionAssert.AreEqual(
-                    planned.RequiredClips
+                    planned.RequiredPoses
                         .Select(x => x.Name)
                         .ToArray(),
                     model.Clips
                         .Select(x => x.Name)
                         .ToArray());
                 CollectionAssert.AreEqual(
-                    planned.RequiredClips
+                    planned.RequiredPoses
                         .Select(x => x.Loop)
                         .ToArray(),
                     model.Clips

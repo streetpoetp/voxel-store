@@ -33,22 +33,22 @@ namespace VoxelStore.Preview.Editor
         public string GeneratedVox;
         public string GeneratedAnimation;
         public string AnimationProfile;
-        public PreviewClipContract[] RequiredClips =
-            Array.Empty<PreviewClipContract>();
-        public PreviewFamilyContract[] Comparisons =
-            Array.Empty<PreviewFamilyContract>();
+        public PreviewPoseContract[] RequiredPoses =
+            Array.Empty<PreviewPoseContract>();
+        public PreviewPoseFamilyContract[] Comparisons =
+            Array.Empty<PreviewPoseFamilyContract>();
         public bool Candidate;
     }
 
     [Serializable]
-    internal sealed class PreviewClipContract
+    internal sealed class PreviewPoseContract
     {
         public string Name;
         public bool Loop;
     }
 
     [Serializable]
-    internal sealed class PreviewFamilyContract
+    internal sealed class PreviewPoseFamilyContract
     {
         public string Family;
         public bool Loop;
@@ -250,11 +250,11 @@ namespace VoxelStore.Preview.Editor
                     string.IsNullOrWhiteSpace(unit.Palette) ||
                     string.IsNullOrWhiteSpace(unit.GeneratedVox) ||
                     string.IsNullOrWhiteSpace(unit.AnimationProfile) ||
-                    unit.RequiredClips == null ||
-                    unit.RequiredClips.Length == 0 ||
-                    unit.RequiredClips.Any(clip =>
-                        clip == null ||
-                        string.IsNullOrWhiteSpace(clip.Name)))
+                    unit.RequiredPoses == null ||
+                    unit.RequiredPoses.Length == 0 ||
+                    unit.RequiredPoses.Any(pose =>
+                        pose == null ||
+                        string.IsNullOrWhiteSpace(pose.Name)))
                     throw new InvalidDataException("preview-plan contains an incomplete unit.");
                 if (unit.Comparisons == null ||
                     unit.Comparisons.Length == 0 ||

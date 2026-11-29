@@ -29,13 +29,33 @@ internal sealed class AnimationTemplateLibrary
 
             foreach (var (family, takes) in set.Families)
             {
-                var familyIdentity = SemanticAnimationClipName.Parse(family, policy.Families.Keys);
-                if (familyIdentity.Variant != null || !profile.Allows(familyIdentity.Motion))
-                    throw new InvalidDataException($"Family '{family}' is not applicable to template '{set.Id}'.");
-                foreach (string form in set.Forms.Count == 0 ? new[] { "" } : set.Forms.ToArray())
-                    if (!selections.Add((set.Profile, form, family)))
-                        throw new InvalidDataException($"Ambiguous template mapping '{set.Profile}/{form}/{family}'.");
-                ValidateFamily(set, family, familyIdentity.Motion, profile.Kind, takes);
+                PoseAnimationClipIdentity familyIdentity =
+                    PoseAnimationClipName.Parse(
+                        family,
+                        policy.Families.Keys);
+                if (familyIdentity.Variant != null ||
+                    !profile.Allows(familyIdentity.Family))
+                {
+                    throw new InvalidDataException(
+                        $"Family '{family}' is not applicable to template '{set.Id}'.");
+                }
+                foreach (string form in
+                         set.Forms.Count == 0
+                             ? new[] { "" }
+                             : set.Forms.ToArray())
+                {
+                    if (!selections.Add(
+                            (set.Profile, form, family)))
+                    {
+                        throw new InvalidDataException(
+                            $"Ambiguous template mapping '{set.Profile}/{form}/{family}'.");
+                    }
+                }
+                ValidateFamily(
+                    set,
+                    family,
+                    profile.Kind,
+                    takes);
             }
         }
     }
@@ -78,20 +98,30 @@ internal sealed class AnimationTemplateLibrary
         {
             foreach (string family in set.Families.Keys)
             {
-                var identity = SemanticAnimationClipName.Parse(
-                    family,
-                    policy.Families.Keys);
-                if (profile.Allows(identity.Motion))
-                    families.Add(family);
+                PoseAnimationClipIdentity identity =
+                    PoseAnimationClipName.Parse(
+                        family,
+                        policy.Families.Keys);
+                if (identity.Variant == null &&
+                    profile.Allows(identity.Family))
+                {
+                    families.Add(identity.Family);
+                }
             }
         }
         foreach (string family in declaredFamilies)
         {
-            var identity = SemanticAnimationClipName.Parse(family, policy.Families.Keys);
-            if (identity.Variant != null || !profile.Allows(identity.Motion))
-                throw new InvalidDataException($"Invalid declared template family '{family}' for '{asset.Id}'.");
-            families.Add(family);
-            families.Add(identity.Motion);
+            PoseAnimationClipIdentity identity =
+                PoseAnimationClipName.Parse(
+                    family,
+                    policy.Families.Keys);
+            if (identity.Variant != null ||
+                !profile.Allows(identity.Family))
+            {
+                throw new InvalidDataException(
+                    $"Invalid declared template family '{family}' for '{asset.Id}'.");
+            }
+            families.Add(identity.Family);
         }
 
         return families.SelectMany(family =>
@@ -100,30 +130,45 @@ internal sealed class AnimationTemplateLibrary
             var selected = candidates.SingleOrDefault(set => set.Forms.Contains(asset.Form ?? "", StringComparer.Ordinal))
                 ?? candidates.SingleOrDefault(set => set.Forms.Count == 0)
                 ?? throw new InvalidDataException($"Missing animation template for '{asset.Id}/{family}'.");
-            var motion = SemanticAnimationClipName.Parse(family, policy.Families.Keys).Motion;
-            bool loop = policy.LoopFor(motion);
+            bool loop = policy.LoopFor(family);
             string fingerprint = AnimationTemplateApproval.Fingerprint(selected, family, loop);
             return selected.Families[family].OrderBy(take => take.Name, StringComparer.Ordinal)
                 .Select(take => new ResolvedAnimationTemplate(selected.Id, selected.Revision, family, loop, fingerprint, take));
         }).ToArray();
     }
 
-    private static void ValidateFamily(AnimationTemplateSet set, string family, string motion, string kind, List<AnimationTemplateTake> takes)
+    private static void ValidateFamily(
+        AnimationTemplateSet set,
+        string family,
+        string kind,
+        List<AnimationTemplateTake> takes)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var take in takes)
         {
             if (take == null || !names.Add(take.Name))
                 throw new InvalidDataException($"Duplicate or empty template take in '{set.Id}/{family}'.");
-            // Reuse canonical variant grammar, including its bounded numeric suffix.
-            var identity = SemanticAnimationClipName.Parse(take.Name, new[] { motion });
-            string takeFamily = identity.Motion + (identity.Side == null ? "" : "." + identity.Side);
-            if (takeFamily != family)
-                throw new InvalidDataException($"Template take '{take.Name}' does not belong to '{family}'.");
-            if (!float.IsFinite(take.Duration) || take.Duration <= 0 ||
+            // Reuse canonical pose-family + terminal variant grammar.
+            PoseAnimationClipIdentity identity =
+                PoseAnimationClipName.Parse(
+                    take.Name,
+                    new[] { family });
+            if (!string.Equals(
+                    identity.Family,
+                    family,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    $"Template take '{take.Name}' does not belong to '{family}'.");
+            }
+            if (!float.IsFinite(take.Duration) ||
+                take.Duration <= 0 ||
                 string.IsNullOrWhiteSpace(take.Choreography))
-                throw new InvalidDataException($"Invalid duration or choreography for '{take.Name}'.");
-            ValidateTerminalIntent(set.Profile, motion, take);
+            {
+                throw new InvalidDataException(
+                    $"Invalid duration or choreography for '{take.Name}'.");
+            }
+            ValidateTerminalIntent(take);
             if (take.Position == null && take.Rotation == null && take.Scale == null)
                 throw new InvalidDataException($"Template take '{take.Name}' has no transform channels.");
             ValidateVector(take.Position, false, take.Name);
@@ -137,13 +182,7 @@ internal sealed class AnimationTemplateLibrary
                 var keys = take.ReferenceInfluence.Keys;
                 if (keys.Any(key => !float.IsFinite(key.Value) || key.Value < 0 || key.Value > 1))
                     throw new InvalidDataException($"Invalid reference influence for '{take.Name}'.");
-                if (motion == "Attack" && (keys[0].Value != 1 || keys[^1].Value != 1))
-                    throw new InvalidDataException($"Attack template must return to reference: '{take.Name}'.");
             }
-            if (kind == "equipment" && motion == "Drop" &&
-                (take.ReferenceInfluence == null || take.ReferenceInfluence.Keys[0].Value != 1 ||
-                 take.ReferenceInfluence.Keys[^1].Value != 0))
-                throw new InvalidDataException($"Drop template must release its reference: '{take.Name}'.");
         }
 
         for (int i = 0; i <= 3; i++)
@@ -154,19 +193,19 @@ internal sealed class AnimationTemplateLibrary
         }
     }
 
-    private static void ValidateTerminalIntent(string profile, string motion, AnimationTemplateTake take)
+    private static void ValidateTerminalIntent(
+        AnimationTemplateTake take)
     {
-        string? intent = take.TerminalIntent;
-        bool valid = motion switch
+        if (take.TerminalIntent is null or
+            "grounded-rest" or
+            "spectral" or
+            "relative-settle")
         {
-            "Drop" => intent == "relative-settle",
-            "Death" when profile == "avatar.floating" => intent == "spectral",
-            "Death" when profile == "avatar.caster" => intent is "grounded-rest" or "spectral",
-            "Death" => intent == "grounded-rest",
-            _ => intent == null
-        };
-        if (!valid)
-            throw new InvalidDataException($"Invalid terminal intent for '{take.Name}' in '{profile}'.");
+            return;
+        }
+
+        throw new InvalidDataException(
+            $"Invalid terminal intent for '{take.Name}'.");
     }
 
     private static void ValidateVector(AnimationTemplateVectorChannel? channel, bool positive, string name)

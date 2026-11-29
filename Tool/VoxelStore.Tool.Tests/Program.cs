@@ -3457,72 +3457,70 @@ static IReadOnlyList<Hero.Voxel.Tool.CompiledAnimationClip> RequiredSemanticClip
     return clips;
 }
 
-SemanticAnimationClipIdentity parsedVariant =
-    SemanticAnimationClipName.Parse("Attack.Left.V2");
+PoseAnimationClipIdentity parsedVariant =
+    PoseAnimationClipName.Parse(
+        "Commit.Left.V2",
+        new[] { "Commit.Left" });
 Require(
-    parsedVariant.Motion == "Attack" &&
-    parsedVariant.Side == "Left" &&
+    parsedVariant.Family == "Commit.Left" &&
     parsedVariant.Variant == "V2",
-    "animation clip parser must preserve semantic motion, physical side, and authored variant");
+    "pose parser must keep the complete dotted family opaque and parse only terminal V<n>");
 Require(
-    SemanticAnimationClipName.Format("Death", variant: "V3") == "Death.V3",
-    "animation clip formatter must produce canonical model-local variants");
+    PoseAnimationClipName.Parse(
+        "Commit.Left",
+        new[] { "Commit", "Commit.Left" }).Family ==
+        "Commit.Left",
+    "Left must remain part of the declared pose-family name rather than a side qualifier");
 Require(
-    SemanticAnimationClipName.BuildCandidates("Attack", "Left", "V2")
-        .SequenceEqual(
-            new[]
-            {
-                "Attack.Left.V2",
-                "Attack.V2",
-                "Attack.Left",
-                "Attack"
-            },
-            StringComparer.Ordinal),
-    "variant-aware candidate order must prefer side+variant, generic variant, side, then base");
-Require(
-    SemanticAnimationClipName.BuildCandidates("WalkForward", variant: "V2")
-        .SequenceEqual(
-            new[] { "WalkForward.V2", "WalkForward" },
-            StringComparer.Ordinal),
-    "variant-only candidate order must omit absent side context");
+    PoseAnimationClipName.Format(
+        "Commit.Left",
+        "V3") == "Commit.Left.V3",
+    "pose formatter must preserve opaque family names and canonical variants");
 
 foreach (string invalidName in new[]
          {
-             "Attack.V0",
-             "Attack.V01",
-             "Attack.V-1",
-             "Attack.Left.Heavy",
-             "Attack.V2.Left",
-             "Attack.Up.V1",
-             "Attack.Left.V1.Extra",
+             "Chop.V0",
+             "Chop.V01",
+             "Chop.V-1",
+             "Commit.Left.Heavy",
+             "Chop.V2.Left",
              "Unknown.V1"
          })
 {
     ExpectFailure(
-        () => SemanticAnimationClipName.Parse(invalidName),
-        "Semantic animation clip");
+        () => PoseAnimationClipName.Parse(
+            invalidName,
+            new[] { "Chop", "Commit.Left" }),
+        "Pose animation clip");
 }
 
-IReadOnlyList<SemanticMotionCoverage> projectedCoverage =
-    SemanticAnimationClipName.BuildCoverage(
+IReadOnlyList<PoseFamilyCoverage> projectedCoverage =
+    PoseAnimationClipName.BuildCoverage(
         new[]
         {
-            "Attack",
-            "Attack.Left",
-            "Attack.V2",
-            "Attack.Left.V2"
+            "Commit",
+            "Commit.V2",
+            "Commit.Left",
+            "Commit.Left.V2"
         },
-        new[] { "Attack" });
-SemanticMotionCoverage projectedAttack = projectedCoverage.Single();
+        new[] { "Commit", "Commit.Left" });
 Require(
-    projectedAttack.Motion == "Attack" &&
-    projectedAttack.Base &&
-    projectedAttack.Sides.SequenceEqual(new[] { "Left" }, StringComparer.Ordinal) &&
-    projectedAttack.Variants.SequenceEqual(new[] { "V2" }, StringComparer.Ordinal) &&
-    projectedAttack.SideVariants["Left"].SequenceEqual(
+    projectedCoverage.Count == 2,
+    "dotted pose families must remain separate opaque families");
+PoseFamilyCoverage projectedCommit =
+    projectedCoverage.Single(x => x.Family == "Commit");
+PoseFamilyCoverage projectedLeft =
+    projectedCoverage.Single(x => x.Family == "Commit.Left");
+Require(
+    projectedCommit.Base &&
+    projectedCommit.Variants.SequenceEqual(
+        new[] { "V2" },
+        StringComparer.Ordinal) &&
+    projectedLeft.Base &&
+    projectedLeft.Variants.SequenceEqual(
         new[] { "V2" },
         StringComparer.Ordinal),
-    "structured animation coverage must keep one semantic motion and distinguish side/variant qualifiers");
+    "pose coverage must project only family/base/variant without side-derived fields");
 
 static AssetManifest EquipmentManifest(
     string capability = "Hand",
@@ -3651,31 +3649,43 @@ StoreEngine.ValidateEquipmentCompositionFrame(
     variantEquipment,
     EquipmentManifest().Attachment!);
 Require(
-    StoreEngine.ResolveSemanticClipName(
+    StoreEngine.ResolvePoseName(
         variantEquipment,
-        "Attack",
-        "Left",
-        "V2") == "Attack.Left.V2",
-    "fully qualified side+variant clip must resolve first");
+        new[]
+        {
+            "Attack.Left.V2",
+            "Attack.V2",
+            "Attack.Left",
+            "Attack"
+        }) == "Attack.Left.V2",
+    "explicit pose candidates must resolve in caller-provided order");
 Require(
-    StoreEngine.ResolveSemanticClipName(
+    StoreEngine.ResolvePoseName(
         variantEquipment with
         {
             Animations = variantEquipment.Animations
                 .Where(x => x.Name != "Attack.Left.V2")
                 .ToArray()
         },
-        "Attack",
-        "Left",
-        "V2") == "Attack.V2",
-    "generic requested variant must resolve before side-only fallback");
+        new[]
+        {
+            "Attack.Left.V2",
+            "Attack.V2",
+            "Attack.Left",
+            "Attack"
+        }) == "Attack.V2",
+    "missing first pose candidate must fall through only to the next explicit candidate");
 Require(
-    StoreEngine.ResolveSemanticClipName(
+    StoreEngine.ResolvePoseName(
         highDensityEquipment,
-        "Attack",
-        "Left",
-        "V2") == "Attack",
-    "missing requested variant and side clip must fall back to the required base clip");
+        new[]
+        {
+            "Attack.Left.V2",
+            "Attack.V2",
+            "Attack.Left",
+            "Attack"
+        }) == "Attack",
+    "explicit pose candidate lists may deliberately include a final base fallback");
 StoreEngine.ValidateEquipmentCompositionFrame(
     highDensityEquipment with
     {
@@ -3785,26 +3795,39 @@ var variantBody = rigidBody with
         })
 };
 StoreEngine.ValidateRigidBodyAvatar(variantBody);
-string bodyRequestedVariant = StoreEngine.ResolveSemanticClipName(
-    variantBody,
-    "Attack",
-    "Left",
-    "V2");
-string equipmentRequestedVariant = StoreEngine.ResolveSemanticClipName(
-    variantEquipment,
-    "Attack",
-    "Left",
-    "V1");
-string equipmentSideFallback = StoreEngine.ResolveSemanticClipName(
-    variantEquipment,
-    "Attack",
-    "Left",
-    "V3");
+string bodyRequestedVariant =
+    StoreEngine.ResolvePoseName(
+        variantBody,
+        new[]
+        {
+            "Attack.Left.V2",
+            "Attack.Left",
+            "Attack"
+        });
+string equipmentRequestedVariant =
+    StoreEngine.ResolvePoseName(
+        variantEquipment,
+        new[]
+        {
+            "Attack.Left.V1",
+            "Attack.V1",
+            "Attack.Left",
+            "Attack"
+        });
+string equipmentExplicitFallback =
+    StoreEngine.ResolvePoseName(
+        variantEquipment,
+        new[]
+        {
+            "Attack.Left.V3",
+            "Attack.Left",
+            "Attack"
+        });
 Require(
     bodyRequestedVariant == "Attack.Left.V2" &&
     equipmentRequestedVariant == "Attack.V1" &&
-    equipmentSideFallback == "Attack.Left",
-    "body and equipment must resolve independent model-local variants and side fallback at one caller-owned semantic phase");
+    equipmentExplicitFallback == "Attack.Left",
+    "body and equipment must resolve independent explicit model-local pose candidate lists");
 
 ExpectFailure(
     () => StoreEngine.ValidateRigidBodyAvatar(

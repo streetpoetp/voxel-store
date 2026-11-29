@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Hero.Consumer.Editor;
 using Hero.Voxel.Actor.Runtime.Unity;
+using Hero.Voxel.Game.Runtime.Unity;
 using Hero.Voxel.Render.Runtime.Unity;
 using Hero.Voxel.Runtime.Assets;
 using UnityEditor;
@@ -34,6 +35,12 @@ namespace VoxelStore.Preview.Capture.Editor
             "Library/Capture/AvatarMotionGallery";
         private const string CandidateEnvironment =
             "VOXEL_STORE_PREVIEW_CANDIDATES";
+        private const string OrchestrationProofEquipmentId =
+            "equipment.axe-03";
+        private const string OrchestrationBodyPose =
+            "Attack";
+        private const string OrchestrationEquipmentPose =
+            "Attack.V1";
 
         static AvatarMotionCaptureRunner()
         {
@@ -193,13 +200,13 @@ namespace VoxelStore.Preview.Capture.Editor
                 {
                     ProofSubject subject =
                         scene.RequireSubject(unit.Id);
-                    foreach (PreviewClipContract clip in
-                             unit.RequiredClips.OrderBy(
+                    foreach (PreviewPoseContract clip in
+                             unit.RequiredPoses.OrderBy(
                                  x => x.Name,
                                  StringComparer.Ordinal))
                     {
                         CaptureStep[] steps =
-                            BuildSteps(clip.Name, clip.Loop);
+                            BuildSteps(clip.Loop);
                         subject.BeginClip(clip.Name);
                         Bounds clipBounds = subject.GetWorldBounds();
                         for (int i = 0; i < steps.Length; i++)
@@ -207,8 +214,7 @@ namespace VoxelStore.Preview.Capture.Editor
                             CaptureStep measurement = steps[i];
                             subject.Sample(
                                 clip.Name,
-                                measurement.Phase,
-                                measurement.MoveReference);
+                                measurement.Phase);
                             clipBounds.Encapsulate(
                                 subject.GetWorldBounds());
                         }
@@ -222,8 +228,7 @@ namespace VoxelStore.Preview.Capture.Editor
                             CaptureStep step = steps[i];
                             subject.Sample(
                                 clip.Name,
-                                step.Phase,
-                                step.MoveReference);
+                                step.Phase);
                             subject.Validate(
                                 unit.Id,
                                 clip.Name,
@@ -242,7 +247,7 @@ namespace VoxelStore.Preview.Capture.Editor
                         }
                     }
 
-                    foreach (PreviewFamilyContract family in
+                    foreach (PreviewPoseFamilyContract family in
                              unit.Comparisons.OrderBy(
                                  x => x.Family,
                                  StringComparer.Ordinal))
@@ -276,21 +281,8 @@ namespace VoxelStore.Preview.Capture.Editor
                              phaseIndex++)
                         {
                             float phase = family.Phases[phaseIndex];
-                            bool moveReference =
-                                string.Equals(
-                                    unit.Kind,
-                                    "equipment",
-                                    StringComparison.Ordinal) &&
-                                (family.Family.StartsWith(
-                                     "Attack",
-                                     StringComparison.Ordinal) ||
-                                 family.Family.StartsWith(
-                                     "Drop",
-                                     StringComparison.Ordinal)) &&
-                                phase >= 0.5f;
                             comparison.SampleNormalized(
-                                phase,
-                                moveReference);
+                                phase);
                             for (int viewIndex = 0;
                                  viewIndex < family.Views.Length;
                                  viewIndex++)
@@ -311,6 +303,45 @@ namespace VoxelStore.Preview.Capture.Editor
                                     stableFrames: 1);
                             }
                         }
+                    }
+                    if (string.Equals(
+                            unit.Id,
+                            OrchestrationProofEquipmentId,
+                            StringComparison.Ordinal) &&
+                        subject is EquipmentSubject equipmentProof)
+                    {
+                        equipmentProof.BeginClip(
+                            OrchestrationEquipmentPose);
+                        equipmentProof.Sample(
+                            OrchestrationEquipmentPose,
+                            0.55f);
+                        scene.World.SubmitNow();
+                        scene.Focus(
+                            equipmentProof.GetWorldBounds(),
+                            alternateView: false);
+                        await GameViewCapture.CaptureAsync(
+                            OutputDirectory,
+                            OrchestrationCheckpoint(
+                                unit.Id,
+                                "equipment-only"),
+                            stableFrames: 1);
+
+                        equipmentProof.BeginCoordinatedPoses(
+                            OrchestrationBodyPose,
+                            OrchestrationEquipmentPose);
+                        equipmentProof.SampleCoordinated(
+                            bodyPhase: 0.25f,
+                            equipmentPhase: 0.75f);
+                        scene.World.SubmitNow();
+                        scene.Focus(
+                            equipmentProof.GetWorldBounds(),
+                            alternateView: false);
+                        await GameViewCapture.CaptureAsync(
+                            OutputDirectory,
+                            OrchestrationCheckpoint(
+                                unit.Id,
+                                "body-p0250-equipment-p0750"),
+                            stableFrames: 1);
                     }
                 }
             }
@@ -336,40 +367,27 @@ namespace VoxelStore.Preview.Capture.Editor
         }
 
         private static CaptureStep[] BuildSteps(
-            string clipName,
             bool loop)
         {
-            string family =
-                clipName.Split('.')[0];
             if (loop)
             {
                 return new[]
                 {
-                    new CaptureStep(0f, false, false, "p000"),
-                    new CaptureStep(0.5f, false, false, "p500"),
-                    new CaptureStep(1f, false, false, "p1000"),
-                    new CaptureStep(0.5f, false, true, "p500-alt")
+                    new CaptureStep(0f, false, "p000"),
+                    new CaptureStep(0.5f, false, "p500"),
+                    new CaptureStep(1f, false, "p1000"),
+                    new CaptureStep(0.5f, true, "p500-alt")
                 };
             }
 
-            bool movingReference =
-                string.Equals(
-                    family,
-                    "Attack",
-                    StringComparison.Ordinal) ||
-                string.Equals(
-                    family,
-                    "Drop",
-                    StringComparison.Ordinal);
             return new[]
             {
-                new CaptureStep(0.15f, false, false, "p150"),
-                new CaptureStep(0.55f, movingReference, false, "p550"),
-                new CaptureStep(1f, movingReference, false, "p1000"),
-                new CaptureStep(0.55f, movingReference, true, "p550-alt")
+                new CaptureStep(0.15f, false, "p150"),
+                new CaptureStep(0.55f, false, "p550"),
+                new CaptureStep(1f, false, "p1000"),
+                new CaptureStep(0.55f, true, "p550-alt")
             };
         }
-
         private static string Checkpoint(
             string assetId,
             string clipName,
@@ -393,22 +411,26 @@ namespace VoxelStore.Preview.Capture.Editor
             "__" +
             view;
 
+        private static string OrchestrationCheckpoint(
+            string assetId,
+            string caseName) =>
+            assetId +
+            "__orchestration__" +
+            caseName;
+
         private readonly struct CaptureStep
         {
             public CaptureStep(
                 float phase,
-                bool moveReference,
                 bool alternateView,
                 string suffix)
             {
                 Phase = phase;
-                MoveReference = moveReference;
                 AlternateView = alternateView;
                 Suffix = suffix;
             }
 
             public float Phase { get; }
-            public bool MoveReference { get; }
             public bool AlternateView { get; }
             public string Suffix { get; }
         }
@@ -804,8 +826,7 @@ namespace VoxelStore.Preview.Capture.Editor
                 string clipName);
             public abstract void Sample(
                 string clipName,
-                float phase,
-                bool moveReference);
+                float phase);
             public abstract Bounds GetWorldBounds();
             public abstract void Validate(
                 string assetId,
@@ -870,14 +891,24 @@ namespace VoxelStore.Preview.Capture.Editor
                     Vector3.zero,
                     Quaternion.identity,
                     Vector3.one);
-                _actor.RootTrack.Select(
-                    new[] { clipName });
+                VoxelActorPoseOrchestrator.Apply(
+                    _actor,
+                    new VoxelActorPosePlan(
+                        new[]
+                        {
+                            VoxelActorPoseCommand.Play(
+                                VoxelActorPoseTarget.Root,
+                                new VoxelPoseSelection(
+                                    new[]
+                                    {
+                                        new VoxelPoseName(clipName)
+                                    }))
+                        }));
             }
 
             public override void Sample(
                 string clipName,
-                float phase,
-                bool moveReference)
+                float phase)
             {
                 SelectIfNeeded(
                     _actor.RootTrack,
@@ -980,17 +1011,28 @@ namespace VoxelStore.Preview.Capture.Editor
                     new[] { "Idle" });
                 _holder.RootTrack.SampleNormalized(
                     0.5f);
-                _attachedTrack.Select(
-                    new[] { clipName });
+                VoxelActorPoseOrchestrator.Apply(
+                    _holder,
+                    new VoxelActorPosePlan(
+                        new[]
+                        {
+                            VoxelActorPoseCommand.Play(
+                                VoxelActorPoseTarget.Binding(
+                                    _binding),
+                                new VoxelPoseSelection(
+                                    new[]
+                                    {
+                                        new VoxelPoseName(
+                                            clipName)
+                                    }))
+                        }));
                 _standaloneTrack.Select(
                     new[] { clipName });
-                _holder.Refresh();
             }
 
             public override void Sample(
                 string clipName,
-                float phase,
-                bool moveReference)
+                float phase)
             {
                 SelectIfNeeded(
                     _attachedTrack,
@@ -999,24 +1041,89 @@ namespace VoxelStore.Preview.Capture.Editor
                     _standaloneTrack,
                     clipName);
 
-                if (moveReference)
-                {
-                    Vector3 moved =
-                        HolderPosition +
-                        new Vector3(
-                            phase * 1.8f,
-                            0f,
-                            -phase * 0.9f);
-                    _holder.SetWorldTransform(
-                        moved,
-                        Quaternion.identity,
-                        Vector3.one);
-                }
                 _attachedTrack.SampleNormalized(
                     phase);
                 _standaloneTrack.SampleNormalized(
                     phase);
+                ApplyReferencePosition(
+                    phase);
                 _holder.Refresh();
+            }
+
+            public void BeginCoordinatedPoses(
+                string bodyPose,
+                string equipmentPose)
+            {
+                _holder.Reset();
+                _holder.SetWorldTransform(
+                    HolderPosition,
+                    Quaternion.identity,
+                    Vector3.one);
+                _standaloneTrack.SetWorldTransform(
+                    StandalonePosition,
+                    Quaternion.identity,
+                    Vector3.one);
+
+                VoxelActorPoseOrchestrator.Apply(
+                    _holder,
+                    new VoxelActorPosePlan(
+                        new[]
+                        {
+                            VoxelActorPoseCommand.Play(
+                                VoxelActorPoseTarget.Root,
+                                new VoxelPoseSelection(
+                                    new[]
+                                    {
+                                        new VoxelPoseName(
+                                            bodyPose)
+                                    })),
+                            VoxelActorPoseCommand.Play(
+                                VoxelActorPoseTarget.Binding(
+                                    _binding),
+                                new VoxelPoseSelection(
+                                    new[]
+                                    {
+                                        new VoxelPoseName(
+                                            equipmentPose)
+                                    }))
+                        }));
+                _standaloneTrack.Select(
+                    new[] { equipmentPose });
+            }
+
+            public void SampleCoordinated(
+                float bodyPhase,
+                float equipmentPhase)
+            {
+                _holder.RootTrack.SampleNormalized(
+                    bodyPhase);
+                _attachedTrack.SampleNormalized(
+                    equipmentPhase);
+                _standaloneTrack.SampleNormalized(
+                    equipmentPhase);
+                ApplyReferencePosition(
+                    equipmentPhase);
+                _holder.Refresh();
+            }
+
+            private void ApplyReferencePosition(
+                float phase)
+            {
+                float influence =
+                    _attachedTrack.ReferenceInfluence;
+                Vector3 reference = HolderPosition;
+                if (influence < 0.9999f)
+                {
+                    reference += new Vector3(
+                        phase * 1.8f,
+                        0f,
+                        -phase * 0.9f);
+                }
+
+                _holder.SetWorldTransform(
+                    reference,
+                    Quaternion.identity,
+                    Vector3.one);
             }
 
             public override Bounds GetWorldBounds()

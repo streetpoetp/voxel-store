@@ -41,7 +41,7 @@ internal static class AnimationVisualReview
 
     internal static AnimationVisualReviewValidation Validate(
         string assetId,
-        IReadOnlyList<PreviewPlanFamily> comparisons,
+        IReadOnlyList<PreviewPlanPoseFamily> comparisons,
         string captureReportPath,
         string visualReviewPath)
     {
@@ -80,7 +80,7 @@ internal static class AnimationVisualReview
         {
             if (!expectedByFamily.TryGetValue(
                     family.Family,
-                    out PreviewPlanFamily? expected))
+                    out PreviewPlanPoseFamily? expected))
                 throw new InvalidDataException(
                     $"Animation visual review contains unexpected family '{family.Family}'.");
             if (string.IsNullOrWhiteSpace(family.Summary))
@@ -171,7 +171,7 @@ internal static class AnimationVisualReview
 
         var byFamily = new Dictionary<string, List<string>>(
             StringComparer.Ordinal);
-        foreach (PreviewPlanFamily family in comparisons)
+        foreach (PreviewPlanPoseFamily family in comparisons)
         {
             List<string> required =
                 ExpectedCheckpoints(assetId, family).ToList();
@@ -197,7 +197,7 @@ internal static class AnimationVisualReview
 
     internal static IReadOnlyList<string> ExpectedCheckpoints(
         string assetId,
-        PreviewPlanFamily family)
+        PreviewPlanPoseFamily family)
     {
         if (string.IsNullOrWhiteSpace(assetId))
             throw new ArgumentException(

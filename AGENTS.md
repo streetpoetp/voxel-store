@@ -14,9 +14,8 @@
 - `Assets/**` owns reusable product content, including model-owned physical attachment frames and attachment metadata.
 - `Styles/**` owns reusable visual grammar; a collection is not a style family.
 - `Collections/**` owns desired reusable asset coverage; collections select assets but do not contain or own their published identity.
-- `Store/**` owns global store configuration, numeric authoring policy, reusable animation taxonomy/templates, and retired identity history.
-- `Store/animation-profiles.yaml` owns reusable visual animation-family/loop policy. `Store/AnimationTemplates/*.yaml` owns versioned reusable choreography for those families; template approval evidence binds a reviewed revision/provider/adaptation contract. Each asset manifest selects one applicable profile. Template-managed `*.voxel.yaml` stays geometry-only; Tool composes the selected template plus any explicit local override into an effective in-memory VoxelSpec for Hero.Voxel compilation.
-
+- `Store/**` owns global store configuration, numeric authoring policy, reusable animation profile/template policy, and retired identity history.
+- `Store/animation-profiles.yaml` owns reusable visual pose-family/loop policy. Pose-family names are opaque model-local animation addresses; only a terminal canonical `.V<n>` suffix identifies an authored take variant. `Store/AnimationTemplates/*.yaml` owns versioned reusable choreography for those families; template approval evidence binds a reviewed revision/provider/adaptation contract. Each asset manifest selects one applicable profile. Template-managed `*.voxel.yaml` stays geometry-only; Tool composes the selected template plus any explicit local override into an effective in-memory VoxelSpec for Hero.Voxel compilation.
 ## Canonical model identity
 
 - Active reusable models live at `Assets/Avatars/<ModelName>` or `Assets/Equipment/<ModelName>` and use `source.base: ./Source/<ModelName>`.
@@ -41,8 +40,7 @@
 - Store metadata may own visual identity, style family, palette, bounds, physical compatibility family, mount sockets, and authoring evidence.
 - Do not add damage, rarity, class, inventory rules, AI, progression, economy, combat balance, or other game-specific semantics.
 - Avatars and equipment are independent assemblies. Do not create precomposed avatar/equipment variants or per-pair correction records.
-- Resolve animation authority at Intent before Source: Tool enumerates structurally compatible profiles, while the agent/human makes the semantic choreography choice. Reuse first; extend an existing equipment profile when only a compatible form is missing; create a profile only for a genuinely new motion archetype; treat `new-family-required` as an explicit design stop. At Source, author geometry/pivots/sockets only and consume current approved reusable templates for the resolved profile. Tool composes the default plus V1/V2/V3 without copying curves into model YAML. Provisional candidate motion cannot publish.
-
+- Resolve animation authority at Intent before Source: Tool enumerates structurally compatible profiles, while the agent/human makes the semantic choreography choice. Reuse first; extend an existing equipment profile when only a compatible form is missing; create a profile only for a genuinely new motion archetype; treat `new-family-required` as an explicit design stop. Do not invent pose families merely for uniformity. At Source, author geometry/pivots/sockets only and consume current approved reusable templates for the resolved profile. Tool composes the default plus V1/V2/V3 as meaningfully different effective takes without copying curves into model YAML. An explicitly selected candidate may use a provisional template only for comparison proof; provisional pose animation cannot publish.
 ## Maintenance
 
 - Begin from deterministic `Tool` scan/plan output.

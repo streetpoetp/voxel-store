@@ -11,7 +11,7 @@ internal static class AnimationVisualReviewTests
         Directory.CreateDirectory(root);
         try
         {
-            var family = new PreviewPlanFamily(
+            var family = new PreviewPlanPoseFamily(
                 "Attack",
                 false,
                 new[] { "Attack", "Attack.V1", "Attack.V2", "Attack.V3" },
@@ -89,7 +89,7 @@ internal static class AnimationVisualReviewTests
 
     private static AnimationVisualReviewDocument CreateDocument(
         string assetId,
-        PreviewPlanFamily family)
+        PreviewPlanPoseFamily family)
     {
         var takes = family.Takes.ToArray();
         var result = new AnimationFamilyVisualReview
@@ -124,7 +124,7 @@ internal static class AnimationVisualReviewTests
         string report,
         string root,
         string assetId,
-        PreviewPlanFamily family,
+        PreviewPlanPoseFamily family,
         bool omitLast)
     {
         string[] checkpoints =
