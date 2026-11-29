@@ -3787,7 +3787,7 @@ var bodyPart = new Hero.Voxel.Tool.CompiledPart(
     null,
     "opaque",
     new Hero.Voxel.Tool.CompiledTransform(new Hero.Voxel.Tool.Int3(0, 0, 0)),
-    new Hero.Voxel.Tool.Float3(1, 2, 3),
+    new Hero.Voxel.Tool.Float3(2.5f, 3.5f, 3),
     new Hero.Voxel.Tool.Int3(4, 5, 6),
     new[]
     {
@@ -3815,6 +3815,71 @@ var rigidBody = new Hero.Voxel.Tool.VoxelCompilation(
     AssemblyOrigin = new Hero.Voxel.Tool.CompiledAssemblyOrigin("Body")
 };
 StoreEngine.ValidateRigidBodyAvatar(rigidBody);
+
+var integerCenteredBodyPart = bodyPart with
+{
+    Pivot = new Hero.Voxel.Tool.Float3(1f, 1f, 0f),
+    Voxels = new[]
+    {
+        new Hero.Voxel.Tool.VoxelCell(0, 0, 0, 0),
+        new Hero.Voxel.Tool.VoxelCell(1, 1, 1, 0)
+    }
+};
+StoreEngine.ValidateRigidBodyAvatar(
+    rigidBody with { Parts = new[] { integerCenteredBodyPart } });
+
+ExpectFailure(
+    () => StoreEngine.ValidateRigidBodyAvatar(
+        rigidBody with
+        {
+            Parts = new[]
+            {
+                bodyPart with
+                {
+                    Pivot = new Hero.Voxel.Tool.Float3(2f, 3.5f, 3f)
+                }
+            }
+        }),
+    "canonical bottom-center");
+ExpectFailure(
+    () => StoreEngine.ValidateRigidBodyAvatar(
+        rigidBody with
+        {
+            Parts = new[]
+            {
+                bodyPart with
+                {
+                    Pivot = new Hero.Voxel.Tool.Float3(2.5f, 3f, 3f)
+                }
+            }
+        }),
+    "canonical bottom-center");
+ExpectFailure(
+    () => StoreEngine.ValidateRigidBodyAvatar(
+        rigidBody with
+        {
+            Parts = new[]
+            {
+                bodyPart with
+                {
+                    Pivot = new Hero.Voxel.Tool.Float3(2.5f, 3.5f, 4f)
+                }
+            }
+        }),
+    "canonical bottom-center");
+ExpectFailure(
+    () => StoreEngine.ValidateRigidBodyAvatar(
+        rigidBody with
+        {
+            Parts = new[]
+            {
+                bodyPart with
+                {
+                    Pivot = new Hero.Voxel.Tool.Float3(2.5f, 3.5f, 2f)
+                }
+            }
+        }),
+    "canonical bottom-center");
 CompatibilityPoseEvaluation translatedCompatibility =
     StoreEngine.EvaluateCompatibilityPose(
         rigidBody,

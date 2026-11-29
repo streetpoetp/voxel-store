@@ -2425,6 +2425,24 @@ public sealed class StoreEngine
             throw new InvalidDataException("Rigid-body avatar Body must be an untransformed root part.");
         if (body.Voxels.Count == 0)
             throw new InvalidDataException("Rigid-body avatar Body must contain voxel geometry.");
+
+        int minX = body.Voxels.Min(x => x.X);
+        int maxX = body.Voxels.Max(x => x.X);
+        int minY = body.Voxels.Min(x => x.Y);
+        int maxY = body.Voxels.Max(x => x.Y);
+        int minZ = body.Voxels.Min(x => x.Z);
+        var expectedPivot = new Float3(
+            (minX + maxX + 1) / 2f,
+            (minY + maxY + 1) / 2f,
+            minZ);
+        if (body.Pivot != expectedPivot)
+        {
+            throw new InvalidDataException(
+                $"Rigid-body avatar Body pivot must be canonical bottom-center " +
+                $"[{expectedPivot.X}, {expectedPivot.Y}, {expectedPivot.Z}], " +
+                $"actual=[{body.Pivot.X}, {body.Pivot.Y}, {body.Pivot.Z}].");
+        }
+
         if (compilation.AssemblyOrigin == null ||
             !string.Equals(compilation.AssemblyOrigin.PartName, "Body", StringComparison.Ordinal))
             throw new InvalidDataException("Rigid-body avatar assemblyOrigin must be Body.");
