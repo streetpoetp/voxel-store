@@ -247,11 +247,17 @@ public sealed class AnimationReviewEvidence
     public string HeroStudioRevision { get; set; } = string.Empty;
     public string HeroVoxelWorkflowSha256 { get; set; } = string.Empty;
     public string CaptureReportSha256 { get; set; } = string.Empty;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TemplateApplicationSha256 { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? VisualReviewSha256 { get; set; }
     public List<string> ReviewedClips { get; set; } = new();
     public Dictionary<string, List<string>> ClipCheckpoints { get; set; } =
         new(StringComparer.Ordinal);
     public Dictionary<string, string> CaptureImageSha256 { get; set; } =
         new(StringComparer.Ordinal);
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, List<string>>? FamilyComparisonCheckpoints { get; set; }
 }
 public static class ContractYaml
 {

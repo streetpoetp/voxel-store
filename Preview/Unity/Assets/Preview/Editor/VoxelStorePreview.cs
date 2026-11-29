@@ -35,6 +35,8 @@ namespace VoxelStore.Preview.Editor
         public string AnimationProfile;
         public PreviewClipContract[] RequiredClips =
             Array.Empty<PreviewClipContract>();
+        public PreviewFamilyContract[] Comparisons =
+            Array.Empty<PreviewFamilyContract>();
         public bool Candidate;
     }
 
@@ -43,6 +45,16 @@ namespace VoxelStore.Preview.Editor
     {
         public string Name;
         public bool Loop;
+    }
+
+    [Serializable]
+    internal sealed class PreviewFamilyContract
+    {
+        public string Family;
+        public bool Loop;
+        public string[] Takes = Array.Empty<string>();
+        public float[] Phases = Array.Empty<float>();
+        public string[] Views = Array.Empty<string>();
     }
 
     internal sealed class BakedPreviewUnit
@@ -244,6 +256,26 @@ namespace VoxelStore.Preview.Editor
                         clip == null ||
                         string.IsNullOrWhiteSpace(clip.Name)))
                     throw new InvalidDataException("preview-plan contains an incomplete unit.");
+                if (unit.Comparisons == null ||
+                    unit.Comparisons.Length == 0 ||
+                    unit.Comparisons.Any(comparison =>
+                        comparison == null ||
+                        string.IsNullOrWhiteSpace(comparison.Family) ||
+                        comparison.Takes == null ||
+                        comparison.Takes.Length != 4 ||
+                        comparison.Takes.Any(string.IsNullOrWhiteSpace) ||
+                        comparison.Takes.Distinct(StringComparer.Ordinal).Count() != 4 ||
+                        comparison.Phases == null ||
+                        comparison.Phases.Length < 2 ||
+                        comparison.Phases[0] < 0f ||
+                        comparison.Phases[^1] > 1f ||
+                        comparison.Phases.Zip(
+                            comparison.Phases.Skip(1),
+                            (left, right) => left >= right).Any(invalid => invalid) ||
+                        comparison.Views == null ||
+                        comparison.Views.Length < 2))
+                    throw new InvalidDataException(
+                        "preview-plan contains an incomplete comparison family.");
                 if (!ids.Add(unit.Id))
                     throw new InvalidDataException("preview-plan contains duplicate asset id: " + unit.Id);
             }

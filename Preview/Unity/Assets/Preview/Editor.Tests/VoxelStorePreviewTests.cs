@@ -20,7 +20,11 @@ namespace VoxelStore.Preview.Editor.Tests
             "\"GeneratedVox\":\"Assets/A/Source/A.generated.vox\"," +
             "\"GeneratedAnimation\":\"Assets/A/Source/A.animation.generated.yaml\"," +
             "\"AnimationProfile\":\"avatar.grounded\",\"RequiredClips\":[" +
-            "{\"Name\":\"Idle\",\"Loop\":true},{\"Name\":\"Attack\",\"Loop\":false}]}";
+            "{\"Name\":\"Idle\",\"Loop\":true},{\"Name\":\"Idle.V1\",\"Loop\":true}," +
+            "{\"Name\":\"Idle.V2\",\"Loop\":true},{\"Name\":\"Idle.V3\",\"Loop\":true}]," +
+            "\"Comparisons\":[{\"Family\":\"Idle\",\"Loop\":true," +
+            "\"Takes\":[\"Idle\",\"Idle.V1\",\"Idle.V2\",\"Idle.V3\"]," +
+            "\"Phases\":[0,0.5,1],\"Views\":[\"front-three-quarter\",\"alternate-three-quarter\"]}]}";
 
         [Test]
         public void PreviewHasNoStoreRuntimeAssembly()
@@ -82,14 +86,21 @@ namespace VoxelStore.Preview.Editor.Tests
                     new[]
                     {
                         ("Idle", true),
-                        ("Attack", false)
+                        ("Idle.V1", true),
+                        ("Idle.V2", true),
+                        ("Idle.V3", true)
                     }));
             InvalidOperationException missing =
                 Assert.Throws<InvalidOperationException>(
                     () => PreviewVariantCoverage.ValidateInventory(
                         unit,
-                        new[] { ("Idle", true) }));
-            StringAssert.Contains("Attack", missing.Message);
+                        new[]
+                        {
+                            ("Idle", true),
+                            ("Idle.V1", true),
+                            ("Idle.V2", true)
+                        }));
+            StringAssert.Contains("Idle.V3", missing.Message);
             InvalidOperationException wrongLoop =
                 Assert.Throws<InvalidOperationException>(
                     () => PreviewVariantCoverage.ValidateInventory(
@@ -97,7 +108,9 @@ namespace VoxelStore.Preview.Editor.Tests
                         new[]
                         {
                             ("Idle", false),
-                            ("Attack", false)
+                            ("Idle.V1", true),
+                            ("Idle.V2", true),
+                            ("Idle.V3", true)
                         }));
             StringAssert.Contains("wrongLoop=[Idle]", wrongLoop.Message);
             InvalidOperationException unexpected =
@@ -107,7 +120,9 @@ namespace VoxelStore.Preview.Editor.Tests
                         new[]
                         {
                             ("Idle", true),
-                            ("Attack", false),
+                            ("Idle.V1", true),
+                            ("Idle.V2", true),
+                            ("Idle.V3", true),
                             ("Death", false)
                         }));
             StringAssert.Contains("unexpected=[Death]", unexpected.Message);
@@ -122,6 +137,19 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.AreEqual(
                 0,
                 PreviewPlanClient.Parse("{\"Units\":[]}").Units.Length);
+        }
+
+        [Test]
+        public void ParsePlanRejectsIncompleteComparisonInventory()
+        {
+            string invalid =
+                "{\"Units\":[" +
+                ValidUnitJson.Replace(
+                    "\"Idle.V3\"],\"Phases\"",
+                    "\"Idle.V2\"],\"Phases\"") +
+                "]}";
+            Assert.Throws<InvalidDataException>(
+                () => PreviewPlanClient.Parse(invalid));
         }
 
         [Test]

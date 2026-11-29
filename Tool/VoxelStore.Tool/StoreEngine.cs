@@ -91,6 +91,12 @@ public sealed class StoreSnapshot
     public bool Healthy => Assets.All(x => x.Published) && CoverageGaps.All(x => !x.Required);
 }
 public sealed record PreviewPlanClip(string Name, bool Loop);
+public sealed record PreviewPlanFamily(
+    string Family,
+    bool Loop,
+    IReadOnlyList<string> Takes,
+    IReadOnlyList<float> Phases,
+    IReadOnlyList<string> Views);
 public sealed record PreviewPlanUnit(
     string Id,
     string Kind,
@@ -101,6 +107,7 @@ public sealed record PreviewPlanUnit(
     string? GeneratedAnimation,
     string AnimationProfile,
     IReadOnlyList<PreviewPlanClip> RequiredClips,
+    IReadOnlyList<PreviewPlanFamily> Comparisons,
     bool Candidate);
 public sealed class PreviewPlan
 {
@@ -417,9 +424,10 @@ public sealed class StoreEngine
                     throw new InvalidDataException(
                         $"Preview candidate '{id}' does not have current valid generated content.");
                 HeroVoxelProvider.CompiledAsset compiled =
-                    _provider.Compile(
+                    CompileEffective(
                         asset,
-                        writeGenerated: false);
+                        writeGenerated: false,
+                        allowProvisional: true);
                 ValidatePublicationBudget(
                     compiled.Compilation.Parts.Sum(
                         x => x.Voxels.Count),
@@ -485,11 +493,62 @@ public sealed class StoreEngine
                                         identity.Motion));
                             })
                             .ToArray(),
+                        BuildPreviewComparisons(
+                            x.RequiredAnimationClips,
+                            animationProfiles),
                         candidateIds.Contains(x.Id) &&
                         !x.Published);
                 })
                 .ToList()
         };
+    }
+
+    internal static IReadOnlyList<PreviewPlanFamily> BuildPreviewComparisons(
+        IEnumerable<string> clipNames,
+        AnimationProfilePolicy animationProfiles)
+    {
+        return clipNames.Select(name =>
+            {
+                SemanticAnimationClipIdentity identity =
+                    SemanticAnimationClipName.Parse(
+                        name,
+                        animationProfiles.Families.Keys);
+                return new { Name = name, Identity = identity };
+            })
+            .GroupBy(
+                x => (x.Identity.Motion, x.Identity.Side),
+                x => x.Name)
+            .OrderBy(group => group.Key.Motion, StringComparer.Ordinal)
+            .ThenBy(group => group.Key.Side ?? string.Empty, StringComparer.Ordinal)
+            .Select(group =>
+            {
+                string family =
+                    group.Key.Motion +
+                    (group.Key.Side == null ? string.Empty : "." + group.Key.Side);
+                string[] takes =
+                {
+                    family,
+                    family + ".V1",
+                    family + ".V2",
+                    family + ".V3"
+                };
+                string[] actual = group.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+                if (!actual.SequenceEqual(
+                        takes.OrderBy(x => x, StringComparer.Ordinal),
+                        StringComparer.Ordinal))
+                    throw new InvalidDataException(
+                        $"Preview family '{family}' does not contain exact base/V1/V2/V3 takes.");
+                bool loop = animationProfiles.LoopFor(group.Key.Motion);
+                return new PreviewPlanFamily(
+                    family,
+                    loop,
+                    takes,
+                    loop
+                        ? new[] { 0f, 0.25f, 0.5f, 0.75f, 1f }
+                        : new[] { 0.15f, 0.35f, 0.55f, 0.8f, 1f },
+                    new[] { "front-three-quarter", "alternate-three-quarter" });
+            })
+            .ToArray();
     }
 
     private static string ToRepositoryRelative(string root, string absolutePath)
@@ -507,11 +566,166 @@ public sealed class StoreEngine
     }
 
 
+    internal AnimationTemplateApplicationEvidence ApplyAnimationTemplates(string assetId, bool provisional, bool write)
+    {
+        var asset = RequireAsset(assetId);
+        var store = LoadStorePolicy();
+        ValidateManifest(asset);
+        ValidateReference(asset);
+        if (IsReferenceDrivenDensity(asset.Manifest))
+            ValidateDensityEvidence(asset, store);
+        ValidateSource(asset);
+        return new AnimationTemplateWorkflow(_root, _provider)
+            .Apply(asset, AnimationProfilePolicy.Load(_root), provisional, write);
+    }
+
+    private AnimationTemplateSourcePlan ValidateTemplateApplication(
+        AssetRecord asset,
+        AnimationProfilePolicy profiles,
+        bool allowProvisional)
+    {
+        return new AnimationTemplateWorkflow(_root, _provider)
+            .Validate(
+                asset,
+                profiles,
+                allowProvisional);
+    }
+
+    internal bool StripInlineAnimations(
+        string assetId,
+        bool write)
+    {
+        AssetRecord asset = RequireAsset(assetId);
+        ValidateManifest(asset);
+        ValidateReference(asset);
+        return AnimationTemplateSource.StripInlineAnimations(
+            asset,
+            write);
+    }
+
+    internal IReadOnlyList<string> StripAllInlineAnimations(
+        bool write)
+    {
+        var changed = new List<string>();
+        foreach (AssetRecord asset in DiscoverAssets()
+                     .OrderBy(
+                         asset => asset.Manifest.Id,
+                         StringComparer.Ordinal))
+        {
+            if (AnimationTemplateSource.StripInlineAnimations(
+                    asset,
+                    write))
+                changed.Add(asset.Manifest.Id);
+        }
+        return changed;
+    }
+
+    private HeroVoxelProvider.CompiledAsset CompileEffective(
+        AssetRecord asset,
+        bool writeGenerated,
+        bool allowProvisional)
+    {
+        if (LoadStorePolicy().Version != 3)
+            return _provider.Compile(
+                asset,
+                writeGenerated);
+
+        AnimationProfilePolicy profiles =
+            AnimationProfilePolicy.Load(_root);
+        AnimationTemplateSourcePlan plan =
+            ValidateTemplateApplication(
+                asset,
+                profiles,
+                allowProvisional);
+        return _provider.Compile(
+            asset,
+            plan.Compilation,
+            writeGenerated);
+    }
+
+    internal IReadOnlyList<AnimationTemplateApproval> ApproveAnimationTemplates(
+        string assetId,
+        string captureReportPath,
+        string visualReviewPath)
+    {
+        AssetRecord asset = RequireAsset(assetId);
+        StorePolicy store = LoadStorePolicy();
+        ValidateManifest(asset);
+        ValidateReference(asset);
+        if (IsReferenceDrivenDensity(asset.Manifest))
+            ValidateDensityEvidence(asset, store);
+        ValidateSource(asset);
+
+        AnimationProfilePolicy policy =
+            AnimationProfilePolicy.Load(_root);
+        var workflow =
+            new AnimationTemplateWorkflow(_root, _provider);
+        AnimationTemplateSourcePlan plan = workflow.Validate(
+            asset,
+            policy,
+            allowProvisional: true);
+        HeroVoxelProvider.CompiledAsset compiled =
+            _provider.Compile(
+                asset,
+                plan.Compilation,
+                writeGenerated: false);
+        ProfileAnimationCoverage.Evaluate(
+                policy,
+                asset.Manifest,
+                compiled.Compilation.Animations)
+            .RequireComplete(asset.Manifest.Id);
+        ProfileAnimationQuality quality =
+            ProfileAnimationQuality.Evaluate(
+                policy,
+                asset.Manifest,
+                compiled.Compilation);
+        if (!quality.Complete)
+            throw new InvalidDataException(
+                "Template approval cannot accept mechanically invalid choreography.");
+
+        string[] clips = compiled.Compilation.Animations
+            .Select(x => x.Name)
+            .ToArray();
+        IReadOnlyList<PreviewPlanFamily> comparisons =
+            BuildPreviewComparisons(clips, policy);
+        AnimationVisualReviewValidation review =
+            AnimationVisualReview.Validate(
+                asset.Manifest.Id,
+                comparisons,
+                captureReportPath,
+                visualReviewPath);
+        return workflow.Approve(
+            asset,
+            policy,
+            review,
+            visualReviewPath);
+    }
+
     public void Generate(string assetId)
     {
         AssetRecord asset = RequireAsset(assetId);
-        _provider.Compile(asset, writeGenerated: true);
-        _provider.GenerateProof(asset);
+        if (LoadStorePolicy().Version == 3)
+        {
+            AnimationTemplateSourcePlan plan =
+                ValidateTemplateApplication(
+                    asset,
+                    AnimationProfilePolicy.Load(_root),
+                    allowProvisional: true);
+            _provider.Compile(
+                asset,
+                plan.Compilation,
+                writeGenerated: true);
+            _provider.GenerateProof(
+                asset,
+                plan.EffectiveSource);
+        }
+        else
+        {
+            _provider.Compile(
+                asset,
+                writeGenerated: true);
+            _provider.GenerateProof(asset);
+        }
     }
 
     public void SealReference(string assetId)
@@ -522,19 +736,53 @@ public sealed class StoreEngine
 
     public void Seal(string assetId)
     {
-        SealReference(assetId);
         AssetRecord asset = RequireAsset(assetId);
+        if (LoadStorePolicy().Version == 3)
+        {
+            var policy = AnimationProfilePolicy.Load(_root);
+            AnimationTemplateSourcePlan plan =
+                ValidateTemplateApplication(
+                    asset,
+                    policy,
+                    allowProvisional: false);
+            var compiled = _provider.Compile(
+                asset,
+                plan.Compilation,
+                writeGenerated: false);
+            ValidateAnimationReview(asset, compiled, policy);
+        }
+        SealReference(assetId);
         WriteProofAudit(asset);
     }
 
     public AnimationReviewEvidence AcceptAnimationReview(
         string assetId,
-        string captureReportPath)
+        string captureReportPath,
+        string? visualReviewPath = null)
     {
         AssetRecord asset = RequireAsset(assetId);
         AnimationProfilePolicy policy = AnimationProfilePolicy.Load(_root);
-        HeroVoxelProvider.CompiledAsset compiled =
-            _provider.Compile(asset, writeGenerated: false);
+        bool templateManaged =
+            File.Exists(AnimationTemplateProvenance.PathFor(asset));
+        HeroVoxelProvider.CompiledAsset compiled;
+        if (templateManaged || LoadStorePolicy().Version == 3)
+        {
+            AnimationTemplateSourcePlan plan =
+                ValidateTemplateApplication(
+                    asset,
+                    policy,
+                    allowProvisional: false);
+            compiled = _provider.Compile(
+                asset,
+                plan.Compilation,
+                writeGenerated: false);
+        }
+        else
+        {
+            compiled = _provider.Compile(
+                asset,
+                writeGenerated: false);
+        }
         ProfileAnimationCoverage coverage =
             ProfileAnimationCoverage.Evaluate(
                 policy,
@@ -612,6 +860,39 @@ public sealed class StoreEngine
             points.Sort(StringComparer.Ordinal);
         }
 
+        AnimationVisualReviewValidation? visualReview = null;
+        string evidenceDirectory =
+            Path.Combine(asset.ProofDirectory, "Animation");
+        Directory.CreateDirectory(evidenceDirectory);
+        string acceptedVisualReview =
+            Path.Combine(
+                evidenceDirectory,
+                "visual-review.accepted.json");
+        if (templateManaged)
+        {
+            if (string.IsNullOrWhiteSpace(visualReviewPath))
+                throw new InvalidDataException(
+                    "Template-managed animation review requires explicit visual-review JSON.");
+            IReadOnlyList<PreviewPlanFamily> comparisons =
+                BuildPreviewComparisons(clips, policy);
+            visualReview =
+                AnimationVisualReview.Validate(
+                    asset.Manifest.Id,
+                    comparisons,
+                    report,
+                    visualReviewPath);
+            File.Copy(
+                Path.GetFullPath(visualReviewPath),
+                acceptedVisualReview,
+                overwrite: true);
+            if (!string.Equals(
+                    EvidenceHash.HashFile(acceptedVisualReview),
+                    visualReview.VisualReviewSha256,
+                    StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException(
+                    "Accepted visual-review copy changed while recording evidence.");
+        }
+
         HeroVoxelProvider.Resolution provider = _provider.Resolve();
         string generatedAnimation = compiled.GeneratedAnimationPath
             ?? throw new InvalidDataException(
@@ -635,14 +916,23 @@ public sealed class StoreEngine
                     "animation-profiles.yaml")),
             HeroStudioRevision = provider.Lock.HeroStudioRevision,
             HeroVoxelWorkflowSha256 = provider.Lock.WorkflowSha256,
-            CaptureReportSha256 = EvidenceHash.HashFile(report),
+            CaptureReportSha256 =
+                visualReview?.CaptureReportSha256 ??
+                EvidenceHash.HashFile(report),
+            TemplateApplicationSha256 = templateManaged
+                ? EvidenceHash.HashFile(AnimationTemplateProvenance.PathFor(asset))
+                : null,
+            VisualReviewSha256 =
+                visualReview?.VisualReviewSha256,
             ReviewedClips = clips.ToList(),
             ClipCheckpoints = checkpoints,
-            CaptureImageSha256 = imageHashes
+            CaptureImageSha256 = imageHashes,
+            FamilyComparisonCheckpoints =
+                visualReview?.ComparisonCheckpoints.ToDictionary(
+                    pair => pair.Key,
+                    pair => pair.Value,
+                    StringComparer.Ordinal)
         };
-        string evidenceDirectory =
-            Path.Combine(asset.ProofDirectory, "Animation");
-        Directory.CreateDirectory(evidenceDirectory);
         File.WriteAllText(
             Path.Combine(
                 evidenceDirectory,
@@ -831,11 +1121,23 @@ public sealed class StoreEngine
         AddGate(health, "reference", () => ValidateReference(asset));
         if (IsReferenceDrivenDensity(asset.Manifest))
             AddGate(health, "density", () => ValidateDensityEvidence(asset, policy));
-        AddGate(health, "source", () => ValidateSource(asset));
+        AddGate(health, "source", () =>
+        {
+            string source = ValidateSource(asset);
+            if (policy.Version == 3)
+                ValidateTemplateApplication(
+                    asset,
+                    animationProfiles,
+                    allowProvisional: true);
+            return source;
+        });
         HeroVoxelProvider.CompiledAsset? compiled = null;
         AddGate(health, "generation", () =>
         {
-            compiled = _provider.Compile(asset, writeGenerated: false);
+            compiled = CompileEffective(
+                asset,
+                writeGenerated: false,
+                allowProvisional: true);
             if (asset.Manifest.Kind == "avatar")
                 ValidateRigidBodyAvatar(compiled.Compilation);
             else
@@ -898,9 +1200,15 @@ public sealed class StoreEngine
         });
         AddGate(health, "animation-proof", () =>
         {
-            compiled ??= _provider.Compile(
+            compiled ??= CompileEffective(
                 asset,
-                writeGenerated: false);
+                writeGenerated: false,
+                allowProvisional: true);
+            if (policy.Version == 3)
+                ValidateTemplateApplication(
+                    asset,
+                    animationProfiles,
+                    allowProvisional: false);
             return ValidateAnimationReview(
                 asset,
                 compiled,
@@ -909,7 +1217,10 @@ public sealed class StoreEngine
         AddGate(health, "proof", () => ValidateProof(asset));
         AddGate(health, "budget", () =>
         {
-            compiled ??= _provider.Compile(asset, writeGenerated: false);
+            compiled ??= CompileEffective(
+                asset,
+                writeGenerated: false,
+                allowProvisional: true);
             int voxels = compiled.Compilation.Parts.Sum(x => x.Voxels.Count);
             ValidatePublicationBudget(voxels, compiled.Compilation.Parts.Count, policy.Budget);
             return $"{voxels} voxels, {compiled.Compilation.Parts.Count} parts";
@@ -1442,20 +1753,50 @@ public sealed class StoreEngine
                 StringComparison.Ordinal))
             throw new InvalidDataException(
                 "Animation review profile is stale.");
+        bool templateManaged =
+            File.Exists(AnimationTemplateProvenance.PathFor(asset)) ||
+            LoadStorePolicy().Version == 3;
+        if (templateManaged)
+        {
+            string templateApplication =
+                AnimationTemplateProvenance.PathFor(asset);
+            if (!File.Exists(templateApplication) ||
+                evidence.TemplateApplicationSha256 !=
+                EvidenceHash.HashFile(templateApplication))
+                throw new InvalidDataException(
+                    "Animation review template application hash is stale.");
+            string visualReview =
+                Path.Combine(
+                    asset.ProofDirectory,
+                    "Animation",
+                    "visual-review.accepted.json");
+            if (!File.Exists(visualReview) ||
+                !IsSha256(evidence.VisualReviewSha256) ||
+                !string.Equals(
+                    evidence.VisualReviewSha256,
+                    EvidenceHash.HashFile(visualReview),
+                    StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException(
+                    "Animation review visual judgment is missing or stale.");
+        }
 
         HeroVoxelProvider.Resolution provider = _provider.Resolve();
         string generatedAnimation = compiled.GeneratedAnimationPath
             ?? throw new InvalidDataException(
                 "Animation review requires generated animation output.");
-        var expectedHashes = new[]
+        var expectedHashes = new List<(string Actual, string Expected, string Label)>
         {
             (evidence.ManifestSha256, EvidenceHash.HashFile(asset.ManifestPath), "manifest"),
-            (evidence.SourceSha256, EvidenceHash.HashFile(asset.SourceBase + ".voxel.yaml"), "source"),
             (evidence.PaletteSha256, EvidenceHash.HashFile(asset.PalettePath), "palette"),
             (evidence.GeneratedAnimationSha256, EvidenceHash.HashFile(generatedAnimation), "generated animation"),
             (evidence.AnimationProfilesSha256, EvidenceHash.HashFile(
                 Path.Combine(_root, "Store", "animation-profiles.yaml")), "animation profile policy")
         };
+        if (!templateManaged)
+            expectedHashes.Add(
+                (evidence.SourceSha256,
+                 EvidenceHash.HashFile(asset.SourceBase + ".voxel.yaml"),
+                 "source"));
         foreach ((string actual, string expected, string label) in expectedHashes)
         {
             if (!string.Equals(
@@ -1500,6 +1841,38 @@ public sealed class StoreEngine
                         StringComparison.Ordinal)))
                 throw new InvalidDataException(
                     $"Animation review checkpoints are incomplete for '{clip}'.");
+        }
+        if (templateManaged)
+        {
+            IReadOnlyList<PreviewPlanFamily> comparisons =
+                BuildPreviewComparisons(
+                    expectedClips,
+                    animationProfiles);
+            if (evidence.FamilyComparisonCheckpoints == null ||
+                evidence.FamilyComparisonCheckpoints.Count !=
+                comparisons.Count)
+                throw new InvalidDataException(
+                    "Animation review comparative family evidence is incomplete.");
+            foreach (PreviewPlanFamily comparison in comparisons)
+            {
+                if (!evidence.FamilyComparisonCheckpoints.TryGetValue(
+                        comparison.Family,
+                        out List<string>? actual))
+                    throw new InvalidDataException(
+                        $"Animation review is missing comparative evidence for '{comparison.Family}'.");
+                string[] expected =
+                    AnimationVisualReview.ExpectedCheckpoints(
+                            asset.Manifest.Id,
+                            comparison)
+                        .OrderBy(x => x, StringComparer.Ordinal)
+                        .ToArray();
+                if (!actual.OrderBy(x => x, StringComparer.Ordinal)
+                        .SequenceEqual(
+                            expected,
+                            StringComparer.Ordinal))
+                    throw new InvalidDataException(
+                        $"Animation review comparative evidence is stale for '{comparison.Family}'.");
+            }
         }
         if (!IsSha256(evidence.CaptureReportSha256) ||
             evidence.CaptureImageSha256.Count == 0 ||
@@ -1665,13 +2038,23 @@ public sealed class StoreEngine
                      .Where(x => x.Manifest.Kind == "avatar" && health[x.Manifest.Id].BasePublished)
                      .OrderBy(x => x.Manifest.Id, StringComparer.Ordinal))
         {
-            VoxelCompilation avatarCompilation = _provider.Compile(avatar, false).Compilation;
+            VoxelCompilation avatarCompilation =
+                CompileEffective(
+                    avatar,
+                    writeGenerated: false,
+                    allowProvisional: false)
+                .Compilation;
             ValidateRigidBodyAvatar(avatarCompilation);
             animationProfiles.Resolve(avatar.Manifest);
 
             foreach (AssetRecord equipment in equipmentAssets)
             {
-                VoxelCompilation equipmentCompilation = _provider.Compile(equipment, false).Compilation;
+                VoxelCompilation equipmentCompilation =
+                    CompileEffective(
+                        equipment,
+                        writeGenerated: false,
+                        allowProvisional: false)
+                    .Compilation;
                 AssetAttachment attachment =
                     equipment.Manifest.Attachment
                     ?? throw new InvalidDataException("Equipment attachment metadata is missing.");
@@ -2443,7 +2826,15 @@ public sealed class StoreEngine
                 "generation" => "stale-reproducible",
                 _ => "regressed-evidence"
             };
-            return new MaintenanceJob(priority, "repair", asset.Manifest.Id, $"failed gate: {gate}");
+            string reason =
+                gate == "source" && policy.Version == 3
+                    ? $"failed gate: {gate}: {h.Gates.First(x => x.Id == gate).Message}"
+                    : $"failed gate: {gate}";
+            return new MaintenanceJob(
+                priority,
+                "repair",
+                asset.Manifest.Id,
+                reason);
         }
 
         CoverageGap? required = gaps.FirstOrDefault(x => x.Required);
@@ -2593,6 +2984,20 @@ public sealed class StoreEngine
             "review.generated.json");
         if (File.Exists(animationReview))
             yield return animationReview;
+        string visualReview = Path.Combine(
+            asset.ProofDirectory,
+            "Animation",
+            "visual-review.accepted.json");
+        if (File.Exists(visualReview))
+            yield return visualReview;
+        if (LoadStorePolicy().Version == 3 ||
+            File.Exists(AnimationTemplateProvenance.PathFor(asset)))
+        {
+            yield return AnimationTemplateProvenance.PathFor(asset);
+            string overrides = AnimationTemplateOverrides.PathFor(asset);
+            if (File.Exists(overrides))
+                yield return overrides;
+        }
         string standalone = Path.Combine(asset.ProofDirectory, "Standalone");
         if (Directory.Exists(standalone))
             foreach (string file in Directory.GetFiles(standalone, "*", SearchOption.TopDirectoryOnly)
@@ -2934,7 +3339,7 @@ public sealed class StoreEngine
 
     private static void ValidatePolicy(StorePolicy policy)
     {
-        if (policy.Version != 2 ||
+        if (policy.Version is not (2 or 3) ||
             string.IsNullOrWhiteSpace(policy.Name) ||
             string.IsNullOrWhiteSpace(policy.Collection) ||
             string.IsNullOrWhiteSpace(policy.DefaultStyle))

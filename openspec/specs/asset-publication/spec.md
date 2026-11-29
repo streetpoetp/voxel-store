@@ -280,38 +280,46 @@ Reusable equipment SHALL author exactly one Hero.Voxel socket whose name matches
 - **THEN** publication fails rather than assuming the equipment root/pivot is the attachment point
 
 ### Requirement: Reusable models publish semantic animation clips
-Every reusable avatar and equipment asset SHALL author the baseline Hero.Voxel semantic clips `Idle`, `WalkForward`, `Attack`, `Hit`, and `Death`.
+Every model SHALL declare a valid kind/form-specific animation profile from the single authoritative store policy. Required families and allowed optional families SHALL be defined by that profile; irrelevant or undeclared families SHALL be rejected. Each authored family SHALL contain a default and V1, V2, V3 with the applicable loop policy.
 
 #### Scenario: Semantic animation set is complete
-- **WHEN** source validation compiles a reusable avatar or equipment asset
-- **THEN** all five required semantic clips exist with `Idle` and `WalkForward` looping and `Attack`, `Hit`, and `Death` non-looping
+- **WHEN** a grounded avatar publishes Idle, WalkForward, Attack, Hit and Death with all four takes per family, or equipment publishes Idle, Attack and Drop with all four takes
+- **THEN** the required profile coverage passes when each take is valid and distinct
 
 #### Scenario: Equipment owns unique attack motion
-- **WHEN** two equipment assets share semantic clip name `Attack`
-- **THEN** each asset may author different animation tracks/curves while publication treats both as satisfying the same semantic motion contract
+- **WHEN** equipment of different physical forms publishes Attack
+- **THEN** each model owns its own form-appropriate authored choreography
 
 #### Scenario: Required semantic clip is missing
-- **WHEN** a reusable model omits one required semantic clip or declares incompatible loop semantics
-- **THEN** publication fails before generated proof is sealed
+- **WHEN** a required family, default or V1/V2/V3 take is absent, the loop policy is invalid or the profile is unknown or incompatible with kind/form
+- **THEN** publication fails with the specific missing or invalid coverage
 
 #### Scenario: Body declares side-reactive hand attack
-- **WHEN** a body publishes both left and right Hand slots and declares side-reactive `Attack` behavior
-- **THEN** publication requires distinct `Attack.Left` and `Attack.Right` authored clips in addition to the baseline semantic set
+- **WHEN** an avatar chooses to author a side-qualified Attack family
+- **THEN** that side family also contains its default and three distinct variants without substituting for generic Attack coverage
 
 #### Scenario: Current single-part body authors side reaction
-- **WHEN** a current avatar has only the authored `Body` part
-- **THEN** its side-specific clips may target only `Body`; publication does not assume Torso, Shoulder, Arm, Hand, or other anatomical parts exist
+- **WHEN** a rigid avatar with only Body authors a side-qualified clip
+- **THEN** it targets existing authored parts and does not require anatomical articulation
 
 #### Scenario: Current single-part equipment owns visible equipped animation
-- **WHEN** an equipment model has one authored part and its Mount is parented to that part
-- **THEN** publication requires Mount position to coincide with that part's bind pivot and permits finite authored position, rotation, and scale tracks on the Mount-bearing part so semantic takes can produce distinct visual trajectories
+- **WHEN** equipment has one part and its Mount is parented to that part
+- **THEN** publication retains the bind-pivot rule and permits finite authored position, rotation and scale tracks on that part
 
 #### Scenario: Equipment variants use different spatial trajectories
-- **WHEN** baseline `Attack` and `Attack.V1` on one equipment model author different finite position and rotation curves
-- **THEN** publication accepts them as independent model-local takes without requiring matching spatial curves, attachment-state metadata, or gameplay semantics
+- **WHEN** Attack and Attack.V1 author different supported trajectories
+- **THEN** publication permits independently authored takes without requiring attachment-state metadata or gameplay semantics
+
+#### Scenario: Irrelevant motion is omitted
+- **WHEN** equipment omits WalkForward, Hit or Death, or floating and winged avatars omit WalkForward in favor of Glide and Fly respectively
+- **THEN** coverage passes without the irrelevant clips or aliases
+
+#### Scenario: Optional family is authored
+- **WHEN** an asset declares an allowed optional family appropriate to its physical form
+- **THEN** publication requires the default and V1/V2/V3 for that family as well
 
 ### Requirement: Generated catalog projects attachment and motion coverage
-Generated catalog/health output SHALL project attachment capability, anchor identity, side-aware slot addresses, counts by capability and side, compatible equipment-side policy, and structured semantic-motion coverage including base, side, variant, and side+variant availability from authoritative manifests and compiled source.
+Generated catalog/health output SHALL project attachment capability, anchor identity, side-aware slot addresses, counts by capability and side, compatible equipment-side policy, and resolved animation profile and structured semantic-motion coverage including base, side, variant, and side+variant availability from authoritative manifests and compiled source.
 
 #### Scenario: Equipment is cataloged
 - **WHEN** a conforming equipment asset publishes
@@ -326,30 +334,30 @@ Generated catalog/health output SHALL project attachment capability, anchor iden
 - **THEN** generated catalog state reports one semantic `Attack` motion with its base, Left side, V2 variant, and Left+V2 coverage instead of listing four unrelated semantic motions
 
 ### Requirement: Reusable semantic motions may publish model-local animation variants
-A reusable model MAY author optional take variants for any required semantic motion using the canonical suffix `V<n>`, where `n` is a positive integer. Variant clips SHALL remain members of their base semantic motion rather than becoming new semantic motions.
+Every authored generic or side-qualified family SHALL publish a default and distinct V1, V2, V3 takes. Additional takes MAY use canonical positive V<n> suffixes and SHALL remain within their owning family.
 
 #### Scenario: Idle publishes multiple authored takes
-- **WHEN** a model authors `Idle.V1`, `Idle.V2`, and the required base `Idle`
-- **THEN** publication treats all three clips as semantic `Idle` coverage with two optional model-local variants
+- **WHEN** a model authors Idle and Idle.V1 through Idle.V3
+- **THEN** publication projects one Idle family with three variants
 
 #### Scenario: Death publishes a different variant count
-- **WHEN** the same model authors `Death.V1`, `Death.V2`, `Death.V3`, and the required base `Death`
-- **THEN** publication accepts the Death variants without requiring Idle, WalkForward, Attack, or Hit to publish matching variant counts
+- **WHEN** a model authors Death and V1 through V4 while other families have only V1 through V3
+- **THEN** publication accepts the extra distinct take without requiring equal counts
 
 #### Scenario: Variant identifier is malformed
-- **WHEN** a clip attempts to use a variant suffix outside the canonical `V<n>` form
-- **THEN** publication rejects it as invalid generalized variant identity instead of projecting an ambiguous variant
+- **WHEN** a suffix does not match canonical V<n> with n greater than zero
+- **THEN** publication rejects the clip identity
 
 ### Requirement: Animation variants inherit semantic loop policy
-Every optional variant SHALL use the loop policy of its base semantic motion: `Idle` and `WalkForward` variants loop, while `Attack`, `Hit`, and `Death` variants do not loop.
+Every authored take SHALL follow its profile's family loop policy. Locomotion and Idle loop, while Attack, Hit, Death and Drop do not. Optional families use their declared loop policy.
 
 #### Scenario: Looping semantic variant is valid
-- **WHEN** `WalkForward.V2` is authored as looping
-- **THEN** publication accepts its loop policy when the rest of the clip is valid
+- **WHEN** WalkForward.V2 is authored as looping for a grounded avatar
+- **THEN** publication accepts that loop policy
 
 #### Scenario: Terminal semantic variant has wrong loop policy
-- **WHEN** `Death.V2` is authored as looping
-- **THEN** publication fails source validation before generated proof is sealed
+- **WHEN** Death.V2 or Drop.V2 is authored as looping
+- **THEN** source validation fails
 
 ### Requirement: Physical side and authored variant are independent animation qualifiers
 A reusable model MAY combine supported side context with a model-local variant using `<Motion>.<Side>.V<n>`. Side qualification SHALL retain its existing physical meaning, while the variant suffix SHALL identify only an authored take.
@@ -372,62 +380,6 @@ Variant identifiers SHALL be interpreted only within the animation catalog of th
 #### Scenario: Models publish different variant sets
 - **WHEN** one model publishes `Idle.V1` through `Idle.V3` and another publishes only `Idle.V1`
 - **THEN** both models may publish without requiring global variant-set alignment
-
-### Requirement: Published avatars provide minimum V1 motion coverage
-Every published reusable avatar SHALL author a V1 take for each reusable motion family while retaining the required baseline clips and side-reactive Attack clips.
-
-#### Scenario: Avatar satisfies minimum V1 coverage
-- **WHEN** a reusable avatar is validated for publication
-- **THEN** it contains `Idle.V1`, `WalkForward.V1`, `Hit.V1`, `Death.V1`, `Attack.Left.V1`, and `Attack.Right.V1` in addition to its required baseline and side-reactive Attack clips
-
-#### Scenario: Avatar is missing one required V1 take
-- **WHEN** a reusable avatar omits any required V1 clip
-- **THEN** publication fails with the missing semantic/side variant reported before generated proof is sealed
-
-#### Scenario: Current single-part avatar publishes V1 takes
-- **WHEN** an avatar still consists only of the authored `Body` part
-- **THEN** its required V1 clips may animate only `Body` and publication does not require invented anatomical parts
-
-### Requirement: Published equipment provides minimum V1 motion coverage
-Every published reusable equipment model SHALL author `Idle.V1`, `WalkForward.V1`, `Attack.V1`, `Hit.V1`, and `Death.V1` in addition to its required baseline semantic clips.
-
-#### Scenario: Equipment satisfies minimum V1 coverage
-- **WHEN** a reusable equipment model is validated for publication
-- **THEN** all five required V1 clips exist and inherit the loop policy of their corresponding semantic motions
-
-#### Scenario: Equipment is missing one required V1 take
-- **WHEN** a reusable equipment model omits any required V1 clip
-- **THEN** publication fails before generated proof is sealed
-
-#### Scenario: One-part equipment publishes V1 motion
-- **WHEN** current one-part equipment authors its required V1 clips
-- **THEN** the Mount-bearing part remains compatible with the existing grip-preservation rules and the V1 set does not create attachment-time correction
-
-### Requirement: Required V1 takes are authored motion rather than aliases
-A required V1 clip SHALL contain authored animation data that is observably different from the fallback clip it supplements. Publication SHALL reject a V1 clip whose compiled timing and animation tracks are identical to that fallback.
-
-#### Scenario: V1 differs from its baseline
-- **WHEN** `Death.V1` changes duration, keyed transforms, interpolation, track coverage, or another compiled animation property relative to `Death`
-- **THEN** publication accepts the take as independently authored when all other animation rules pass
-
-#### Scenario: Side-qualified Attack V1 differs from side-only Attack
-- **WHEN** `Attack.Left.V1` is required for an avatar
-- **THEN** publication compares it with `Attack.Left` rather than treating the generic `Attack` clip as its authored-difference authority
-
-#### Scenario: V1 is an exact copy
-- **WHEN** a required V1 clip has compiled timing and track data identical to its fallback clip
-- **THEN** publication fails instead of counting the duplicate as multi-animation coverage
-
-### Requirement: Generated state reports required V1 completeness
-Generated catalog and health state SHALL expose whether each published reusable model satisfies the store's minimum V1 coverage, derived from authoritative compiled animation data.
-
-#### Scenario: Published model has complete required variants
-- **WHEN** catalog and health state are generated for a conforming model
-- **THEN** the model reports complete required V1 coverage together with its exact semantic/side variant availability
-
-#### Scenario: Generated state observes incomplete coverage
-- **WHEN** a model is missing a required V1 clip
-- **THEN** generated validation reports the missing coverage and the model is not considered publication-complete
 
 ### Requirement: Sealed evidence is checkout-portable for repository text
 Reference and proof evidence SHALL preserve content identity across Git checkout line-ending representation for repository text files while retaining byte-exact identity for binary files. Seal generation and verification SHALL use the same canonical evidence-hash rules.
@@ -542,3 +494,85 @@ When an active published asset is moved onto the canonical identity convention, 
 #### Scenario: Migration does not redesign the model
 - **WHEN** an asset receives only the approved identity migration
 - **THEN** its model directory, source model name, visual/reference authority, geometry, animation, sockets, form, and other non-identity publication semantics remain unchanged
+
+### Requirement: Authored takes are visually distinct within each family
+Publication SHALL reject duplicate or no-op choreography, including duration-only differences. Every authored take SHALL pass current visual acceptance for its profile, form, supported transforms and coherent trajectory.
+
+#### Scenario: Duration changes but normalized pose trajectory does not
+- **WHEN** two takes differ only in duration or redundant key encoding and have equivalent sampled normalized transforms and reference influence
+- **THEN** validation rejects duplicate choreography
+
+#### Scenario: Variant changes meaningful trajectory
+- **WHEN** a take differs observably from every other take in its family, including non-base variants
+- **THEN** mechanical distinctness can pass but visual review is still required
+
+#### Scenario: Loop or terminal pose is visually invalid
+- **WHEN** a loop snaps at its seam or a terminal clip has unexplained distortion, unsupported transforms or an implausible resting pose
+- **THEN** visual proof fails rather than counting the clip as accepted coverage
+
+### Requirement: Generated state reports profile-driven animation coverage
+Catalog and health outputs SHALL report resolved profile identity, declared families, exact clip availability, missing/invalid/duplicate takes and completeness derived from current authoritative inputs.
+
+#### Scenario: Required variant is missing
+- **WHEN** a model lacks Attack.V3
+- **THEN** health identifies the exact missing take and fails publication
+
+### Requirement: Animation evidence is current and reviewed before sealing
+Publication SHALL require current per-asset reviewed animation evidence for all authored takes, bound to effective source, profile policy, provider and capture identity. Sealing SHALL NOT substitute for visual acceptance.
+
+#### Scenario: Animation-only source changes
+- **WHEN** any authored animation, applicable profile policy, effective animation input or required proof changes
+- **THEN** stale animation evidence is rejected until current capture and visual acceptance are recorded
+
+#### Scenario: All takes are captured but not reviewed
+- **WHEN** acquisition is attested but visual acceptance is absent or failing
+- **THEN** the asset cannot publish
+
+### Requirement: Reusable animation templates are approved visual authority
+The store SHALL own a versioned template library resolved by profile, physical form and exact family/take. Templates SHALL contain authored motion rather than only descriptive briefs. Production application SHALL require current visual approval of the applicable template revision.
+
+#### Scenario: Profile template is reviewed
+- **WHEN** a representative candidate plays all four takes of a family using the pinned provider
+- **THEN** acceptance records the reviewed template revision, applicable form scope, representative model and current visual evidence
+
+#### Scenario: Template revision is changed
+- **WHEN** authored motion, its applicability or its effective adaptation contract changes
+- **THEN** previous approval does not authorize the changed motion and affected assets report stale template provenance
+
+#### Scenario: Profile has multiple physical forms
+- **WHEN** a shared template cannot express credible motion for every declared form
+- **THEN** approval is scoped to demonstrated forms and missing forms require appropriate template coverage before production application
+
+### Requirement: Animation variants differ in choreography
+Each declared family SHALL retain the default plus V1/V2/V3 with separately authored, visibly recognizable motion sequences. Duration, amplitude, mirrored direction, or rotation-angle changes alone SHALL NOT establish distinct choreography. Numerical validation remains necessary but insufficient for acceptance.
+
+#### Scenario: Axe attacks use different action paths
+- **WHEN** the four Axe03 Attack takes are compared
+- **THEN** a chop, sweep, rising strike and throw-return are distinguishable by action path and phase sequence, including their intended reference influence
+
+#### Scenario: Grounded avatar collapses
+- **WHEN** a grounded Death take is played
+- **THEN** motion has readable loss of balance, impact and rest appropriate to the model, with a stable terminal pose aligned to its authoring reference plane
+
+#### Scenario: Formula variants are only numerically different
+- **WHEN** takes share substantially the same choreography and differ only by scalar parameters, sign or timing
+- **THEN** visual acceptance fails even if compiled trajectories pass numerical distinctness
+
+#### Scenario: Rigid model has limited articulation
+- **WHEN** a motion is authored for a single-part avatar or equipment
+- **THEN** its take uses supported rigid transforms and reference influence without pretending independent limbs or weapon parts exist
+
+### Requirement: Template application evidence remains current
+Publication SHALL require traceable current template selection, effective composed animation, geometry-source/adaptation inputs, any explicit local override and reviewed per-asset visual evidence. Template approval alone SHALL NOT replace per-asset proof, compatibility or sealing.
+
+#### Scenario: Model uses a reviewed local override
+- **WHEN** an explicit override adapts or replaces a template take
+- **THEN** publication requires its identity and content in provenance and current model-specific visual acceptance under the same family rules
+
+#### Scenario: Source or template provenance is stale
+- **WHEN** applicable template revision, geometry source, adaptation input, override or effective composed animation differs from the accepted evidence
+- **THEN** Tool identifies the affected asset and invalidates the applicable downstream evidence until canonical repair succeeds
+
+#### Scenario: Numerical or capture checks pass but artistic review fails
+- **WHEN** a take clips, slides implausibly, loses readability, snaps to the socket, floats at grounded rest or resembles another take
+- **THEN** the asset is not accepted or sealed until corrected and reviewed again

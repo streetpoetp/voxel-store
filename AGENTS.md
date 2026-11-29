@@ -15,7 +15,7 @@
 - `Styles/**` owns reusable visual grammar; a collection is not a style family.
 - `Collections/**` owns desired reusable asset coverage; collections select assets but do not contain or own their published identity.
 - `Store/**` owns global store configuration, numeric authoring policy, and retired identity history only.
-- `Store/animation-profiles.yaml` owns reusable visual animation-family policy. Each asset manifest selects one applicable profile; the model source owns its actual curves and choreography.
+- `Store/animation-profiles.yaml` owns reusable visual animation-family/loop policy. `Store/AnimationTemplates/*.yaml` owns versioned reusable choreography for those families; template approval evidence binds a reviewed revision/provider/adaptation contract. Each asset manifest selects one applicable profile. Template-managed `*.voxel.yaml` stays geometry-only; Tool composes the selected template plus any explicit local override into an effective in-memory VoxelSpec for Hero.Voxel compilation.
 
 ## Canonical model identity
 
@@ -41,7 +41,7 @@
 - Store metadata may own visual identity, style family, palette, bounds, physical compatibility family, mount sockets, and authoring evidence.
 - Do not add damage, rarity, class, inventory rules, AI, progression, economy, combat balance, or other game-specific semantics.
 - Avatars and equipment are independent assemblies. Do not create precomposed avatar/equipment variants or per-pair correction records.
-- Do not invent animation families merely for uniformity. Author only families permitted by the selected visual profile, and provide the default plus V1/V2/V3 as meaningfully different model-local takes for every declared family.
+- Do not invent animation families merely for uniformity. At Source, author geometry/pivots/sockets only and resolve current approved reusable templates for families permitted by the selected visual profile. Tool composes the default plus V1/V2/V3 as meaningfully different effective takes without copying curves into model YAML. An explicitly selected candidate may use a provisional template only for comparison proof; provisional motion cannot publish.
 
 ## Maintenance
 

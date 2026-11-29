@@ -28,6 +28,8 @@ namespace VoxelStore.Preview.Capture.Editor
             "VoxelStore.AvatarMotionCapture.Error";
         private const string PlanJsonKey =
             "VoxelStore.AvatarMotionCapture.PlanJson";
+        private const string ReviewAssetIdsKey =
+            "VoxelStore.AvatarMotionCapture.ReviewAssetIds";
         private const string OutputDirectory =
             "Library/Capture/AvatarMotionGallery";
         private const string CandidateEnvironment =
@@ -83,6 +85,9 @@ namespace VoxelStore.Preview.Capture.Editor
                 SessionState.SetString(
                     PlanJsonKey,
                     JsonUtility.ToJson(plan));
+                SessionState.SetString(
+                    ReviewAssetIdsKey,
+                    string.Join(";", candidateIds));
                 EditorApplication.isPlaying = true;
             }
             catch (Exception exception)
@@ -163,11 +168,28 @@ namespace VoxelStore.Preview.Capture.Editor
                 PreviewPlanContract plan =
                     PreviewPlanClient.Parse(planJson);
                 scene = ProofScene.Create(plan);
+                HashSet<string> reviewIds =
+                    SessionState.GetString(
+                            ReviewAssetIdsKey,
+                            string.Empty)
+                        .Split(
+                            new[] { ';' },
+                            StringSplitOptions.RemoveEmptyEntries)
+                        .ToHashSet(StringComparer.Ordinal);
+                PreviewUnitContract[] reviewUnits =
+                    (reviewIds.Count == 0
+                            ? plan.Units
+                            : plan.Units.Where(
+                                unit => reviewIds.Contains(unit.Id)))
+                    .OrderBy(
+                        unit => unit.Id,
+                        StringComparer.Ordinal)
+                    .ToArray();
+                if (reviewUnits.Length == 0)
+                    throw new InvalidOperationException(
+                        "Animation proof contains no explicitly selected review units.");
 
-                foreach (PreviewUnitContract unit in
-                         plan.Units.OrderBy(
-                             x => x.Id,
-                             StringComparer.Ordinal))
+                foreach (PreviewUnitContract unit in reviewUnits)
                 {
                     ProofSubject subject =
                         scene.RequireSubject(unit.Id);
@@ -217,6 +239,77 @@ namespace VoxelStore.Preview.Capture.Editor
                                     clip.Name,
                                     step),
                                 stableFrames: 1);
+                        }
+                    }
+
+                    foreach (PreviewFamilyContract family in
+                             unit.Comparisons.OrderBy(
+                                 x => x.Family,
+                                 StringComparer.Ordinal))
+                    {
+                        using var comparison =
+                            PreviewFamilyComparisonSession.Create(
+                                plan,
+                                unit,
+                                family);
+                        comparison.ConfigureLabels(scene.Camera);
+
+                        // One shared elapsed-time advance proves that the
+                        // four provider tracks start together while keeping
+                        // their own authored durations/loop behavior.
+                        comparison.StartRealtime();
+                        comparison.AdvanceRealtime(0.25f);
+                        scene.Focus(
+                            comparison.GetWorldBounds(),
+                            alternateView: false);
+                        await GameViewCapture.CaptureAsync(
+                            OutputDirectory,
+                            ComparisonCheckpoint(
+                                unit.Id,
+                                family.Family,
+                                "realtime-250ms",
+                                family.Views[0]),
+                            stableFrames: 1);
+
+                        for (int phaseIndex = 0;
+                             phaseIndex < family.Phases.Length;
+                             phaseIndex++)
+                        {
+                            float phase = family.Phases[phaseIndex];
+                            bool moveReference =
+                                string.Equals(
+                                    unit.Kind,
+                                    "equipment",
+                                    StringComparison.Ordinal) &&
+                                (family.Family.StartsWith(
+                                     "Attack",
+                                     StringComparison.Ordinal) ||
+                                 family.Family.StartsWith(
+                                     "Drop",
+                                     StringComparison.Ordinal)) &&
+                                phase >= 0.5f;
+                            comparison.SampleNormalized(
+                                phase,
+                                moveReference);
+                            for (int viewIndex = 0;
+                                 viewIndex < family.Views.Length;
+                                 viewIndex++)
+                            {
+                                scene.Focus(
+                                    comparison.GetWorldBounds(),
+                                    alternateView: viewIndex != 0);
+                                await GameViewCapture.CaptureAsync(
+                                    OutputDirectory,
+                                    ComparisonCheckpoint(
+                                        unit.Id,
+                                        family.Family,
+                                        "p" +
+                                        Mathf.RoundToInt(
+                                            phase * 1000f)
+                                            .ToString("D4"),
+                                        family.Views[viewIndex]),
+                                    stableFrames: 1);
+                            }
                         }
                     }
                 }
@@ -287,6 +380,19 @@ namespace VoxelStore.Preview.Capture.Editor
             "__" +
             step.Suffix;
 
+        private static string ComparisonCheckpoint(
+            string assetId,
+            string family,
+            string phase,
+            string view) =>
+            assetId +
+            "__compare__" +
+            family +
+            "__" +
+            phase +
+            "__" +
+            view;
+
         private readonly struct CaptureStep
         {
             public CaptureStep(
@@ -327,6 +433,7 @@ namespace VoxelStore.Preview.Capture.Editor
             }
 
             public VoxelRenderWorld World { get; }
+            public Camera Camera => _camera;
 
             public static ProofScene Create(
                 PreviewPlanContract plan)
@@ -969,6 +1076,7 @@ namespace VoxelStore.Preview.Capture.Editor
             SessionState.EraseString(ResultKey);
             SessionState.EraseString(ErrorKey);
             SessionState.EraseString(PlanJsonKey);
+            SessionState.EraseString(ReviewAssetIdsKey);
         }
     }
 }

@@ -36,7 +36,7 @@ Use this skill only inside the `voxel-store` repository after one asset job has 
 
 5. **Source**
    - Owner: pinned Hero.Voxel authoring workflow plus deterministic Tool/source validation.
-   - Source must consume current upstream authority, resolve the asset's store-owned animation profile, omit irrelevant families, and author the default plus V1/V2/V3 for every declared family. This skill does not redefine VoxelSpec semantics or choreography validity.
+   - Source must consume current upstream authority, keep the authoritative model VoxelSpec geometry-only, resolve the asset's store-owned animation profile and reusable template revision, omit irrelevant families, and compose the default plus V1/V2/V3 for every declared family through the Tool. Use provisional template application only for an explicitly selected comparison candidate; production composition requires approved template evidence. Preserve geometry source and exact template/override provenance; do not copy template curves into model YAML. This skill does not redefine VoxelSpec semantics or choreography validity.
 
 6. **Generate**
    - Owner: repository Tool and pinned Hero.Voxel generation contract.

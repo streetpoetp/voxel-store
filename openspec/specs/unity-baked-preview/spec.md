@@ -129,6 +129,7 @@ The canonical all-model interactive grid SHALL realize current baked content dur
 #### Scenario: Required provider inspection capability is unavailable
 - **WHEN** the pinned Hero Studio provider cannot supply the required Play Mode runtime inspection contract
 - **THEN** canonical grid refresh fails clearly rather than restoring a voxel-store playback component or falling back to Scene Debug as a second grid runtime
+
 ### Requirement: Preview proves canonical equipment frame behavior
 The Unity preview SHALL preserve the shared canonical Unity model frame (+X Right, +Y Up, -Z Forward) through authored socket-to-Mount binding. It SHALL expose incorrectly authored model orientation rather than applying pair-specific corrective transforms.
 
@@ -152,15 +153,19 @@ The preview proof workflow SHALL support deterministic temporal sampling of inde
 - **THEN** the dense capture evidence remains available to classify the presentation as visually failing
 
 ### Requirement: WalkForward follows a Crossy Road-style hop grammar
-WalkForward SHALL present body locomotion as an authored discrete launch, airborne apex, landing and recovery cycle rather than a continuous walk cycle or an in-place arbitrary bounce.
+Grounded, heavy, agile and grounded caster avatars SHALL use profile-appropriate readable launch, apex, landing and recovery in WalkForward. Floating and winged profiles SHALL use Glide and Fly respectively instead of a compulsory hop.
 
 #### Scenario: WalkForward presentation is played
-- **WHEN** the preview plays WalkForward on the body
-- **THEN** the authored body clip presents a readable hop arc and attached equipment animation tracks remain whatever the consumer independently selected
+- **WHEN** the preview plays WalkForward on an applicable grounded body
+- **THEN** its authored motion presents a coherent profile-specific hop and equipment playback stays independently selected
 
 #### Scenario: Gallery demonstrates forward travel
-- **WHEN** the preview scene chooses to visualize a logical forward step during WalkForward
-- **THEN** preview-only locomotion may move the unit root along canonical Forward while model animation players remain presentation-only and do not become production movement authority
+- **WHEN** the preview visualizes a logical forward step or aerial travel
+- **THEN** preview-only root motion can show canonical Forward without turning model tracks into movement authority
+
+#### Scenario: A floating or winged avatar is reviewed
+- **WHEN** the profile declares Glide or Fly
+- **THEN** proof shows its own movement language rather than requiring WalkForward
 
 ### Requirement: Attack and hit respect canonical forward direction
 Authored body and equipment Attack/Hit motions SHALL use semantic Forward rather than raw axis guesses, but playing one model's Attack/Hit SHALL NOT implicitly command another model.
@@ -197,7 +202,7 @@ Canonical animation proof SHALL run through `tools/capture-game-view.ps1`, backe
 - **THEN** capture state survives and resumes against the live runtime gallery without manual Play/menu interaction
 
 #### Scenario: Representative combat motion is captured
-- **WHEN** body or equipment `WalkForward`, `Attack`, `Hit`, or `Death` requires visual proof
+- **WHEN** any declared body or equipment motion family or take requires visual proof
 - **THEN** the runner drives the same independent model-track path used by interactive playback to declared deterministic checkpoints before invoking Game View capture
 
 #### Scenario: Semantic translation must be visible in pixels
@@ -241,6 +246,7 @@ The interactive preview SHALL load the Hero.Voxel baked animation asset associat
 #### Scenario: Required animation asset is unavailable
 - **WHEN** a model assembly exists but its current semantic animation asset cannot be resolved
 - **THEN** independent playback proof fails for that model instead of synthesizing canonical motion procedurally or creating a local playback controller
+
 ### Requirement: Canonical proof covers continuous reference release and return
 Provider-attested preview proof SHALL demonstrate a moving Body together with an attachment release interval and a continuous return interval so a terminal snap cannot satisfy the proof.
 
@@ -257,34 +263,34 @@ Provider-attested preview proof SHALL demonstrate a moving Body together with an
 - **THEN** its authored position/rotation trajectory remains observably distinct while both takes use the same generic reference-influence contract
 
 ### Requirement: Graphical capture proves generalized animation variant resolution
-The canonical animation capture flow SHALL support deterministic checkpoints for generalized variants of `Idle`, `WalkForward`, `Attack`, `Hit`, and `Death`, including side-qualified variants where applicable.
+Canonical graphical capture SHALL exercise every authored family and take, including optional and side-qualified families, from the current profile-driven plan using deterministic ordered checkpoints and exact clip identities.
 
 #### Scenario: Looping variants are captured
-- **WHEN** the capture scenario declares checkpoints for authored `Idle` and `WalkForward` variants
-- **THEN** provider-attested Game View pixels show the selected variant clips at deterministic normalized phases without changing their looping semantic policy
+- **WHEN** Idle or applicable locomotion variants are reviewed
+- **THEN** attested ordered views cover their poses, intermediate trajectory and loop seam
 
 #### Scenario: Non-looping variants are captured
-- **WHEN** the capture scenario declares checkpoints for authored `Attack`, `Hit`, and `Death` variants
-- **THEN** provider-attested Game View pixels show the requested takes at deterministic normalized phases and preserve non-looping terminal behavior where applicable
+- **WHEN** a non-looping Attack, Hit, Death, Drop or optional motion is reviewed
+- **THEN** attested views cover anticipation, action, recovery or terminal hold as applicable
 
 #### Scenario: Side-qualified variant is captured
-- **WHEN** capture requests `Attack`, side `Left`, variant `V2` for a model that publishes `Attack.Left.V2`
-- **THEN** the attested capture samples that fully qualified take while preserving logical attachment/reference identity even if the authored equipment pose does not keep its evaluated Mount coincident with the side-aware socket
+- **WHEN** a model publishes Attack.Left.V2 and a proof case selects it
+- **THEN** exact authored motion is sampled with independent attachment/reference identity
 
 ### Requirement: Preview verification covers store-wide required V1 availability
-Preview verification SHALL mechanically confirm that every baked published avatar and equipment model exposes the minimum V1 clip set required by publication, while graphical capture remains content-integration evidence rather than a duplicate provider-runtime conformance suite.
+Preview SHALL consume the Tool-resolved exact family/take coverage and loop policy rather than duplicate kind-specific requirements. Every baked asset in its declared proof plan SHALL match that resolved inventory and include base plus V1/V2/V3 for each declared family.
 
 #### Scenario: All baked models satisfy required coverage
-- **WHEN** preview validation scans the baked published model set
-- **THEN** every avatar and equipment animation asset reports the required exact V1 clip names for its model kind
+- **WHEN** the published grid or a candidate proof plan is baked
+- **THEN** each model reports the exact resolved required clips and loop settings
 
 #### Scenario: One baked model loses a required clip
-- **WHEN** a baked model lacks a V1 clip required by publication
-- **THEN** preview validation fails and identifies the model and missing clip before the change is accepted
+- **WHEN** a required V1, V2, V3 or default clip is missing
+- **THEN** validation fails with the asset and missing clip, without inventing a replacement
 
 #### Scenario: Graphical integration proof runs
-- **WHEN** provider-attested graphical capture executes after store-wide coverage passes
-- **THEN** it proves representative store content can be composed and animated through Hero Studio without requiring voxel-store to re-test provider lifecycle mechanics
+- **WHEN** graphical capture executes after coverage passes
+- **THEN** it proves current authored content through the existing provider path, not a duplicate lifecycle proof
 
 ### Requirement: Preview proof demonstrates animation-authored equipment spatial variants
 The canonical preview proof SHALL include current equipment content whose baseline and variant takes produce observably different authored spatial trajectories without a separate placement-mode state machine.
@@ -348,6 +354,7 @@ Interactive animation inspection SHALL use the pinned Hero Studio Editor capabil
 #### Scenario: Baked clip inventory changes
 - **WHEN** rebaking adds or removes authored clips
 - **THEN** inspection reflects the current baked animation asset without changing voxel-store runtime code because no such runtime layer exists
+
 ### Requirement: Preview consumes provider attachment composition directly
 Store-specific avatar/equipment proof SHALL use pinned Hero Studio attachment composition directly and SHALL NOT insert a voxel-store runtime owner or mirrored composition state between proof inputs and provider objects.
 
@@ -375,16 +382,72 @@ The preview SHALL own only proof-case choices such as asset, socket, exact autho
 - **THEN** preview validation identifies the model and missing authored clip without procedural fallback or local semantic substitution
 
 ### Requirement: Graphical capture proves store content composition
-The canonical composed-animation capture SHALL prove authored body/equipment content can be sampled independently and composed correctly through pinned Hero Studio behavior using deterministic provider-attested pixels.
+Canonical composed-animation capture SHALL demonstrate independently selected authored body/equipment states and valid composition through pinned provider-attested pixels.
 
 #### Scenario: Mixed motions are captured
-- **WHEN** capture declares body `Idle` and weapon `Attack` at independent checkpoints
-- **THEN** attested pixels show the requested mixed authored motion state without a body reaction inferred from the weapon
+- **WHEN** body Idle and weapon Attack are declared at independent checkpoints
+- **THEN** capture shows both authored states without inferred reactions
 
 #### Scenario: Independent phases are captured
 - **WHEN** body and equipment are declared at different normalized phases
-- **THEN** attested pixels preserve the requested authored states and visually valid attachment composition
+- **THEN** attested pixels preserve the requested states and composition
 
 #### Scenario: Separate Death clips are captured
-- **WHEN** capture independently samples authored `Death` clips on body and equipment
-- **THEN** attested pixels show each model's selected authored Death state without requiring a shared synchronization API in voxel-store
+- **WHEN** capture independently samples avatar Death and equipment Drop
+- **THEN** attested pixels demonstrate the distinct terminal motions without a shared synchronization API
+
+### Requirement: Authoring candidate preview precedes publication
+An explicit candidate proof plan SHALL accept only named assets with current upstream authority, valid profile/source and matching generated artifacts, while allowing pending proof, seal or compatibility gates. Ordinary preview SHALL remain published-only; candidate proof SHALL NOT mark assets published.
+
+#### Scenario: Animation edit invalidates a proof seal
+- **WHEN** the selected asset has valid current source and generation but stale visual evidence
+- **THEN** candidate capture can bake and inspect it before resealing
+
+#### Scenario: Candidate has invalid upstream evidence
+- **WHEN** a candidate fails reference, applicable density, source or profile validation
+- **THEN** candidate proof fails with that gate rather than bypassing it
+
+#### Scenario: Candidate pair composition is required
+- **WHEN** a named candidate needs a compatible peer
+- **THEN** capture can use a valid published peer or separately validated named candidate without publishing either
+
+### Requirement: Visual motion review covers all declared takes
+Current provider-attested ordered captures SHALL cover every authored take of each selected model, standalone and composed as applicable, with adequate views and checkpoints for readable weight, trajectory, orientation, seam or terminal rest and reference release/return.
+
+#### Scenario: Capture succeeds without visual review
+- **WHEN** all checkpoints are acquired but no current per-asset review accepts the motion
+- **THEN** the asset remains blocked at its proof gate
+
+#### Scenario: A variant differs only by timing
+- **WHEN** review reveals repeated choreography despite different clip durations or angles
+- **THEN** that take must be repaired before acceptance
+
+### Requirement: Variant review compares a complete animation family
+The preview SHALL offer a side-by-side comparison of the default and V1/V2/V3 on the same model with consistent viewing conditions and synchronized start, using independent pinned provider tracks. Review SHALL support real-time playback and ordered normalized phase comparison without requiring identical clip durations.
+
+#### Scenario: Reviewer selects a family
+- **WHEN** an explicit candidate or published model and a declared family are selected
+- **THEN** the comparison shows the exact four takes with readable labels, comparable camera and scale, and independent authored durations and loop policies
+
+#### Scenario: Reviewer examines motion timing
+- **WHEN** the reviewer starts playback or requests a normalized phase checkpoint
+- **THEN** the provider tracks display the requested clips in real time or at corresponding normalized phases respectively without time-stretching the real-time comparison
+
+#### Scenario: Equipment is reviewed in context
+- **WHEN** an equipment family uses release or return motion
+- **THEN** comparison includes appropriate composed evidence against independently moving compatible body references as well as standalone views where applicable
+
+### Requirement: Comparative evidence supports artistic approval
+Template and asset review SHALL inspect current provider-attested ordered multi-view evidence covering meaningful action phases, loop closure or terminal holds, and attachment release/return where applicable. Approval SHALL explicitly assess both individual take quality and pairwise choreographic distinction.
+
+#### Scenario: Candidate templates are not yet approved
+- **WHEN** a representative model is explicitly selected for template development and current upstream/source/generated inputs are valid
+- **THEN** the candidate review can compare provisional takes without relaxing source validity or conferring template approval or publication
+
+#### Scenario: Four similar takes have valid captures
+- **WHEN** attested images are available but reviewed sequences are visually repetitive or physically inappropriate
+- **THEN** the review fails and the affected template or model is corrected before acceptance
+
+#### Scenario: Preview lifecycle ends
+- **WHEN** the comparison is closed or Play Mode ends
+- **THEN** comparison-owned preview state is disposed via existing provider capabilities, leaving the ordinary published-only grid and shared Inspector unchanged

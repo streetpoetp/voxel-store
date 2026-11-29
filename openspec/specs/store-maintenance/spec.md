@@ -25,11 +25,15 @@ Published reusable assets SHALL be discovered from the repository's asset root i
 - **THEN** those assets retain their ids, UnitRefs, source/proof authority, and publication identity; only derived collection coverage changes
 
 ### Requirement: Store domain roots reflect current authority
-The active repository layout SHALL separate reusable Assets, Styles, Collections, Store policy/history, and derived Catalog outputs. Product asset discovery SHALL be restricted to Assets. Reusable physical compatibility SHALL be derived from model-owned sockets/Mount data and current asset metadata rather than from a separate profile root.
+The active repository layout SHALL separate reusable Assets, Styles, Collections, Store policy/history, and derived Catalog outputs. Product discovery SHALL remain restricted to Assets. Model-owned sockets/Mount and metadata remain physical compatibility authority. Store policy owns reusable visual animation profiles; asset manifests choose applicable profiles and model source owns curves.
 
 #### Scenario: Model-owned compatibility metadata changes
 - **WHEN** an avatar socket contract or equipment attachment metadata changes
-- **THEN** compatibility/health evaluation derives the new physical result from those current model-owned inputs independently of collection policy
+- **THEN** compatibility and health derive the physical result from current model-owned inputs independently of collection policy
+
+#### Scenario: Animation profile policy changes
+- **WHEN** an applicable motion family or coverage rule changes
+- **THEN** Tool derives new validation and proof requirements from current policy and each asset's selected profile, without treating derived catalog or Unity as policy authority
 
 ### Requirement: New production models are target-first and template-independent
 New production asset authoring SHALL begin from the selected collection requirement or explicit user-requested form, current reusable style authority, applicable model-owned compatibility contract, and a new asset-specific design intent. It SHALL acquire and accept a new Product Target before construction, density, VoxelSpec, proof, compatibility, or publication, and SHALL NOT depend on another asset as visual/model authority.
@@ -153,6 +157,7 @@ Maintenance SHALL resolve the Hero.Voxel authoring/tool contract from the reposi
 #### Scenario: Provider workflow does not match provider lock
 - **WHEN** the current Hero.Voxel workflow file does not match the fingerprint declared by `toolchain/hero-voxel.lock.yaml`
 - **THEN** maintenance fails closed with a workflow-fingerprint error before Hero.Voxel work proceeds
+
 ### Requirement: Maintenance resolves style authority before reference generation
 Before reference generation/repair, maintenance SHALL resolve the applicable style inputs and pinned Hero.Voxel workflow. For unchanged legacy v2 assets it may preserve the existing Composition-first flow. For new or intentionally redesigned target-driven assets it SHALL establish/accept Product Target first, then accept the Composition Sheet, then one Part Sheet at a time, and SHALL stop on unresolved style/target authority or visual-fidelity failure.
 
@@ -255,3 +260,18 @@ After a `density: reference-driven` equipment reference package is accepted, aut
 #### Scenario: Existing equipment reference changes
 - **WHEN** a published equipment Part Sheet changes and invalidates its previous density evidence
 - **THEN** maintenance recomputes density before repairing source even if an older VoxelSpec remains compilable
+
+### Requirement: Explicit animation migration converges existing catalog through bounded asset jobs
+An approved catalog animation migration SHALL upgrade all current models through the canonical one-asset pipeline, preserving geometry, identity, palette, VPU, pivots and physical attachment frames. It SHALL retain normal maintenance's one-job boundary and require current evidence before reporting completion.
+
+#### Scenario: Catalog migration is authorized
+- **WHEN** the existing eleven avatars and fourteen equipment assets adopt the new profile policy
+- **THEN** each asset receives applicable authored families and four distinct takes per family with no irrelevant aliases, and the migration reports each asset's current gate
+
+#### Scenario: Selected asset cannot pass a gate
+- **WHEN** a migrated asset has invalid source or missing graphical acceptance
+- **THEN** the job remains blocked at that gate rather than skipping or resealing stale proof to claim migration success
+
+#### Scenario: Catalog migration completes
+- **WHEN** all twenty-five assets satisfy current source, generation, visual proof, compatibility, seals and coverage
+- **THEN** scan and verify report every asset published, Healthy true and NextJob null, with normal maintenance returning a healthy no-op

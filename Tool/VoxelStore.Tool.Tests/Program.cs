@@ -107,6 +107,84 @@ static void CopyDirectory(string source, string target)
         CopyDirectory(directory, Path.Combine(target, Path.GetFileName(directory)));
 }
 
+static void StripTemplateManagedProof(string root)
+{
+    if (!Directory.Exists(root))
+        return;
+    foreach (string file in Directory.GetFiles(
+                 root,
+                 "template-application.generated.json",
+                 SearchOption.AllDirectories)
+             .Concat(Directory.GetFiles(
+                 root,
+                 "visual-review.accepted.json",
+                 SearchOption.AllDirectories)))
+        File.Delete(file);
+}
+
+static void SetFixtureStorePolicyVersion(string root, int version)
+{
+    if (version is not (2 or 3))
+        throw new ArgumentOutOfRangeException(nameof(version));
+    string path = Path.Combine(root, "Store", "policy.yaml");
+    string text = File.ReadAllText(path);
+    if (text.StartsWith("version: 2", StringComparison.Ordinal))
+        text = "version: " + version + text["version: 2".Length..];
+    else if (text.StartsWith("version: 3", StringComparison.Ordinal))
+        text = "version: " + version + text["version: 3".Length..];
+    else
+        throw new InvalidDataException("Fixture Store policy version is unsupported.");
+    File.WriteAllText(path, text);
+}
+
+static void RestoreLegacyFixtureInlineAnimations(string assetsRoot)
+{
+    if (!Directory.Exists(assetsRoot))
+        return;
+    foreach (string specPath in Directory.GetFiles(
+                 assetsRoot,
+                 "*.voxel.yaml",
+                 SearchOption.AllDirectories))
+    {
+        Hero.Voxel.Tool.VoxelSpecDocument spec =
+            Hero.Voxel.Tool.VoxelSpecYaml.LoadSpec(specPath);
+        if (spec.Animations is { Count: > 0 })
+            continue;
+        string sourceBase =
+            specPath[..^".voxel.yaml".Length];
+        string generated =
+            sourceBase +
+            Hero.Voxel.Tool.GeneratedAnimationManifestWriter.Suffix;
+        if (!File.Exists(generated))
+            continue;
+        string manifest = File.ReadAllText(generated);
+        int clips = manifest.IndexOf(
+            "clips:",
+            StringComparison.Ordinal);
+        if (clips < 0)
+            continue;
+        string inline = manifest[clips..]
+            .Replace(
+                "clips:",
+                "animations:",
+                StringComparison.Ordinal)
+            .Replace(
+                "\r\n- name:",
+                "\r\n- clip:",
+                StringComparison.Ordinal)
+            .Replace(
+                "\n- name:",
+                "\n- clip:",
+                StringComparison.Ordinal);
+        File.AppendAllText(
+            specPath,
+            (File.ReadAllText(specPath).EndsWith('\n')
+                ? string.Empty
+                : Environment.NewLine) +
+            inline);
+    }
+}
+
 static void DeleteTree(string root)
 {
     if (!Directory.Exists(root))
@@ -486,6 +564,7 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
     try
     {
         CopyDirectory(Path.Combine(repositoryRoot, "Store"), Path.Combine(root, "Store"));
+        SetFixtureStorePolicyVersion(root, 2);
         CopyDirectory(Path.Combine(repositoryRoot, "Collections"), Path.Combine(root, "Collections"));
         CopyFile(repositoryRoot, root, "toolchain/hero-voxel.lock.yaml");
         CopyDirectory(
@@ -4246,6 +4325,7 @@ try
     CopyDirectory(
         Path.Combine(repositoryRoot, "Store"),
         Path.Combine(coldStartRoot, "Store"));
+    SetFixtureStorePolicyVersion(coldStartRoot, 2);
     CopyDirectory(
         Path.Combine(repositoryRoot, "Collections"),
         Path.Combine(coldStartRoot, "Collections"));
@@ -4264,6 +4344,9 @@ try
     CopyDirectory(
         Path.Combine(repositoryRoot, "Assets", "Equipment", "Dagger02"),
         Path.Combine(coldStartRoot, "Assets", "Equipment", "Dagger02"));
+    RestoreLegacyFixtureInlineAnimations(
+        Path.Combine(coldStartRoot, "Assets"));
+    StripTemplateManagedProof(Path.Combine(coldStartRoot, "Assets"));
 
     var coldStartEngine = new StoreEngine(coldStartRoot, resolution.Root);
 IReadOnlyList<AssetRecord> assets = coldStartEngine.DiscoverAssets();
@@ -4702,6 +4785,7 @@ try
     {
         CopyFile(repositoryRoot, bootstrapRoot, relative);
     }
+    SetFixtureStorePolicyVersion(bootstrapRoot, 2);
 
     CopyDirectory(
         Path.Combine(
@@ -4724,6 +4808,9 @@ try
             "Assets",
         "Avatars",
             "FoundationGuard01"));
+    RestoreLegacyFixtureInlineAnimations(
+        Path.Combine(bootstrapRoot, "Assets"));
+    StripTemplateManagedProof(Path.Combine(bootstrapRoot, "Assets"));
 
     var bootstrapEngine =
         new StoreEngine(bootstrapRoot, resolution.Root);
@@ -4771,6 +4858,7 @@ try
     CopyDirectory(
         Path.Combine(repositoryRoot, "Store"),
         Path.Combine(fullCatalogRoot, "Store"));
+    SetFixtureStorePolicyVersion(fullCatalogRoot, 2);
     CopyDirectory(
         Path.Combine(repositoryRoot, "Collections"),
         Path.Combine(fullCatalogRoot, "Collections"));
@@ -4852,6 +4940,9 @@ try
             StringComparison.Ordinal);
         File.WriteAllText(manifestPath, manifest);
     }
+    RestoreLegacyFixtureInlineAnimations(
+        Path.Combine(fullCatalogRoot, "Assets"));
+    StripTemplateManagedProof(Path.Combine(fullCatalogRoot, "Assets"));
 
     IReadOnlyList<AssetRecord> fullAssets =
         fullEngine.DiscoverAssets();
@@ -5124,6 +5215,10 @@ finally
 {
     DeleteTree(sampleIsolationRoot);
 }
+
+AnimationTemplateTests.Run(repositoryRoot);
+AnimationVisualReviewTests.Run();
+AnimationTemplateWorkflowIntegrationTests.Run(repositoryRoot);
 
 Console.WriteLine(
     $"PASS: {coldStartAssetCount} cold-start assets, healthy={coldStartHealthy}, " +

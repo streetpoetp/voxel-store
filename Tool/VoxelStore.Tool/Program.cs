@@ -49,6 +49,53 @@ try
                 Console.WriteLine(JsonSerializer.Serialize(plan, json));
                 return 0;
             }
+        case "apply-templates":
+            {
+                if (args.Length < 2)
+                    throw new ArgumentException(
+                        "apply-templates requires <asset-id> [--candidate] [--write].");
+                bool provisional =
+                    args.Contains("--candidate", StringComparer.Ordinal);
+                AnimationTemplateApplicationEvidence evidence =
+                    engine.ApplyAnimationTemplates(args[1], provisional, write);
+                Console.WriteLine(JsonSerializer.Serialize(evidence, json));
+                return 0;
+            }
+        case "strip-inline-animations":
+            {
+                if (args.Contains("--all", StringComparer.Ordinal))
+                {
+                    IReadOnlyList<string> migrated =
+                        engine.StripAllInlineAnimations(write);
+                    Console.WriteLine(
+                        JsonSerializer.Serialize(migrated, json));
+                    return 0;
+                }
+                if (args.Length < 2)
+                    throw new ArgumentException(
+                        "strip-inline-animations requires <asset-id>|--all [--write].");
+                bool changed = engine.StripInlineAnimations(
+                    args[1],
+                    write);
+                Console.WriteLine(
+                    changed
+                        ? "inline animations removed"
+                        : "source already geometry-only");
+                return 0;
+            }
+        case "approve-templates":
+            {
+                if (args.Length < 4)
+                    throw new ArgumentException(
+                        "approve-templates requires <asset-id> <game-view-capture.json> <visual-review.json>.");
+                IReadOnlyList<AnimationTemplateApproval> approvals =
+                    engine.ApproveAnimationTemplates(
+                        args[1],
+                        args[2],
+                        args[3]);
+                Console.WriteLine(JsonSerializer.Serialize(approvals, json));
+                return 0;
+            }
         case "generate":
             {
                 if (args.Length < 2)
@@ -67,8 +114,19 @@ try
             }
         case "seal":
             {
+                if (args.Contains("--all", StringComparer.Ordinal))
+                {
+                    foreach (AssetRecord asset in engine.DiscoverAssets()
+                                 .OrderBy(
+                                     asset => asset.Manifest.Id,
+                                     StringComparer.Ordinal))
+                        engine.Seal(asset.Manifest.Id);
+                    Console.WriteLine("sealed all assets");
+                    return 0;
+                }
                 if (args.Length < 2)
-                    throw new ArgumentException("seal requires <asset-id>.");
+                    throw new ArgumentException(
+                        "seal requires <asset-id>|--all.");
                 engine.Seal(args[1]);
                 Console.WriteLine($"sealed {args[1]}");
                 return 0;
@@ -77,9 +135,12 @@ try
             {
                 if (args.Length < 3)
                     throw new ArgumentException(
-                        "accept-animation-review requires <asset-id> <game-view-capture.json> after visual review.");
+                        "accept-animation-review requires <asset-id> <game-view-capture.json> [visual-review.json].");
                 AnimationReviewEvidence evidence =
-                    engine.AcceptAnimationReview(args[1], args[2]);
+                    engine.AcceptAnimationReview(
+                        args[1],
+                        args[2],
+                        args.Length >= 4 ? args[3] : null);
                 Console.WriteLine(JsonSerializer.Serialize(evidence, json));
                 return 0;
             }

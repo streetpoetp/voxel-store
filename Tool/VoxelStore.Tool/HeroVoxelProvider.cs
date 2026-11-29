@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using Hero.Voxel.Tool;
+using YamlDotNet.Serialization;
+using YamlDotNet.Serialization.NamingConventions;
 
 namespace VoxelStore.Tool;
 
@@ -16,6 +18,12 @@ public sealed class HeroVoxelProvider
     private readonly string _repositoryRoot;
     private readonly string? _providerRootOverride;
     private Resolution? _resolution;
+    private static readonly ISerializer EffectiveSpecSerializer =
+        new SerializerBuilder()
+            .WithNamingConvention(CamelCaseNamingConvention.Instance)
+            .ConfigureDefaultValuesHandling(
+                DefaultValuesHandling.OmitNull)
+            .Build();
 
     public HeroVoxelProvider(string repositoryRoot, string? providerRoot = null)
     {
@@ -64,6 +72,16 @@ public sealed class HeroVoxelProvider
         VoxelSpecDocument spec = VoxelSpecYaml.LoadSpec(specPath);
         PaletteSpec palette = VoxelSpecYaml.LoadPalette(asset.PalettePath);
         VoxelCompilation compilation = VoxelSpecCompiler.Compile(spec, palette);
+        return Compile(asset, compilation, writeGenerated);
+    }
+
+    public CompiledAsset Compile(
+        AssetRecord asset,
+        VoxelCompilation compilation,
+        bool writeGenerated)
+    {
+        Resolve();
+        string specPath = asset.SourceBase + ".voxel.yaml";
         byte[] vox = MagicaVoxelWriter.WriteToBytes(compilation);
         string generatedVox = asset.SourceBase + ".generated.vox";
         string animationPath = asset.SourceBase + GeneratedAnimationManifestWriter.Suffix;
@@ -86,12 +104,49 @@ public sealed class HeroVoxelProvider
     {
         Resolve();
         string specPath = asset.SourceBase + ".voxel.yaml";
+        GenerateProof(
+            asset,
+            VoxelSpecYaml.LoadSpec(specPath));
+    }
+
+    public void GenerateProof(
+        AssetRecord asset,
+        VoxelSpecDocument effectiveSpec)
+    {
+        Resolve();
         string standalone = Path.Combine(asset.ProofDirectory, "Standalone");
         string parts = Path.Combine(asset.ProofDirectory, "Parts");
         ResetDirectory(standalone);
         ResetDirectory(parts);
-        VoxelPreviewCommand.Run(specPath, asset.PalettePath, standalone, 256, 256);
-        VoxelPreviewCommand.Run(specPath, asset.PalettePath, parts, 192, 192, partsOnly: true);
+        string tempSpec = Path.Combine(
+            Path.GetTempPath(),
+            "voxel-store-effective-" +
+            Guid.NewGuid().ToString("N") +
+            ".voxel.yaml");
+        try
+        {
+            File.WriteAllText(
+                tempSpec,
+                EffectiveSpecSerializer.Serialize(effectiveSpec));
+            VoxelPreviewCommand.Run(
+                tempSpec,
+                asset.PalettePath,
+                standalone,
+                256,
+                256);
+            VoxelPreviewCommand.Run(
+                tempSpec,
+                asset.PalettePath,
+                parts,
+                192,
+                192,
+                partsOnly: true);
+        }
+        finally
+        {
+            if (File.Exists(tempSpec))
+                File.Delete(tempSpec);
+        }
     }
 
     public static string HashFile(string path) =>

@@ -58,7 +58,7 @@ Stage ownership is deliberately delegated:
 - **Product Target:** `voxel-store-product-target` plus current target/style/provenance contracts.
 - **Construction:** the pinned Hero.Voxel `voxel-art-workflow.md` plus target/style fidelity contracts.
 - **Density:** `reference-density-selection`, active policy, and deterministic Tool evaluation when applicable.
-- **Source:** pinned Hero.Voxel authoring semantics plus deterministic Tool/source validation. Resolve the manifest animation profile here and author only its meaningful families; every declared family carries a default plus V1/V2/V3 with distinct choreography.
+- **Source:** pinned Hero.Voxel authoring semantics plus deterministic Tool/source validation. Author the model as geometry-only VoxelSpec (geometry, VPU, pivots and sockets), resolve the manifest animation profile and current Store animation templates, and let Tool compose effective animation in memory. Use `apply-templates <asset-id> --candidate --write` only to record provenance for an explicit provisional comparison candidate; production uses approved revisions via `apply-templates <asset-id> --write`. The command does not copy template curves into model YAML. Author only meaningful families; every declared family carries a distinct default plus V1/V2/V3.
 - **Generate:** Tool/Hero.Voxel generation plus the current proof contracts for derived output.
 - **Runtime Presentation Proof:** `unity-baked-preview` and current proof/compatibility contracts when they require provider-backed runtime evidence.
 - **Compatibility:** `asset-compatibility` plus Tool evaluation.
@@ -115,8 +115,11 @@ dotnet run --project Tool/VoxelStore.Tool -- plan
 dotnet run --project Tool/VoxelStore.Tool -- scan --write
 dotnet run --project Tool/VoxelStore.Tool -- verify
 dotnet run --project Tool/VoxelStore.Tool -- density <asset-id> [--write]
+dotnet run --project Tool/VoxelStore.Tool -- apply-templates <asset-id> [--candidate] [--write]
+dotnet run --project Tool/VoxelStore.Tool -- strip-inline-animations <asset-id>|--all [--write]
 dotnet run --project Tool/VoxelStore.Tool -- generate <asset-id>
-dotnet run --project Tool/VoxelStore.Tool -- accept-animation-review <asset-id> <game-view-capture.json>
+dotnet run --project Tool/VoxelStore.Tool -- approve-templates <asset-id> <game-view-capture.json> <visual-review.json>
+dotnet run --project Tool/VoxelStore.Tool -- accept-animation-review <asset-id> <game-view-capture.json> [<visual-review.json>]
 dotnet run --project Tool/VoxelStore.Tool -- seal-reference <asset-id>
 dotnet run --project Tool/VoxelStore.Tool -- seal <asset-id>
 ```
@@ -161,7 +164,7 @@ The capture runner performs the bake-only refresh, enters an empty Play Mode sce
 
 Voxel-store does not own or re-prove streamed Actor pooling, attach/detach/rebind/replace transactionality, activation-handle staleness, warm reacquire, or provider track lifecycle. Those are Hero Studio contracts. A missing provider capability fails closed and is evaluated separately; it is not recreated in voxel-store.
 
-`CAPTURE_ATTESTED` proves acquisition integrity only. Inspect the PNGs before running `accept-animation-review`: every Tool-planned take must remain readable and physically appropriate to its profile; loops, terminal poses, equipment Drop, and any Attack release/return trajectory must be visually acceptable. The accepted review is then sealed as downstream evidence; capture alone never publishes an asset.
+`CAPTURE_ATTESTED` proves acquisition integrity only. For template candidates, inspect the labeled four-take comparison PNGs and record a visual-review JSON with a family summary, an explicit judgment for every take, and all six pairwise distinctions. Run `approve-templates` only after that rendered review passes. Then record the approved composition for production with `apply-templates --write` and run `accept-animation-review` with the same current capture plus visual-review JSON. Every Tool-planned take must remain readable and physically appropriate to its profile; loops, terminal poses, equipment Drop, moving-body release/return, and composition must be visually acceptable. Capture alone never approves a template or publishes an asset.
 
 Generated Play Mode world objects, provider runtime instances, baked Unity assets, reports, and captures remain derived evidence. Rebuilding or leaving Play Mode revokes the preview scope before disposing the runtime grid; none of them become voxel-store authoring, publication, compatibility, or runtime authority.
 
