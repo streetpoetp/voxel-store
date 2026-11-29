@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1015796154
+--- !u!1 &229689019
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,280 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1015796156}
-  - component: {fileID: 1015796155}
+  - component: {fileID: 229689023}
+  - component: {fileID: 229689022}
+  - component: {fileID: 229689021}
+  - component: {fileID: 229689020}
+  m_Layer: 0
+  m_Name: Reviewer Camera
+  m_TagString: MainCamera
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &229689020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 229689019}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc7caa62a196d2643a3e79d63c5a809f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Hero.Camera.Control.Runtime.Unity::Hero.Camera.Control.OrbitCameraControl
+  targetCamera: {fileID: 229689022}
+  uiDocument: {fileID: 229689021}
+  inputSourceBehaviour: {fileID: 0}
+  orbit:
+    yawDegreesPerPixel: 0.2
+    pitchDegreesPerPixel: 0.2
+    minPitch: -80
+    maxPitch: 80
+  pan:
+    speed: 1
+  zoom:
+    minDistance: 0.05
+    maxDistance: 10000
+    minOrthographicSize: 0.01
+    maxOrthographicSize: 10000
+    wheelExponent: 0.12
+    pinchExponent: 1
+  initialPerspectiveDistance: 10
+--- !u!114 &229689021
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 229689019}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 3438a2984ac0490418ecbadd0df25e52, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 76cd6fb3bdda84d488a23849e310ff51, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!20 &229689022
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 229689019}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.065, g: 0.075, b: 0.09, a: 1}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 0.01
+  far clip plane: 1000
+  field of view: 35
+  orthographic: 1
+  orthographic size: 5
+  m_Depth: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 1
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!4 &229689023
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 229689019}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.23072504, y: 0.2917736, z: -0.07274733, w: 0.9253875}
+  m_LocalPosition: {x: -5.0643797, y: 4.6947165, z: -7.2326827}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &512281187
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 512281194}
+  - component: {fileID: 512281193}
+  - component: {fileID: 512281192}
+  - component: {fileID: 512281191}
+  - component: {fileID: 512281190}
+  - component: {fileID: 512281189}
+  - component: {fileID: 512281188}
+  m_Layer: 0
+  m_Name: Voxel Store Model Reviewer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &512281188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 512281187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 802a6994ec205a545a924735f480e949, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: VoxelStore.Preview.Runtime::VoxelStore.Preview.Runtime.RuntimeModelReviewerController
+  _world: {fileID: 512281191}
+  _cameraControl: {fileID: 229689020}
+  _uiDocument: {fileID: 229689021}
+  _spatialReference: {fileID: 512281190}
+  _gameStage: {fileID: 512281189}
+  _panelSettings: {fileID: 11400000, guid: 3438a2984ac0490418ecbadd0df25e52, type: 2}
+  _visualTreeAsset: {fileID: 9197481963319205126, guid: 76cd6fb3bdda84d488a23849e310ff51, type: 3}
+--- !u!114 &512281189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 512281187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e812a44c8df44cf0aa875e86ca9dd8de, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: VoxelStore.Preview.Runtime::VoxelStore.Preview.Runtime.RuntimeReviewerGameStage
+  _groundShader: {fileID: 4800000, guid: 1d3d70a451a9418c8e305a35c2c9cd45, type: 3}
+  _keyLight: {fileID: 1135029504}
+--- !u!114 &512281190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 512281187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2d8dff483b303044b3ed7ff13f620c5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: VoxelStore.Preview.Runtime::VoxelStore.Preview.Runtime.RuntimeReviewerSpatialReference
+  _referenceShader: {fileID: 4800000, guid: b566444477357de4f8f2186f4564cd80, type: 3}
+--- !u!114 &512281191
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 512281187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 245cee128b7164249879f03ec52284f5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Hero.Voxel.Render.Runtime.Unity::Hero.Voxel.Render.Runtime.Unity.VoxelRenderWorld
+  _profile: {fileID: 0}
+  _dynamicManager: {fileID: 512281193}
+  _dynamicRenderer: {fileID: 512281192}
+  _staticManager: {fileID: 0}
+  _hasStaticShadowOverride: 0
+  _staticShadowOverride: 0
+  _staticReceiveShadowsOverride: 0
+--- !u!114 &512281192
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 512281187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e63094c19941bfb4a8c4da8632db6b1b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Hero.Voxel.Render.Runtime.Unity::Hero.Voxel.Render.Runtime.Unity.VoxelDynamicWorldRenderer
+  _renderManager: {fileID: 0}
+  _emissiveRenderManager: {fileID: 0}
+  _transparentRenderManager: {fileID: 0}
+  _spatialCellSize: 0
+--- !u!114 &512281193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 512281187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fd83e373a748c34c891f9da68059adf, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Hero.Render.Runtime.Unity::Hero.Render.Runtime.Unity.Instancing.DynamicInstancingManager
+  Layer: 0
+  ShadowMode: 1
+  ReceiveShadows: 1
+  _backend: 0
+--- !u!4 &512281194
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 512281187}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1135029503
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1135029505}
+  - component: {fileID: 1135029504}
   m_Layer: 0
   m_Name: Reviewer Light
   m_TagString: Untagged
@@ -136,13 +408,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!108 &1015796155
+--- !u!108 &1135029504
 Light:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1015796154}
+  m_GameObject: {fileID: 1135029503}
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 1
@@ -201,288 +473,16 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
---- !u!4 &1015796156
+--- !u!4 &1135029505
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1015796154}
+  m_GameObject: {fileID: 1135029503}
   serializedVersion: 2
   m_LocalRotation: {x: 0.34178162, y: -0.28073305, z: 0.10776333, w: 0.8903715}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1663193926
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1663193933}
-  - component: {fileID: 1663193932}
-  - component: {fileID: 1663193931}
-  - component: {fileID: 1663193930}
-  - component: {fileID: 1663193929}
-  - component: {fileID: 1663193928}
-  - component: {fileID: 1663193927}
-  m_Layer: 0
-  m_Name: Voxel Store Model Reviewer
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1663193927
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1663193926}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 802a6994ec205a545a924735f480e949, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: VoxelStore.Preview.Runtime::VoxelStore.Preview.Runtime.RuntimeModelReviewerController
-  _world: {fileID: 1663193930}
-  _cameraControl: {fileID: 1761959476}
-  _uiDocument: {fileID: 1761959477}
-  _spatialReference: {fileID: 1663193929}
-  _gameStage: {fileID: 1663193928}
-  _panelSettings: {fileID: 11400000, guid: 3438a2984ac0490418ecbadd0df25e52, type: 2}
-  _visualTreeAsset: {fileID: 9197481963319205126, guid: 76cd6fb3bdda84d488a23849e310ff51, type: 3}
---- !u!114 &1663193928
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1663193926}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e812a44c8df44cf0aa875e86ca9dd8de, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: VoxelStore.Preview.Runtime::VoxelStore.Preview.Runtime.RuntimeReviewerGameStage
-  _groundShader: {fileID: 4800000, guid: 1d3d70a451a9418c8e305a35c2c9cd45, type: 3}
-  _keyLight: {fileID: 1015796155}
---- !u!114 &1663193929
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1663193926}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a2d8dff483b303044b3ed7ff13f620c5, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: VoxelStore.Preview.Runtime::VoxelStore.Preview.Runtime.RuntimeReviewerSpatialReference
-  _referenceShader: {fileID: 4800000, guid: b566444477357de4f8f2186f4564cd80, type: 3}
---- !u!114 &1663193930
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1663193926}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 245cee128b7164249879f03ec52284f5, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Hero.Voxel.Render.Runtime.Unity::Hero.Voxel.Render.Runtime.Unity.VoxelRenderWorld
-  _profile: {fileID: 0}
-  _dynamicManager: {fileID: 1663193932}
-  _dynamicRenderer: {fileID: 1663193931}
-  _staticManager: {fileID: 0}
-  _hasStaticShadowOverride: 0
-  _staticShadowOverride: 0
-  _staticReceiveShadowsOverride: 0
---- !u!114 &1663193931
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1663193926}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e63094c19941bfb4a8c4da8632db6b1b, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Hero.Voxel.Render.Runtime.Unity::Hero.Voxel.Render.Runtime.Unity.VoxelDynamicWorldRenderer
-  _renderManager: {fileID: 0}
-  _emissiveRenderManager: {fileID: 0}
-  _transparentRenderManager: {fileID: 0}
-  _spatialCellSize: 0
---- !u!114 &1663193932
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1663193926}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8fd83e373a748c34c891f9da68059adf, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Hero.Render.Runtime.Unity::Hero.Render.Runtime.Unity.Instancing.DynamicInstancingManager
-  Layer: 0
-  ShadowMode: 1
-  ReceiveShadows: 1
-  _backend: 0
---- !u!4 &1663193933
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1663193926}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1761959475
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1761959479}
-  - component: {fileID: 1761959478}
-  - component: {fileID: 1761959477}
-  - component: {fileID: 1761959476}
-  m_Layer: 0
-  m_Name: Reviewer Camera
-  m_TagString: MainCamera
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1761959476
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1761959475}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bc7caa62a196d2643a3e79d63c5a809f, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Hero.Camera.Control.Runtime.Unity::Hero.Camera.Control.OrbitCameraControl
-  targetCamera: {fileID: 1761959478}
-  uiDocument: {fileID: 1761959477}
-  inputSourceBehaviour: {fileID: 0}
-  orbit:
-    yawDegreesPerPixel: 0.2
-    pitchDegreesPerPixel: 0.2
-    minPitch: -80
-    maxPitch: 80
-  pan:
-    speed: 1
-  zoom:
-    minDistance: 0.05
-    maxDistance: 10000
-    minOrthographicSize: 0.01
-    maxOrthographicSize: 10000
-    wheelExponent: 0.12
-    pinchExponent: 1
-  initialPerspectiveDistance: 10
---- !u!114 &1761959477
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1761959475}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name:
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
-  m_PanelSettings: {fileID: 0}
-  m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 0}
-  m_SortingOrder: 0
-  m_Position: 0
-  m_WorldSpaceSizeMode: 1
-  m_WorldSpaceWidth: 1920
-  m_WorldSpaceHeight: 1080
-  m_PivotReferenceSize: 0
-  m_Pivot: 0
-  m_WorldSpaceCollider: {fileID: 0}
---- !u!20 &1761959478
-Camera:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1761959475}
-  m_Enabled: 1
-  serializedVersion: 2
-  m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.065, g: 0.075, b: 0.09, a: 1}
-  m_projectionMatrixMode: 1
-  m_GateFitMode: 2
-  m_FOVAxisMode: 0
-  m_Iso: 200
-  m_ShutterSpeed: 0.005
-  m_Aperture: 16
-  m_FocusDistance: 10
-  m_FocalLength: 50
-  m_BladeCount: 5
-  m_Curvature: {x: 2, y: 11}
-  m_BarrelClipping: 0.25
-  m_Anamorphism: 0
-  m_SensorSize: {x: 36, y: 24}
-  m_LensShift: {x: 0, y: 0}
-  m_NormalizedViewPortRect:
-    serializedVersion: 2
-    x: 0
-    y: 0
-    width: 1
-    height: 1
-  near clip plane: 0.01
-  far clip plane: 1000
-  field of view: 35
-  orthographic: 1
-  orthographic size: 5
-  m_Depth: 0
-  m_CullingMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_RenderingPath: -1
-  m_TargetTexture: {fileID: 0}
-  m_TargetDisplay: 0
-  m_TargetEye: 3
-  m_HDR: 1
-  m_AllowMSAA: 1
-  m_AllowDynamicResolution: 0
-  m_ForceIntoRT: 0
-  m_OcclusionCulling: 1
-  m_StereoConvergence: 10
-  m_StereoSeparation: 0.022
---- !u!4 &1761959479
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1761959475}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.23072504, y: 0.2917736, z: -0.07274733, w: 0.9253875}
-  m_LocalPosition: {x: -5.0643797, y: 4.6947165, z: -7.2326827}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -492,6 +492,6 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1663193933}
-  - {fileID: 1761959479}
-  - {fileID: 1015796156}
+  - {fileID: 512281194}
+  - {fileID: 229689023}
+  - {fileID: 1135029505}

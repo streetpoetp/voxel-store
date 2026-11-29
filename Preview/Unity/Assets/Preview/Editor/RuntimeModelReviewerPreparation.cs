@@ -20,7 +20,7 @@ namespace VoxelStore.Preview.Editor
             CatalogDirectory +
             "/RuntimeModelReviewerCatalog.asset";
         internal const string Scene =
-            "Assets/Preview/Runtime/RuntimeModelReviewer.unity";
+            "Assets/_Game/Scenes/RuntimeModelReviewer.unity";
         internal const string Ui =
             "Assets/Preview/Runtime/UI/RuntimeModelReviewer.uxml";
         internal const string PanelSettings =

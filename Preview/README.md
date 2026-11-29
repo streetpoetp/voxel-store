@@ -10,7 +10,7 @@ Use the grid to answer: **what published models do I have, and are their composi
 
 ## Model reviewer
 
-`Voxel Store/Open Model Reviewer` prepares the same current published content and opens `Assets/Preview/Runtime/RuntimeModelReviewer.unity` in Play Mode. The scene is a runtime shell; model references are regenerated into ignored derived data at:
+`Voxel Store/Open Model Reviewer` prepares the same current published content and opens the canonical production entry scene `Assets/_Game/Scenes/RuntimeModelReviewer.unity` in Play Mode. The scene is a runtime shell; model references are regenerated into ignored derived data at:
 
 ```text
 Assets/__VoxelStorePreview/Reviewer/Resources/RuntimeModelReviewerCatalog.asset
@@ -71,10 +71,10 @@ The reviewer is inspection tooling only. It does not mutate Store source, animat
 The runtime reviewer assembly and scene are Android-compatible. The Editor build surface is deliberately explicit:
 
 ```text
-Voxel Store/Build Model Reviewer/Android APK...
+Voxel Store/Build Model Reviewer/Android APK
 ```
 
-Normal refresh, reviewer launch, Tool tests, Store verification, and capture flows never invoke an APK build. Player-script compilation may validate the Android assembly graph without producing an APK.
+The Android menu delegates to `Hero.Build.GameBuildRunner`, which owns the canonical `build/android/VoxelStoreModelReviewer.apk` artifact path and build policy. HybridCLR remains only as a dormant Hero.DynamicLoad compile dependency and is explicitly disabled for this preview project. Normal refresh, reviewer launch, Tool tests, Store verification, and capture flows never invoke an APK build. Player-script compilation may validate the Android assembly graph without producing an APK.
 
 ## Canonical proof
 

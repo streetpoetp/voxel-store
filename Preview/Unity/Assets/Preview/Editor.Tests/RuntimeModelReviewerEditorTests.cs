@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Hero.Build.Editor;
+using Hero.Consumer.Editor;
 using Hero.Voxel.Render.Runtime.Unity;
 using NUnit.Framework;
 using UnityEditor;
@@ -440,23 +442,83 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void AndroidBuildOptionsAreExplicitReviewerOnly()
+        public void AndroidBuildUsesCanonicalHeroBuildRequest()
         {
-            BuildPlayerOptions options =
-                RuntimeModelReviewerBuild.CreateAndroidOptions(
-                    "H:/tmp/VoxelStoreModelReviewer.apk");
+            PlayerBuildRequest request =
+                RuntimeModelReviewerBuild.CreateAndroidRequest();
+
+            Assert.AreEqual(BuildTarget.Android, request.Target);
             Assert.AreEqual(
-                BuildTarget.Android,
-                options.target);
+                GameBuildMode.Development,
+                request.Mode);
+            Assert.AreEqual(
+                GameApplicationProfile.Production,
+                request.ApplicationProfile);
+            Assert.AreEqual(
+                PlayerReleaseStage.Working,
+                request.ReleaseStage);
+            Assert.AreEqual(
+                PlayerStartupStrategy.Direct,
+                request.StartupStrategy);
+            Assert.AreEqual(
+                PlayerArtifactKind.AndroidApk,
+                request.ArtifactKind);
+            Assert.AreEqual(
+                "VoxelStoreModelReviewer",
+                request.Overrides.ProductName);
+            Assert.AreEqual(
+                "com.herostudio.voxelstore.preview",
+                request.Overrides.ApplicationId);
             CollectionAssert.AreEqual(
+                new[] { RuntimeModelReviewerPaths.Scene },
+                GameBuildRunner.GetBuildScenes(
+                    request.ApplicationProfile));
+        }
+
+        [Test]
+        public void HeroBuildConsumerArchitectureAcceptsPreviewProject()
+        {
+            ConsumerArchitectureGraph graph =
+                ConsumerArchitectureValidator.ValidateCanonical();
+
+            Assert.AreEqual(
+                "Assets/_Game",
+                graph.GameRootAssetPath);
+            CollectionAssert.AreEquivalent(
                 new[]
                 {
-                    RuntimeModelReviewerPaths.Scene
+                    "VoxelStorePreview.Runtime.Neutral",
+                    "VoxelStorePreview.Runtime.Unity"
                 },
-                options.scenes);
-            StringAssert.EndsWith(
-                "VoxelStoreModelReviewer.apk",
-                options.locationPathName);
+                graph.ProductionAssemblies
+                    .Select(assembly => assembly.Name)
+                    .ToArray());
+        }
+
+        [Test]
+        public void AndroidBuildEntryDoesNotBypassHeroBuild()
+        {
+            string source = File.ReadAllText(
+                "Assets/Preview/Editor/RuntimeModelReviewerBuild.cs");
+            StringAssert.Contains(
+                "GameBuildRunner.Build",
+                source);
+            StringAssert.DoesNotContain(
+                "BuildPipeline.BuildPlayer",
+                source);
+            StringAssert.DoesNotContain(
+                "SaveFilePanel",
+                source);
+        }
+
+        [Test]
+        public void HybridClrIsDisabledForPreviewProject()
+        {
+            string settings = File.ReadAllText(
+                "ProjectSettings/HybridCLRSettings.asset");
+            StringAssert.Contains(
+                "enable: 0",
+                settings);
         }
 
         private static List<BakedPreviewUnit> BakedFromCatalog(
