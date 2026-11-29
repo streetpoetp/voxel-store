@@ -233,6 +233,10 @@ namespace VoxelStore.Preview.Editor.Tests
                     RuntimeModelReviewerPaths.Ui);
             Assert.That(tree, Is.Not.Null);
             TemplateContainer root = tree.CloneTree();
+            VisualElement deck =
+                root.Q<VisualElement>(
+                    "bottom-interaction-deck");
+            Assert.That(deck, Is.Not.Null);
             string[] buttons =
             {
                 "previous-model",
@@ -244,13 +248,75 @@ namespace VoxelStore.Preview.Editor.Tests
                 "context"
             };
             foreach (string name in buttons)
-                Assert.That(root.Q<Button>(name), Is.Not.Null, name);
+            {
+                Button button =
+                    root.Q<Button>(name);
+                Assert.That(
+                    button,
+                    Is.Not.Null,
+                    name);
+                AssertInside(
+                    button,
+                    deck,
+                    name);
+            }
             Assert.That(
-                root.Q<Toggle>("autoplay-clips"),
+                deck.Q<Toggle>("autoplay-clips"),
                 Is.Not.Null);
             Assert.That(
-                root.Q<Toggle>("auto-next-model"),
+                deck.Q<Toggle>("auto-next-model"),
                 Is.Not.Null);
+            Assert.That(
+                deck.Q<Toggle>("reference"),
+                Is.Not.Null);
+            Assert.That(
+                deck.Q<Label>(
+                    "model-navigation-current"),
+                Is.Not.Null);
+            Assert.That(
+                deck.Q<Label>("clip-name"),
+                Is.Not.Null);
+            Assert.That(
+                root.Q<Label>("model-size"),
+                Is.Not.Null);
+            Assert.That(
+                root.Q<Label>("model-vpu"),
+                Is.Not.Null);
+            Assert.That(
+                root.Q<Label>("model-facing"),
+                Is.Not.Null);
+            Assert.That(
+                root.Q<VisualElement>("reference-overlay"),
+                Is.Not.Null);
+            Assert.That(
+                root.Q<VisualElement>("orientation-compass"),
+                Is.Not.Null);
+            Assert.That(
+                root.Q<VisualElement>("ruler-labels"),
+                Is.Not.Null);
+            Assert.That(
+                root.Q<VisualElement>(
+                    "viewport-status")
+                    .pickingMode,
+                Is.EqualTo(PickingMode.Ignore));
+            Assert.That(
+                root.Query<Button>()
+                    .ToList()
+                    .Count,
+                Is.EqualTo(
+                    deck.Query<Button>()
+                        .ToList()
+                        .Count),
+                "Every explicit button must live inside the bottom interaction deck.");
+            Assert.That(
+                root.Query<Toggle>()
+                    .ToList()
+                    .Count,
+                Is.EqualTo(
+                    deck.Query<Toggle>()
+                        .ToList()
+                        .Count),
+                "Every explicit toggle must live inside the bottom interaction deck.");
         }
 
         [Test]
@@ -261,16 +327,97 @@ namespace VoxelStore.Preview.Editor.Tests
                 OpenSceneMode.Single);
             UIDocument document =
                 UnityEngine.Object.FindFirstObjectByType<UIDocument>();
+            RuntimeModelReviewerController controller =
+                UnityEngine.Object.FindFirstObjectByType<
+                    RuntimeModelReviewerController>();
 
             Assert.That(document, Is.Not.Null);
+            Assert.That(controller, Is.Not.Null);
+
+            var serialized =
+                new SerializedObject(controller);
             Assert.That(
-                document.panelSettings,
+                serialized
+                    .FindProperty("_panelSettings")
+                    ?.objectReferenceValue,
                 Is.Not.Null,
-                "Reviewer UIDocument must have PanelSettings to render in Game view.");
+                "Reviewer controller must serialize PanelSettings fallback for runtime UI binding.");
             Assert.That(
-                document.visualTreeAsset,
+                serialized
+                    .FindProperty("_visualTreeAsset")
+                    ?.objectReferenceValue,
                 Is.Not.Null,
-                "Reviewer UIDocument must have its runtime UXML assigned.");
+                "Reviewer controller must serialize UXML fallback for runtime UI binding.");
+        }
+
+        [Test]
+        public void ReviewerSceneBindsSpatialReferenceAndShader()
+        {
+            EditorSceneManager.OpenScene(
+                RuntimeModelReviewerPaths.Scene,
+                OpenSceneMode.Single);
+            RuntimeReviewerSpatialReference reference =
+                UnityEngine.Object.FindFirstObjectByType<
+                    RuntimeReviewerSpatialReference>();
+
+            Assert.That(reference, Is.Not.Null);
+            var serialized =
+                new SerializedObject(reference);
+            SerializedProperty shader =
+                serialized.FindProperty("_referenceShader");
+            Assert.That(shader, Is.Not.Null);
+            Assert.That(
+                shader.objectReferenceValue,
+                Is.Not.Null,
+                "Reviewer spatial reference must serialize its runtime shader.");
+            Assert.AreEqual(
+                "VoxelStore/ReviewerSpatialReference",
+                ((Shader)shader.objectReferenceValue).name);
+        }
+
+        [Test]
+        public void ReviewerSceneBindsGameStageAndHardShadowLight()
+        {
+            EditorSceneManager.OpenScene(
+                RuntimeModelReviewerPaths.Scene,
+                OpenSceneMode.Single);
+            RuntimeReviewerGameStage stage =
+                UnityEngine.Object.FindFirstObjectByType<
+                    RuntimeReviewerGameStage>();
+
+            Assert.That(stage, Is.Not.Null);
+            var serialized =
+                new SerializedObject(stage);
+            SerializedProperty shader =
+                serialized.FindProperty(
+                    "_groundShader");
+            SerializedProperty light =
+                serialized.FindProperty(
+                    "_keyLight");
+            Assert.That(
+                shader?.objectReferenceValue,
+                Is.Not.Null);
+            Assert.AreEqual(
+                "VoxelStore/ReviewerGameStage",
+                ((Shader)shader.objectReferenceValue)
+                    .name);
+            Assert.That(
+                light?.objectReferenceValue,
+                Is.Not.Null);
+            var keyLight =
+                (Light)light.objectReferenceValue;
+            Assert.AreEqual(
+                LightType.Directional,
+                keyLight.type);
+            Assert.AreEqual(
+                LightShadows.Hard,
+                keyLight.shadows);
+            Assert.That(
+                keyLight.intensity,
+                Is.EqualTo(
+                    RuntimeReviewerGameStage
+                        .KeyLightIntensity)
+                    .Within(0.0001f));
         }
 
         [Test]
@@ -342,6 +489,24 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.IsTrue(float.IsFinite(bounds.size.x));
             Assert.IsTrue(float.IsFinite(bounds.size.y));
             Assert.IsTrue(float.IsFinite(bounds.size.z));
+        }
+
+        private static void AssertInside(
+            VisualElement element,
+            VisualElement ancestor,
+            string name)
+        {
+            VisualElement current = element;
+            while (current != null &&
+                   current != ancestor)
+            {
+                current = current.parent;
+            }
+            Assert.AreSame(
+                ancestor,
+                current,
+                name +
+                " must be inside the bottom interaction deck.");
         }
 
         private static void AssertMatrixEqual(

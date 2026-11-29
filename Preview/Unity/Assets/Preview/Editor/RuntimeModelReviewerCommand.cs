@@ -57,6 +57,22 @@ namespace VoxelStore.Preview.Editor
                 throw new InvalidOperationException(
                     "Runtime reviewer UXML is missing.");
             }
+            Shader referenceShader =
+                AssetDatabase.LoadAssetAtPath<Shader>(
+                    RuntimeModelReviewerPaths.ReferenceShader);
+            if (referenceShader == null)
+            {
+                throw new InvalidOperationException(
+                    "Runtime reviewer spatial-reference shader is missing.");
+            }
+            Shader gameStageShader =
+                AssetDatabase.LoadAssetAtPath<Shader>(
+                    RuntimeModelReviewerPaths.GameStageShader);
+            if (gameStageShader == null)
+            {
+                throw new InvalidOperationException(
+                    "Runtime reviewer game-stage shader is missing.");
+            }
 
             SceneAsset existingSceneAsset =
                 AssetDatabase.LoadAssetAtPath<SceneAsset>(
@@ -84,6 +100,14 @@ namespace VoxelStore.Preview.Editor
                 new GameObject("Voxel Store Model Reviewer");
             VoxelRenderWorld world =
                 runtime.AddComponent<VoxelRenderWorld>();
+            RuntimeReviewerSpatialReference spatialReference =
+                runtime.AddComponent<
+                    RuntimeReviewerSpatialReference>();
+            spatialReference.SetShader(referenceShader);
+            RuntimeReviewerGameStage gameStage =
+                runtime.AddComponent<
+                    RuntimeReviewerGameStage>();
+            gameStage.SetShader(gameStageShader);
             RuntimeModelReviewerController controller =
                 runtime.AddComponent<
                     RuntimeModelReviewerController>();
@@ -109,8 +133,7 @@ namespace VoxelStore.Preview.Editor
 
             UIDocument document =
                 cameraObject.AddComponent<UIDocument>();
-            document.panelSettings = panel;
-            document.visualTreeAsset = tree;
+            BindUiDocument(document, panel, tree);
 
             OrbitCameraControl orbit =
                 cameraObject.AddComponent<
@@ -118,19 +141,20 @@ namespace VoxelStore.Preview.Editor
             orbit.targetCamera = camera;
             orbit.uiDocument = document;
 
-            controller.Configure(
-                world,
-                orbit,
-                document);
-
             GameObject lightObject =
                 new GameObject("Reviewer Light");
             Light light =
                 lightObject.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.intensity = 1.1f;
-            lightObject.transform.rotation =
-                Quaternion.Euler(42f, -35f, 0f);
+            gameStage.SetKeyLight(light);
+
+            controller.Configure(
+                world,
+                orbit,
+                document,
+                spatialReference,
+                gameStage,
+                panel,
+                tree);
 
             RenderSettings.ambientMode =
                 UnityEngine.Rendering.AmbientMode.Flat;
@@ -145,6 +169,66 @@ namespace VoxelStore.Preview.Editor
             }
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+
+            Scene verifiedScene =
+                EditorSceneManager.OpenScene(
+                    RuntimeModelReviewerPaths.Scene,
+                    OpenSceneMode.Single);
+            UIDocument verifiedDocument =
+                UnityEngine.Object.FindFirstObjectByType<
+                    UIDocument>();
+            RuntimeModelReviewerController verifiedController =
+                UnityEngine.Object.FindFirstObjectByType<
+                    RuntimeModelReviewerController>();
+            if (!verifiedScene.IsValid() ||
+                verifiedDocument == null ||
+                verifiedController == null)
+            {
+                throw new InvalidOperationException(
+                    "Saved runtime reviewer scene lost its UIDocument or controller.");
+            }
+
+            var serializedController =
+                new SerializedObject(verifiedController);
+            if (serializedController
+                    .FindProperty("_panelSettings")
+                    ?.objectReferenceValue == null ||
+                serializedController
+                    .FindProperty("_visualTreeAsset")
+                    ?.objectReferenceValue == null)
+            {
+                throw new InvalidOperationException(
+                    "Saved runtime reviewer controller lost its runtime UI fallback assets.");
+            }
+        }
+
+        private static void BindUiDocument(
+            UIDocument document,
+            PanelSettings panel,
+            VisualTreeAsset tree)
+        {
+            document.panelSettings = panel;
+            document.visualTreeAsset = tree;
+
+            var serializedDocument =
+                new SerializedObject(document);
+            serializedDocument.Update();
+            SerializedProperty panelProperty =
+                serializedDocument.FindProperty(
+                    "m_PanelSettings");
+            SerializedProperty treeProperty =
+                serializedDocument.FindProperty(
+                    "sourceAsset");
+            if (panelProperty == null ||
+                treeProperty == null)
+            {
+                throw new InvalidOperationException(
+                    "Runtime reviewer UIDocument serialized fields are unavailable.");
+            }
+            panelProperty.objectReferenceValue = panel;
+            treeProperty.objectReferenceValue = tree;
+            serializedDocument.ApplyModifiedProperties();
+            EditorUtility.SetDirty(document);
         }
     }
 

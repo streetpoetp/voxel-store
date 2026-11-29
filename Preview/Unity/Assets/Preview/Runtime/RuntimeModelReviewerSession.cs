@@ -6,6 +6,25 @@ using UnityEngine;
 
 namespace VoxelStore.Preview.Runtime
 {
+    public readonly struct RuntimeReviewerReferenceMetrics
+    {
+        public RuntimeReviewerReferenceMetrics(
+            Bounds neutralBounds,
+            int voxelsPerUnit)
+        {
+            if (voxelsPerUnit <= 0)
+                throw new ArgumentOutOfRangeException(nameof(voxelsPerUnit));
+
+            NeutralBounds = neutralBounds;
+            VoxelsPerUnit = voxelsPerUnit;
+        }
+
+        public Bounds NeutralBounds { get; }
+        public Vector3 Size => NeutralBounds.size;
+        public int VoxelsPerUnit { get; }
+        public float ReferencePlaneY => 0f;
+    }
+
     public sealed class RuntimeModelReviewerSession : IDisposable
     {
         private static readonly float[] EnvelopePhases =
@@ -27,9 +46,12 @@ namespace VoxelStore.Preview.Runtime
 
         private VoxelActorInstance _actor;
         private VoxelRenderInstance _standalone;
+        private VoxelRenderInstance _focusedInstance;
         private VoxelModelAnimationTrack _activeTrack;
         private RuntimeReviewerModel _model;
         private RuntimeReviewerContext _context;
+        private RuntimeReviewerReferenceMetrics _referenceMetrics;
+        private bool _hasReferenceMetrics;
         private bool _disposed;
 
         public RuntimeModelReviewerSession(VoxelRenderWorld world)
@@ -45,6 +67,12 @@ namespace VoxelStore.Preview.Runtime
         public int RenderInstanceCount => _instances.Count;
         public int BindingCount =>
             _actor != null ? _actor.BindingCount : 0;
+        public bool HasReferenceMetrics => _hasReferenceMetrics;
+        public RuntimeReviewerReferenceMetrics ReferenceMetrics =>
+            _hasReferenceMetrics
+                ? _referenceMetrics
+                : throw new InvalidOperationException(
+                    "Runtime reviewer has no focused reference metrics.");
         public Matrix4x4 SubjectWorldMatrix =>
             _actor != null
                 ? _actor.Root.WorldMatrix
@@ -239,6 +267,7 @@ namespace VoxelStore.Preview.Runtime
                 Vector3.zero,
                 Quaternion.identity,
                 Vector3.one);
+            CaptureReferenceMetrics(root);
             _activeTrack = _actor.RootTrack;
 
             RuntimeReviewerMountedEquipment[] equipment =
@@ -279,6 +308,7 @@ namespace VoxelStore.Preview.Runtime
 
             VoxelRenderInstance equipment =
                 Spawn(model.Assembly, model.Animation);
+            CaptureReferenceMetrics(equipment);
             VoxelActorBindingId binding =
                 _actor.Attach(
                     equipment,
@@ -298,8 +328,26 @@ namespace VoxelStore.Preview.Runtime
                 Vector3.zero,
                 Quaternion.identity,
                 Vector3.one);
+            CaptureReferenceMetrics(_standalone);
             _activeTrack =
                 new VoxelModelAnimationTrack(_standalone);
+        }
+
+        private void CaptureReferenceMetrics(
+            VoxelRenderInstance focusedInstance)
+        {
+            if (focusedInstance == null)
+            {
+                throw new InvalidOperationException(
+                    "Runtime reviewer did not establish a focused render instance.");
+            }
+
+            _focusedInstance = focusedInstance;
+            _referenceMetrics =
+                new RuntimeReviewerReferenceMetrics(
+                    _focusedInstance.GetWorldBounds(),
+                    _focusedInstance.Assembly.VoxelsPerUnit);
+            _hasReferenceMetrics = true;
         }
 
         private VoxelRenderInstance Spawn(
@@ -367,6 +415,9 @@ namespace VoxelStore.Preview.Runtime
                 _instances[i]?.Dispose();
             _instances.Clear();
             _standalone = null;
+            _focusedInstance = null;
+            _referenceMetrics = default;
+            _hasReferenceMetrics = false;
             _model = null;
         }
 

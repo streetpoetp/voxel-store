@@ -1,31 +1,57 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="project://database/Assets/Preview/Runtime/UI/RuntimeModelReviewer.uss" />
     <ui:VisualElement name="reviewer-root" class="reviewer-root" picking-mode="Ignore">
-        <ui:VisualElement class="top-bar">
-            <ui:VisualElement class="identity">
-                <ui:Label name="model-name" text="Model" class="model-name" />
-                <ui:Label name="model-position" text="0 / 0" class="muted" />
+        <ui:VisualElement name="reference-overlay" class="reference-overlay" picking-mode="Ignore">
+            <ui:Label name="axis-label-x" text="+X Right" class="world-label axis-x" picking-mode="Ignore" />
+            <ui:Label name="axis-label-y" text="+Y Up" class="world-label axis-y" picking-mode="Ignore" />
+            <ui:Label name="axis-label-z" text="-Z Forward" class="world-label axis-z" picking-mode="Ignore" />
+            <ui:VisualElement name="ruler-labels" class="ruler-labels" picking-mode="Ignore" />
+            <ui:VisualElement name="orientation-compass" class="orientation-compass" picking-mode="Ignore">
+                <ui:VisualElement class="compass-center" picking-mode="Ignore" />
+                <ui:Label name="compass-x" text="X" class="compass-label compass-x" picking-mode="Ignore" />
+                <ui:Label name="compass-y" text="Y" class="compass-label compass-y" picking-mode="Ignore" />
+                <ui:Label name="compass-z" text="-Z" class="compass-label compass-z" picking-mode="Ignore" />
             </ui:VisualElement>
-            <ui:VisualElement class="toolbar">
-                <ui:Button name="projection" text="Orthographic" class="tool-button" />
-                <ui:Button name="context" text="Mounted" class="tool-button" />
-                <ui:Button name="fit" text="Fit" class="tool-button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="viewport-status" class="viewport-status" picking-mode="Ignore">
+            <ui:VisualElement class="identity-stack">
+                <ui:VisualElement class="identity">
+                    <ui:Label name="model-name" text="Model" class="model-name" picking-mode="Ignore" />
+                    <ui:Label name="model-position" text="0 / 0" class="muted" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="reference-metrics" class="reference-metrics" picking-mode="Ignore">
+                    <ui:Label name="model-size" text="Size --" class="metric" picking-mode="Ignore" />
+                    <ui:Label name="model-vpu" text="VPU --" class="metric" picking-mode="Ignore" />
+                    <ui:Label name="model-facing" text="Facing -Z Forward" class="metric" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement class="spacer" picking-mode="Ignore" />
-        <ui:VisualElement class="bottom-panel">
-            <ui:Label name="clip-name" text="Clip" class="clip-name" />
-            <ui:VisualElement class="transport">
-                <ui:Button name="previous-model" text="◀ Model" class="transport-button" />
-                <ui:Button name="previous-clip" text="◀ Clip" class="transport-button" />
-                <ui:Button name="next-clip" text="Clip ▶" class="transport-button" />
-                <ui:Button name="next-model" text="Model ▶" class="transport-button" />
+        <ui:VisualElement name="bottom-interaction-deck" class="bottom-interaction-deck">
+            <ui:VisualElement class="navigation-row">
+                <ui:Button name="previous-model" text="‹" class="navigation-button" />
+                <ui:VisualElement class="navigation-current" picking-mode="Ignore">
+                    <ui:Label text="MODEL" class="navigation-kicker" picking-mode="Ignore" />
+                    <ui:Label name="model-navigation-current" text="Model · 0 / 0" class="navigation-value" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Button name="next-model" text="›" class="navigation-button" />
             </ui:VisualElement>
-            <ui:VisualElement class="toggles">
+            <ui:VisualElement class="navigation-row">
+                <ui:Button name="previous-clip" text="‹" class="navigation-button" />
+                <ui:VisualElement class="navigation-current" picking-mode="Ignore">
+                    <ui:Label text="CLIP" class="navigation-kicker" picking-mode="Ignore" />
+                    <ui:Label name="clip-name" text="Clip" class="navigation-value" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Button name="next-clip" text="›" class="navigation-button" />
+            </ui:VisualElement>
+            <ui:VisualElement class="secondary-controls">
+                <ui:Button name="context" text="Mounted" class="tool-button" />
+                <ui:Button name="projection" text="Orthographic" class="tool-button" />
+                <ui:Toggle name="reference" text="Reference" value="true" class="reference-toggle" />
+                <ui:Button name="fit" text="Fit" class="tool-button" />
                 <ui:Toggle name="autoplay-clips" text="Autoplay Clips" value="true" />
                 <ui:Toggle name="auto-next-model" text="Auto Next Model" value="true" />
             </ui:VisualElement>
-            <ui:Label text="Drag to orbit · pinch/wheel to zoom · two-finger/right-drag to pan · double-tap to fit" class="hint" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

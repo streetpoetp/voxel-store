@@ -1,16 +1,40 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Hero.Camera.Control;
 using Hero.Voxel.Render.Runtime.Unity;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using VoxelStore.Preview.Runtime;
 
 namespace VoxelStore.Preview.Editor
 {
+    internal readonly struct ShadowProofEvidence
+    {
+        internal ShadowProofEvidence(
+            int groundSampleCount,
+            int darkenedSampleCount,
+            float meanDarkening,
+            float maximumDarkening)
+        {
+            GroundSampleCount = groundSampleCount;
+            DarkenedSampleCount = darkenedSampleCount;
+            MeanDarkening = meanDarkening;
+            MaximumDarkening = maximumDarkening;
+        }
+
+        internal int GroundSampleCount { get; }
+        internal int DarkenedSampleCount { get; }
+        internal float MeanDarkening { get; }
+        internal float MaximumDarkening { get; }
+    }
+
     [InitializeOnLoad]
     public static class RuntimeModelReviewerProofRunner
     {
@@ -98,7 +122,6 @@ namespace VoxelStore.Preview.Editor
 
         private static void RunProofInPlayMode()
         {
-            Exception failure = null;
             try
             {
                 RuntimeModelReviewerController controller =
@@ -121,6 +144,8 @@ namespace VoxelStore.Preview.Editor
 
                 controller.InitializeIfNeeded();
                 ValidateUi(document);
+                ValidateSpatialReference(controller, document);
+                ValidateGameStage(controller);
                 world.SubmitNow();
                 if (world.SubmittedPartCount <= 0)
                 {
@@ -162,6 +187,7 @@ namespace VoxelStore.Preview.Editor
                 ValidateModelChangeFits(controller);
                 ValidateFitAndKeyboard(controller);
                 ValidateEquipmentContext(controller);
+                ValidateReferenceToggleAndFit(controller);
                 ValidateAutoplay(controller);
 
                 world.SubmitNow();
@@ -172,27 +198,84 @@ namespace VoxelStore.Preview.Editor
                         "Reviewer lost render submission after interaction.");
                 }
 
-                WriteReport(controller, world);
-                SessionState.SetString(ResultKey, "success");
+                var driverObject =
+                    new GameObject(
+                        "[Runtime Reviewer Shadow Proof]");
+                driverObject.hideFlags =
+                    HideFlags.HideAndDontSave;
+                RuntimeReviewerShadowProofDriver driver =
+                    driverObject.AddComponent<
+                        RuntimeReviewerShadowProofDriver>();
+                driver.Begin(
+                    controller,
+                    (evidence, error) =>
+                        CompleteProof(
+                            controller,
+                            world,
+                            evidence,
+                            error));
             }
             catch (Exception exception)
             {
-                failure = exception;
+                CompleteProof(
+                    null,
+                    null,
+                    default,
+                    exception);
+            }
+        }
+
+        private static void CompleteProof(
+            RuntimeModelReviewerController controller,
+            VoxelRenderWorld world,
+            ShadowProofEvidence evidence,
+            Exception failure)
+        {
+            try
+            {
+                if (failure != null)
+                {
+                    Debug.LogException(failure);
+                    SessionState.SetString(
+                        ResultKey,
+                        "failure");
+                    SessionState.SetString(
+                        ErrorKey,
+                        failure.ToString());
+                    return;
+                }
+
+                if (controller == null ||
+                    world == null)
+                {
+                    throw new InvalidOperationException(
+                        "Reviewer proof completion lost runtime state.");
+                }
+
+                WriteReport(
+                    controller,
+                    world,
+                    evidence);
+                SessionState.SetString(
+                    ResultKey,
+                    "success");
+                Debug.Log(
+                    "VOXEL_RUNTIME_MODEL_REVIEWER_PROOF_PASS");
+            }
+            catch (Exception exception)
+            {
                 Debug.LogException(exception);
-                SessionState.SetString(ResultKey, "failure");
+                SessionState.SetString(
+                    ResultKey,
+                    "failure");
                 SessionState.SetString(
                     ErrorKey,
                     exception.ToString());
             }
             finally
             {
+                Time.timeScale = 1f;
                 EditorApplication.isPlaying = false;
-            }
-
-            if (failure == null)
-            {
-                Debug.Log(
-                    "VOXEL_RUNTIME_MODEL_REVIEWER_PROOF_PASS");
             }
         }
 
@@ -212,6 +295,20 @@ namespace VoxelStore.Preview.Editor
                 throw new InvalidOperationException(
                     "Reviewer UI tree is not attached to a runtime panel.");
             }
+            VisualElement deck =
+                root.Q<VisualElement>(
+                    "bottom-interaction-deck");
+            VisualElement viewportStatus =
+                root.Q<VisualElement>(
+                    "viewport-status");
+            if (deck == null ||
+                viewportStatus == null ||
+                viewportStatus.pickingMode !=
+                PickingMode.Ignore)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer passive viewport or bottom interaction deck is missing.");
+            }
             string[] buttons =
             {
                 "previous-model",
@@ -224,18 +321,222 @@ namespace VoxelStore.Preview.Editor
             };
             for (int i = 0; i < buttons.Length; i++)
             {
-                if (root.Q<Button>(buttons[i]) == null)
+                Button button =
+                    root.Q<Button>(buttons[i]);
+                if (button == null)
                 {
                     throw new InvalidOperationException(
                         "Reviewer UI is missing button: " +
                         buttons[i]);
                 }
+                if (!IsInside(button, deck))
+                {
+                    throw new InvalidOperationException(
+                        "Reviewer action escaped the bottom interaction deck: " +
+                        buttons[i]);
+                }
             }
-            if (root.Q<Toggle>("autoplay-clips") == null ||
-                root.Q<Toggle>("auto-next-model") == null)
+            string[] toggles =
+            {
+                "autoplay-clips",
+                "auto-next-model",
+                "reference"
+            };
+            for (int i = 0; i < toggles.Length; i++)
+            {
+                Toggle toggle =
+                    root.Q<Toggle>(toggles[i]);
+                if (toggle == null ||
+                    !IsInside(toggle, deck))
+                {
+                    throw new InvalidOperationException(
+                        "Reviewer toggle is missing from the bottom interaction deck: " +
+                        toggles[i]);
+                }
+            }
+            if (root.Q<Label>("model-size") == null ||
+                root.Q<Label>("model-vpu") == null ||
+                root.Q<Label>("model-facing") == null ||
+                root.Q<VisualElement>("orientation-compass") == null ||
+                deck.Q<Label>(
+                    "model-navigation-current") == null ||
+                deck.Q<Label>("clip-name") == null)
             {
                 throw new InvalidOperationException(
-                    "Reviewer UI is missing autoplay controls.");
+                    "Reviewer UI is missing passive status or navigation state.");
+            }
+
+            List<Button> allButtons =
+                root.Query<Button>().ToList();
+            for (int i = 0; i < allButtons.Count; i++)
+            {
+                if (!IsInside(
+                        allButtons[i],
+                        deck))
+                {
+                    throw new InvalidOperationException(
+                        "Reviewer contains an actionable button outside the bottom deck.");
+                }
+            }
+            List<Toggle> allToggles =
+                root.Query<Toggle>().ToList();
+            for (int i = 0; i < allToggles.Count; i++)
+            {
+                if (!IsInside(
+                        allToggles[i],
+                        deck))
+                {
+                    throw new InvalidOperationException(
+                        "Reviewer contains an actionable toggle outside the bottom deck.");
+                }
+            }
+            if (root.Query<Label>()
+                .ToList()
+                .Any(
+                    label =>
+                        label.text != null &&
+                        label.text.IndexOf(
+                            "Drag to orbit",
+                            StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                throw new InvalidOperationException(
+                    "Reviewer still shows persistent gesture-help text.");
+            }
+        }
+
+        private static void ValidateSpatialReference(
+            RuntimeModelReviewerController controller,
+            UIDocument document)
+        {
+            RuntimeReviewerSpatialReference reference =
+                controller.SpatialReference;
+            if (reference == null ||
+                !controller.ReferenceVisible ||
+                !reference.ReferenceVisible ||
+                reference.ConfigurationRevision <= 0 ||
+                reference.BoardMesh == null ||
+                reference.GuideMesh == null)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer spatial reference is not realized by default.");
+            }
+            if (RuntimeReviewerSpatialReference.ReferencePlaneY != 0f ||
+                RuntimeReviewerSpatialReference.WorldRight != Vector3.right ||
+                RuntimeReviewerSpatialReference.WorldUp != Vector3.up ||
+                RuntimeReviewerSpatialReference.WorldForward != Vector3.back)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer spatial reference does not use the canonical model frame.");
+            }
+
+            VisualElement root =
+                document.rootVisualElement;
+            Label size = root.Q<Label>("model-size");
+            Label vpu = root.Q<Label>("model-vpu");
+            Label facing = root.Q<Label>("model-facing");
+            if (string.IsNullOrWhiteSpace(size.text) ||
+                string.IsNullOrWhiteSpace(vpu.text) ||
+                !string.Equals(
+                    facing.text,
+                    "Facing -Z Forward",
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Reviewer spatial-reference HUD is not populated.");
+            }
+
+            int revision = reference.ConfigurationRevision;
+            float halfExtent = reference.BoardHalfExtent;
+            RuntimeReviewerReferenceMetrics metrics =
+                controller.Session.ReferenceMetrics;
+            controller.Tick(0.01f);
+            if (reference.ConfigurationRevision != revision ||
+                Mathf.Abs(reference.BoardHalfExtent - halfExtent) >
+                0.0001f ||
+                controller.Session.ReferenceMetrics.VoxelsPerUnit !=
+                metrics.VoxelsPerUnit ||
+                (controller.Session.ReferenceMetrics.Size -
+                 metrics.Size).sqrMagnitude > 0.000001f)
+            {
+                throw new InvalidOperationException(
+                    "Animation changed stable spatial-reference state.");
+            }
+
+            Camera camera =
+                controller.CameraControl.targetCamera;
+            Vector2 before =
+                RuntimeReviewerSpatialReference.ProjectWorldDirection(
+                    camera,
+                    RuntimeReviewerSpatialReference.WorldRight);
+            float yaw = controller.CameraControl.Yaw;
+            float pitch = controller.CameraControl.Pitch;
+            controller.CameraControl.SetOrbit(
+                yaw + 21f,
+                pitch);
+            Vector2 after =
+                RuntimeReviewerSpatialReference.ProjectWorldDirection(
+                    camera,
+                    RuntimeReviewerSpatialReference.WorldRight);
+            if (Vector2.Distance(before, after) <= 0.05f)
+            {
+                throw new InvalidOperationException(
+                    "Camera-relative orientation compass did not respond to orbit.");
+            }
+            controller.CameraControl.SetOrbit(yaw, pitch);
+        }
+
+        private static void ValidateGameStage(
+            RuntimeModelReviewerController controller)
+        {
+            RuntimeReviewerGameStage stage =
+                controller.GameStage;
+            if (stage == null ||
+                stage.ConfigurationRevision <= 0 ||
+                stage.GroundMesh == null ||
+                stage.OwnedMaterial == null ||
+                stage.GroundRenderer == null ||
+                stage.KeyLight == null)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer game-preview stage is not realized.");
+            }
+            if (RuntimeReviewerGameStage.ReferencePlaneY != 0f ||
+                !stage.GroundRenderer.receiveShadows ||
+                stage.GroundRenderer.shadowCastingMode !=
+                ShadowCastingMode.Off)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer game ground does not use the canonical shadow-receiving contract.");
+            }
+
+            Light light = stage.KeyLight;
+            if (light.type != LightType.Directional ||
+                light.shadows != LightShadows.Hard ||
+                Mathf.Abs(
+                    light.intensity -
+                    RuntimeReviewerGameStage
+                        .KeyLightIntensity) >
+                0.0001f ||
+                Quaternion.Angle(
+                    Quaternion.Euler(
+                        RuntimeReviewerGameStage
+                            .KeyLightEuler),
+                    light.transform.rotation) >
+                0.0001f)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer key light is not the stable hard-shadow baseline.");
+            }
+
+            Bounds groundBounds =
+                stage.GroundMesh.bounds;
+            if (Mathf.Abs(groundBounds.center.y) >
+                0.0001f ||
+                groundBounds.extents.x <= 0f ||
+                groundBounds.extents.z <= 0f)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer game ground is not anchored to world Y=0.");
             }
         }
 
@@ -298,6 +599,14 @@ namespace VoxelStore.Preview.Editor
                 CameraState.Capture(controller.CameraControl);
             int fitCount = controller.FitCount;
             string clip = controller.CurrentClipName;
+            int referenceRevision =
+                controller.SpatialReference.ConfigurationRevision;
+            int stageRevision =
+                controller.GameStage.ConfigurationRevision;
+            float stageHalfExtent =
+                controller.GameStage.GroundHalfExtent;
+            RuntimeReviewerReferenceMetrics metrics =
+                controller.Session.ReferenceMetrics;
 
             controller.NextClip();
 
@@ -317,6 +626,26 @@ namespace VoxelStore.Preview.Editor
             camera.RequireSame(
                 controller.CameraControl,
                 "Clip-only navigation changed the camera.");
+            if (controller.SpatialReference.ConfigurationRevision !=
+                referenceRevision ||
+                controller.Session.ReferenceMetrics.VoxelsPerUnit !=
+                metrics.VoxelsPerUnit ||
+                (controller.Session.ReferenceMetrics.Size -
+                 metrics.Size).sqrMagnitude > 0.000001f)
+            {
+                throw new InvalidOperationException(
+                    "Clip-only navigation rebuilt or changed the spatial reference.");
+            }
+            if (controller.GameStage.ConfigurationRevision !=
+                    stageRevision ||
+                Mathf.Abs(
+                    controller.GameStage.GroundHalfExtent -
+                    stageHalfExtent) >
+                0.0001f)
+            {
+                throw new InvalidOperationException(
+                    "Clip-only navigation rebuilt or resized the game stage.");
+            }
         }
 
         private static void ValidateModelChangeFits(
@@ -324,6 +653,8 @@ namespace VoxelStore.Preview.Editor
         {
             string model = controller.CurrentModelId;
             int fitCount = controller.FitCount;
+            int referenceRevision =
+                controller.SpatialReference.ConfigurationRevision;
 
             controller.NextModel();
 
@@ -339,6 +670,12 @@ namespace VoxelStore.Preview.Editor
             {
                 throw new InvalidOperationException(
                     "Model change did not auto-fit.");
+            }
+            if (controller.SpatialReference.ConfigurationRevision <=
+                referenceRevision)
+            {
+                throw new InvalidOperationException(
+                    "Model change did not rebuild the spatial reference.");
             }
         }
 
@@ -422,17 +759,130 @@ namespace VoxelStore.Preview.Editor
             }
             RuntimeReviewerContext before =
                 controller.CurrentContext;
+            RuntimeReviewerReferenceMetrics mounted =
+                controller.Session.ReferenceMetrics;
+            if (mounted.VoxelsPerUnit !=
+                controller.Session.Model.Assembly.VoxelsPerUnit)
+            {
+                throw new InvalidOperationException(
+                    "Mounted equipment reference VPU is not focused-asset VPU.");
+            }
+            int referenceRevision =
+                controller.SpatialReference.ConfigurationRevision;
             controller.ToggleContext();
             if (controller.CurrentContext == before)
             {
                 throw new InvalidOperationException(
                     "Mounted/isolated equipment context did not switch.");
             }
+            RuntimeReviewerReferenceMetrics isolated =
+                controller.Session.ReferenceMetrics;
+            if (isolated.VoxelsPerUnit != mounted.VoxelsPerUnit ||
+                (isolated.Size - mounted.Size).sqrMagnitude >
+                0.000001f ||
+                controller.SpatialReference.ConfigurationRevision <=
+                referenceRevision)
+            {
+                throw new InvalidOperationException(
+                    "Equipment context changed focused metrics or failed to rebuild reference.");
+            }
             controller.ToggleContext();
             if (controller.CurrentContext != before)
             {
                 throw new InvalidOperationException(
                     "Equipment context did not round-trip.");
+            }
+        }
+
+        private static void ValidateReferenceToggleAndFit(
+            RuntimeModelReviewerController controller)
+        {
+            string model = controller.CurrentModelId;
+            string clip = controller.CurrentClipName;
+            RuntimeReviewerContext context =
+                controller.CurrentContext;
+            bool autoplay = controller.AutoplayClips;
+            bool autoNext = controller.AutoNextModel;
+            int revision =
+                controller.SpatialReference.ConfigurationRevision;
+            RuntimeReviewerGameStage stage =
+                controller.GameStage;
+            int stageRevision =
+                stage.ConfigurationRevision;
+            Mesh stageMesh = stage.GroundMesh;
+            Material stageMaterial =
+                stage.OwnedMaterial;
+            Light stageLight =
+                stage.KeyLight;
+            Quaternion lightRotation =
+                stageLight.transform.rotation;
+            Color lightColor = stageLight.color;
+            float lightIntensity =
+                stageLight.intensity;
+            LightShadows lightShadows =
+                stageLight.shadows;
+
+            controller.FitCurrent();
+            CameraState fitted =
+                CameraState.Capture(controller.CameraControl);
+            controller.SetReferenceVisible(false);
+            if (controller.ReferenceVisible ||
+                controller.SpatialReference.ReferenceVisible)
+            {
+                throw new InvalidOperationException(
+                    "Reference control did not hide the spatial aid.");
+            }
+            if (stage.ConfigurationRevision !=
+                    stageRevision ||
+                stage.GroundMesh != stageMesh ||
+                stage.OwnedMaterial != stageMaterial ||
+                stage.GroundRenderer == null ||
+                !stage.GroundRenderer.gameObject
+                    .activeInHierarchy ||
+                !stage.GroundRenderer.receiveShadows ||
+                stageLight.shadows != lightShadows ||
+                stageLight.color != lightColor ||
+                Mathf.Abs(
+                    stageLight.intensity -
+                    lightIntensity) >
+                0.0001f ||
+                Quaternion.Angle(
+                    stageLight.transform.rotation,
+                    lightRotation) >
+                0.0001f)
+            {
+                throw new InvalidOperationException(
+                    "Reference visibility changed game-stage ground or lighting.");
+            }
+            controller.FitCurrent();
+            fitted.RequireSame(
+                controller.CameraControl,
+                "Reference visibility changed Fit framing.");
+            controller.SetReferenceVisible(true);
+
+            if (!controller.ReferenceVisible ||
+                !controller.SpatialReference.ReferenceVisible ||
+                controller.SpatialReference.ConfigurationRevision !=
+                revision ||
+                !string.Equals(
+                    model,
+                    controller.CurrentModelId,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    clip,
+                    controller.CurrentClipName,
+                    StringComparison.Ordinal) ||
+                controller.CurrentContext != context ||
+                controller.AutoplayClips != autoplay ||
+                controller.AutoNextModel != autoNext ||
+                stage.ConfigurationRevision !=
+                    stageRevision ||
+                stage.GroundMesh != stageMesh ||
+                stage.OwnedMaterial != stageMaterial ||
+                stageLight.shadows != lightShadows)
+            {
+                throw new InvalidOperationException(
+                    "Reference toggle changed reviewer state.");
             }
         }
 
@@ -504,7 +954,8 @@ namespace VoxelStore.Preview.Editor
 
         private static void WriteReport(
             RuntimeModelReviewerController controller,
-            VoxelRenderWorld world)
+            VoxelRenderWorld world,
+            ShadowProofEvidence shadowEvidence)
         {
             string root =
                 Path.GetDirectoryName(Application.dataPath) ??
@@ -526,7 +977,27 @@ namespace VoxelStore.Preview.Editor
                 InstanceCount = world.InstanceCount,
                 SubmittedPartCount = world.SubmittedPartCount,
                 AutoplayClips = controller.AutoplayClips,
-                AutoNextModel = controller.AutoNextModel
+                AutoNextModel = controller.AutoNextModel,
+                ReferenceVisible = controller.ReferenceVisible,
+                ReferenceHalfExtent =
+                    controller.SpatialReference.BoardHalfExtent,
+                GameStageHalfExtent =
+                    controller.GameStage.GroundHalfExtent,
+                KeyLightShadows =
+                    controller.GameStage.KeyLight
+                        .shadows.ToString(),
+                FocusedSize =
+                    controller.Session.ReferenceMetrics.Size,
+                FocusedVpu =
+                    controller.Session.ReferenceMetrics.VoxelsPerUnit,
+                ShadowGroundSamples =
+                    shadowEvidence.GroundSampleCount,
+                ShadowDarkenedSamples =
+                    shadowEvidence.DarkenedSampleCount,
+                ShadowMeanDarkening =
+                    shadowEvidence.MeanDarkening,
+                ShadowMaximumDarkening =
+                    shadowEvidence.MaximumDarkening
             };
             File.WriteAllText(
                 Path.Combine(
@@ -576,6 +1047,26 @@ namespace VoxelStore.Preview.Editor
                 throw new InvalidOperationException(message);
         }
 
+        private static bool IsInside(
+            VisualElement element,
+            VisualElement ancestor)
+        {
+            if (element == null ||
+                ancestor == null)
+            {
+                return false;
+            }
+
+            VisualElement current = element;
+            while (current != null)
+            {
+                if (current == ancestor)
+                    return true;
+                current = current.parent;
+            }
+            return false;
+        }
+
         private static void ClearState()
         {
             SessionState.EraseBool(RunKey);
@@ -596,6 +1087,16 @@ namespace VoxelStore.Preview.Editor
             public int SubmittedPartCount;
             public bool AutoplayClips;
             public bool AutoNextModel;
+            public bool ReferenceVisible;
+            public float ReferenceHalfExtent;
+            public float GameStageHalfExtent;
+            public string KeyLightShadows;
+            public Vector3 FocusedSize;
+            public int FocusedVpu;
+            public int ShadowGroundSamples;
+            public int ShadowDarkenedSamples;
+            public float ShadowMeanDarkening;
+            public float ShadowMaximumDarkening;
         }
 
         private readonly struct CameraState
@@ -652,6 +1153,431 @@ namespace VoxelStore.Preview.Editor
                     message);
                 if (Projection != control.Projection)
                     throw new InvalidOperationException(message);
+            }
+        }
+    }
+
+    internal sealed class RuntimeReviewerShadowProofDriver :
+        MonoBehaviour
+    {
+        private const int CaptureSize = 384;
+
+        private RuntimeModelReviewerController _controller;
+        private Action<ShadowProofEvidence, Exception>
+            _completion;
+        private Camera _camera;
+        private RuntimeReviewerGameStage _stage;
+        private RenderTexture _renderTexture;
+        private RenderTexture _originalTarget;
+        private Texture2D _shadowed;
+        private Texture2D _unshadowed;
+        private LightShadows _originalShadows;
+        private bool _originalReferenceVisible;
+        private float _originalTimeScale;
+        private ShadowProofEvidence _evidence;
+
+        internal void Begin(
+            RuntimeModelReviewerController controller,
+            Action<ShadowProofEvidence, Exception>
+                completion)
+        {
+            _controller = controller ??
+                throw new ArgumentNullException(
+                    nameof(controller));
+            _completion = completion ??
+                throw new ArgumentNullException(
+                    nameof(completion));
+            StartCoroutine(RunProtected());
+        }
+
+        private IEnumerator RunProtected()
+        {
+            IEnumerator sequence =
+                CaptureSequence();
+            Exception failure = null;
+            while (true)
+            {
+                bool moved;
+                object current = null;
+                try
+                {
+                    moved = sequence.MoveNext();
+                    if (moved)
+                        current = sequence.Current;
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                    break;
+                }
+
+                if (!moved)
+                    break;
+                yield return current;
+            }
+
+            try
+            {
+                Cleanup();
+            }
+            catch (Exception cleanupFailure)
+            {
+                failure ??= cleanupFailure;
+            }
+
+            Action<ShadowProofEvidence, Exception>
+                completion = _completion;
+            _completion = null;
+            completion?.Invoke(
+                _evidence,
+                failure);
+            Destroy(gameObject);
+        }
+
+        private IEnumerator CaptureSequence()
+        {
+            _stage = _controller.GameStage ??
+                throw new InvalidOperationException(
+                    "Reviewer shadow proof has no game stage.");
+            _camera =
+                _controller.CameraControl
+                    .targetCamera ??
+                throw new InvalidOperationException(
+                    "Reviewer shadow proof has no camera.");
+            Light light = _stage.KeyLight ??
+                throw new InvalidOperationException(
+                    "Reviewer shadow proof has no key light.");
+
+            _stage.ApplyKeyLightContract();
+            _originalShadows = light.shadows;
+            _originalReferenceVisible =
+                _controller.ReferenceVisible;
+            _originalTimeScale = Time.timeScale;
+            _originalTarget = _camera.targetTexture;
+            Time.timeScale = 0f;
+            _controller.SetReferenceVisible(false);
+
+            _renderTexture =
+                new RenderTexture(
+                    CaptureSize,
+                    CaptureSize,
+                    24,
+                    RenderTextureFormat.ARGB32)
+                {
+                    name =
+                        "Runtime Reviewer Shadow Proof"
+                };
+            _renderTexture.Create();
+            _camera.targetTexture =
+                _renderTexture;
+
+            yield return WaitForReviewerCameraRender();
+            _shadowed =
+                Capture(_renderTexture);
+
+            light.shadows =
+                LightShadows.None;
+            yield return WaitForReviewerCameraRender();
+            _unshadowed =
+                Capture(_renderTexture);
+
+            light.shadows =
+                _originalShadows;
+            WriteCaptureEvidence(
+                _shadowed,
+                _unshadowed);
+            _evidence =
+                AnalyzeShadowDifference(
+                    _shadowed,
+                    _unshadowed,
+                    _camera,
+                    _controller.Session
+                        .ComputeMotionEnvelope(),
+                    _stage.GroundHalfExtent);
+        }
+
+        private IEnumerator WaitForReviewerCameraRender()
+        {
+            bool rendered = false;
+            void OnEndCameraRendering(
+                ScriptableRenderContext context,
+                Camera renderedCamera)
+            {
+                if (renderedCamera == _camera)
+                    rendered = true;
+            }
+
+            RenderPipelineManager.endCameraRendering +=
+                OnEndCameraRendering;
+            int startFrame = Time.frameCount;
+            try
+            {
+                while (!rendered)
+                {
+                    if (Time.frameCount - startFrame > 120)
+                    {
+                        throw new InvalidOperationException(
+                            "Reviewer shadow proof did not observe the reviewer camera render.");
+                    }
+                    yield return null;
+                }
+            }
+            finally
+            {
+                RenderPipelineManager.endCameraRendering -=
+                    OnEndCameraRendering;
+            }
+        }
+
+        private static Texture2D Capture(
+            RenderTexture target)
+        {
+            RenderTexture previous =
+                RenderTexture.active;
+            try
+            {
+                RenderTexture.active = target;
+                var texture =
+                    new Texture2D(
+                        target.width,
+                        target.height,
+                        TextureFormat.RGBA32,
+                        false);
+                texture.ReadPixels(
+                    new Rect(
+                        0f,
+                        0f,
+                        target.width,
+                        target.height),
+                    0,
+                    0,
+                    false);
+                texture.Apply(false, false);
+                return texture;
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+            }
+        }
+
+        private static ShadowProofEvidence
+            AnalyzeShadowDifference(
+                Texture2D shadowed,
+                Texture2D unshadowed,
+                Camera camera,
+                Bounds subjectEnvelope,
+                float stageHalfExtent)
+        {
+            if (shadowed == null ||
+                unshadowed == null ||
+                shadowed.width != unshadowed.width ||
+                shadowed.height != unshadowed.height)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer shadow captures are invalid.");
+            }
+
+            Color32[] withShadow =
+                shadowed.GetPixels32();
+            Color32[] withoutShadow =
+                unshadowed.GetPixels32();
+            int width = shadowed.width;
+            int height = shadowed.height;
+            int stride =
+                Mathf.Max(
+                    1,
+                    Mathf.Min(width, height) /
+                    192);
+            int groundSamples = 0;
+            int darkenedSamples = 0;
+            double darkeningTotal = 0d;
+            float maximumDarkening = 0f;
+
+            for (int y = stride / 2;
+                 y < height;
+                 y += stride)
+            {
+                for (int x = stride / 2;
+                     x < width;
+                     x += stride)
+                {
+                    Ray ray =
+                        camera.ViewportPointToRay(
+                            new Vector3(
+                                (x + 0.5f) /
+                                width,
+                                (y + 0.5f) /
+                                height,
+                                0f));
+                    if (!TryIntersectGround(
+                            ray,
+                            stageHalfExtent,
+                            out Vector3 groundPoint))
+                    {
+                        continue;
+                    }
+                    if (groundPoint.x >=
+                            subjectEnvelope.min.x -
+                            0.05f &&
+                        groundPoint.x <=
+                            subjectEnvelope.max.x +
+                            0.05f &&
+                        groundPoint.z >=
+                            subjectEnvelope.min.z -
+                            0.05f &&
+                        groundPoint.z <=
+                            subjectEnvelope.max.z +
+                            0.05f)
+                    {
+                        continue;
+                    }
+
+                    int index = y * width + x;
+                    float shadowedLuma =
+                        Luminance(
+                            withShadow[index]);
+                    float unshadowedLuma =
+                        Luminance(
+                            withoutShadow[index]);
+                    float darkening =
+                        unshadowedLuma -
+                        shadowedLuma;
+                    groundSamples++;
+                    if (darkening <= 0.008f)
+                        continue;
+
+                    darkenedSamples++;
+                    darkeningTotal += darkening;
+                    maximumDarkening =
+                        Mathf.Max(
+                            maximumDarkening,
+                            darkening);
+                }
+            }
+
+            if (groundSamples < 64)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer shadow proof could not sample enough visible game ground.");
+            }
+            int minimumDarkened =
+                Mathf.Max(
+                    4,
+                    groundSamples / 1500);
+            if (darkenedSamples <
+                    minimumDarkened ||
+                maximumDarkening < 0.015f)
+            {
+                throw new InvalidOperationException(
+                    "Reviewer game ground showed no measurable subject shadow.");
+            }
+
+            return new ShadowProofEvidence(
+                groundSamples,
+                darkenedSamples,
+                (float)(
+                    darkeningTotal /
+                    darkenedSamples),
+                maximumDarkening);
+        }
+
+        private static bool TryIntersectGround(
+            Ray ray,
+            float stageHalfExtent,
+            out Vector3 point)
+        {
+            point = default;
+            if (Mathf.Abs(ray.direction.y) <=
+                0.000001f)
+            {
+                return false;
+            }
+
+            float distance =
+                -ray.origin.y /
+                ray.direction.y;
+            if (distance <= 0f)
+                return false;
+
+            point =
+                ray.origin +
+                ray.direction * distance;
+            const float edgeMargin = 0.05f;
+            return
+                Mathf.Abs(point.x) <=
+                    stageHalfExtent -
+                    edgeMargin &&
+                Mathf.Abs(point.z) <=
+                    stageHalfExtent -
+                    edgeMargin;
+        }
+
+        private static float Luminance(
+            Color32 color)
+        {
+            return
+                (0.2126f * color.r +
+                 0.7152f * color.g +
+                 0.0722f * color.b) /
+                255f;
+        }
+
+        private static void WriteCaptureEvidence(
+            Texture2D shadowed,
+            Texture2D unshadowed)
+        {
+            string root =
+                Path.GetDirectoryName(
+                    Application.dataPath) ??
+                throw new InvalidOperationException(
+                    "Unity project root unavailable.");
+            string directory =
+                Path.Combine(
+                    root,
+                    "Library",
+                    "VoxelStorePreview");
+            Directory.CreateDirectory(directory);
+            File.WriteAllBytes(
+                Path.Combine(
+                    directory,
+                    "runtime-model-reviewer-shadowed.png"),
+                shadowed.EncodeToPNG());
+            File.WriteAllBytes(
+                Path.Combine(
+                    directory,
+                    "runtime-model-reviewer-unshadowed.png"),
+                unshadowed.EncodeToPNG());
+        }
+
+        private void Cleanup()
+        {
+            if (_stage != null &&
+                _stage.KeyLight != null)
+            {
+                _stage.KeyLight.shadows =
+                    _originalShadows;
+            }
+            if (_camera != null)
+            {
+                _camera.targetTexture =
+                    _originalTarget;
+            }
+            if (_controller != null)
+            {
+                _controller.SetReferenceVisible(
+                    _originalReferenceVisible);
+            }
+            Time.timeScale = _originalTimeScale;
+
+            if (_shadowed != null)
+                Destroy(_shadowed);
+            if (_unshadowed != null)
+                Destroy(_unshadowed);
+            if (_renderTexture != null)
+            {
+                _renderTexture.Release();
+                Destroy(_renderTexture);
             }
         }
     }

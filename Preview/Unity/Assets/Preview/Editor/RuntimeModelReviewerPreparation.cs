@@ -25,6 +25,10 @@ namespace VoxelStore.Preview.Editor
             "Assets/Preview/Runtime/UI/RuntimeModelReviewer.uxml";
         internal const string PanelSettings =
             "Assets/Preview/Runtime/UI/RuntimeModelReviewerPanelSettings.asset";
+        internal const string ReferenceShader =
+            "Assets/Preview/Runtime/RuntimeReviewerSpatialReference.shader";
+        internal const string GameStageShader =
+            "Assets/Preview/Runtime/RuntimeReviewerGameStage.shader";
     }
 
     internal static class RuntimeModelReviewerPreparation

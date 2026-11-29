@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using Hero.Camera.Control;
 using Hero.Voxel.Render.Runtime.Unity;
 using UnityEngine;
@@ -15,13 +17,20 @@ namespace VoxelStore.Preview.Runtime
         [SerializeField] private VoxelRenderWorld _world;
         [SerializeField] private OrbitCameraControl _cameraControl;
         [SerializeField] private UIDocument _uiDocument;
+        [SerializeField] private RuntimeReviewerSpatialReference _spatialReference;
+        [SerializeField] private RuntimeReviewerGameStage _gameStage;
+        [SerializeField] private PanelSettings _panelSettings;
+        [SerializeField] private VisualTreeAsset _visualTreeAsset;
 
         private RuntimeModelReviewerCatalog _catalog;
         private RuntimeReviewerNavigation _navigation;
         private RuntimeModelReviewerSession _session;
         private RuntimeReviewerContext _preferredEquipmentContext =
             RuntimeReviewerContext.Mounted;
+        private readonly List<Label> _rulerLabels =
+            new List<Label>();
         private bool _initialized;
+        private bool _referenceVisible = true;
         private int _fitCount;
 
         private Label _modelLabel;
@@ -29,8 +38,25 @@ namespace VoxelStore.Preview.Runtime
         private Label _positionLabel;
         private Toggle _autoplayToggle;
         private Toggle _autoNextToggle;
+        private Toggle _referenceToggle;
         private Button _projectionButton;
         private Button _contextButton;
+        private Label _sizeLabel;
+        private Label _vpuLabel;
+        private Label _facingLabel;
+        private VisualElement _referenceMetrics;
+        private VisualElement _referenceOverlay;
+        private VisualElement _rulerLabelsContainer;
+        private VisualElement _compass;
+        private Label _axisXLabel;
+        private Label _axisYLabel;
+        private Label _axisZLabel;
+        private Label _compassXLabel;
+        private Label _compassYLabel;
+        private Label _compassZLabel;
+        private VisualElement _bottomDeck;
+        private Label _modelNavigationLabel;
+        private float _bottomSafeAreaInset;
 
         public bool IsInitialized => _initialized;
         public string CurrentModelId =>
@@ -43,9 +69,16 @@ namespace VoxelStore.Preview.Runtime
             _navigation != null && _navigation.AutoplayClips;
         public bool AutoNextModel =>
             _navigation != null && _navigation.AutoNextModel;
+        public bool ReferenceVisible => _referenceVisible;
         public int FitCount => _fitCount;
         public RuntimeModelReviewerSession Session => _session;
         public OrbitCameraControl CameraControl => _cameraControl;
+        public RuntimeReviewerSpatialReference SpatialReference =>
+            _spatialReference;
+        public RuntimeReviewerGameStage GameStage =>
+            _gameStage;
+        public float BottomSafeAreaInset =>
+            _bottomSafeAreaInset;
 
         private RuntimeReviewerModel CurrentModel =>
             _catalog != null && _navigation != null
@@ -66,11 +99,19 @@ namespace VoxelStore.Preview.Runtime
         public void Configure(
             VoxelRenderWorld world,
             OrbitCameraControl cameraControl,
-            UIDocument uiDocument)
+            UIDocument uiDocument,
+            RuntimeReviewerSpatialReference spatialReference,
+            RuntimeReviewerGameStage gameStage,
+            PanelSettings panelSettings,
+            VisualTreeAsset visualTreeAsset)
         {
             _world = world;
             _cameraControl = cameraControl;
             _uiDocument = uiDocument;
+            _spatialReference = spatialReference;
+            _gameStage = gameStage;
+            _panelSettings = panelSettings;
+            _visualTreeAsset = visualTreeAsset;
         }
 
         public void SetCatalogForTesting(
@@ -92,6 +133,13 @@ namespace VoxelStore.Preview.Runtime
             if (_uiDocument == null)
                 _uiDocument =
                     FindFirstObjectByType<UIDocument>();
+            if (_spatialReference == null)
+                _spatialReference =
+                    GetComponent<RuntimeReviewerSpatialReference>();
+            if (_gameStage == null)
+                _gameStage =
+                    GetComponent<RuntimeReviewerGameStage>();
+            EnsureUiDocumentBindings();
         }
 
         private void Start()
@@ -105,6 +153,7 @@ namespace VoxelStore.Preview.Runtime
                 return;
             HandleKeyboard();
             Tick(Time.deltaTime);
+            UpdateSafeAreaLayout();
         }
 
         private void OnDestroy()
@@ -119,10 +168,19 @@ namespace VoxelStore.Preview.Runtime
                 return;
             if (_world == null ||
                 _cameraControl == null ||
-                _uiDocument == null)
+                _uiDocument == null ||
+                _spatialReference == null ||
+                _gameStage == null)
             {
                 throw new InvalidOperationException(
-                    "Runtime reviewer scene is missing world, Hero Camera, or UIDocument.");
+                    "Runtime reviewer scene is missing world, Hero Camera, UIDocument, spatial reference, or game stage.");
+            }
+            EnsureUiDocumentBindings();
+            if (_uiDocument.panelSettings == null ||
+                _uiDocument.visualTreeAsset == null)
+            {
+                throw new InvalidOperationException(
+                    "Runtime reviewer UIDocument has no runtime PanelSettings or UXML binding.");
             }
 
             if (_catalog == null)
@@ -152,6 +210,25 @@ namespace VoxelStore.Preview.Runtime
             RefreshUi();
         }
 
+        private void EnsureUiDocumentBindings()
+        {
+            if (_uiDocument == null)
+                return;
+
+            if (_uiDocument.panelSettings == null &&
+                _panelSettings != null)
+            {
+                _uiDocument.panelSettings =
+                    _panelSettings;
+            }
+            if (_uiDocument.visualTreeAsset == null &&
+                _visualTreeAsset != null)
+            {
+                _uiDocument.visualTreeAsset =
+                    _visualTreeAsset;
+            }
+        }
+
         public void Tick(float deltaSeconds)
         {
             if (!_initialized)
@@ -165,6 +242,7 @@ namespace VoxelStore.Preview.Runtime
                     _session.ActiveTrack.SelectedClip.Duration,
                     clip.Loop);
             ApplyNavigationResult(result);
+            UpdateReferenceUi();
         }
 
         public void PreviousModel()
@@ -203,6 +281,14 @@ namespace VoxelStore.Preview.Runtime
             RefreshUi();
         }
 
+        public void SetReferenceVisible(bool value)
+        {
+            _referenceVisible = value;
+            if (_spatialReference != null)
+                _spatialReference.SetReferenceVisible(value);
+            RefreshUi();
+        }
+
         public void ToggleProjection()
         {
             OrbitCameraProjection projection =
@@ -212,6 +298,7 @@ namespace VoxelStore.Preview.Runtime
                     : OrbitCameraProjection.Perspective;
             _cameraControl.SetProjection(projection);
             RefreshUi();
+            UpdateReferenceUi();
         }
 
         public void FitCurrent()
@@ -279,8 +366,13 @@ namespace VoxelStore.Preview.Runtime
                     : _preferredEquipmentContext;
             _session.Load(model, context);
             SelectCurrentClip();
+            Bounds envelope =
+                _session.ComputeMotionEnvelope();
+            _gameStage.Configure(envelope);
+            ConfigureSpatialReference(envelope);
             if (autoFit)
                 FitCurrent();
+            RefreshUi();
         }
 
         private void SelectCurrentClip()
@@ -288,6 +380,18 @@ namespace VoxelStore.Preview.Runtime
             _session.SelectClip(CurrentClip);
             _navigation.ResetClipClock();
             RefreshUi();
+        }
+
+        private void ConfigureSpatialReference(
+            Bounds envelope)
+        {
+            _spatialReference.Configure(
+                envelope,
+                _session.ReferenceMetrics);
+            _spatialReference.SetReferenceVisible(
+                _referenceVisible);
+            RebuildRulerLabels();
+            UpdateReferenceUi();
         }
 
         private void ApplyNavigationResult(
@@ -317,18 +421,72 @@ namespace VoxelStore.Preview.Runtime
                 root.Q<Toggle>("autoplay-clips");
             _autoNextToggle =
                 root.Q<Toggle>("auto-next-model");
+            _referenceToggle =
+                root.Q<Toggle>("reference");
             _projectionButton =
                 root.Q<Button>("projection");
             _contextButton =
                 root.Q<Button>("context");
+            _sizeLabel =
+                root.Q<Label>("model-size");
+            _vpuLabel =
+                root.Q<Label>("model-vpu");
+            _facingLabel =
+                root.Q<Label>("model-facing");
+            _referenceMetrics =
+                root.Q<VisualElement>("reference-metrics");
+            _referenceOverlay =
+                root.Q<VisualElement>("reference-overlay");
+            _rulerLabelsContainer =
+                root.Q<VisualElement>("ruler-labels");
+            _compass =
+                root.Q<VisualElement>("orientation-compass");
+            _axisXLabel =
+                root.Q<Label>("axis-label-x");
+            _axisYLabel =
+                root.Q<Label>("axis-label-y");
+            _axisZLabel =
+                root.Q<Label>("axis-label-z");
+            _compassXLabel =
+                root.Q<Label>("compass-x");
+            _compassYLabel =
+                root.Q<Label>("compass-y");
+            _compassZLabel =
+                root.Q<Label>("compass-z");
+            _bottomDeck =
+                root.Q<VisualElement>(
+                    "bottom-interaction-deck");
+            _modelNavigationLabel =
+                root.Q<Label>(
+                    "model-navigation-current");
 
             RequireElement(_modelLabel, "model-name");
             RequireElement(_clipLabel, "clip-name");
             RequireElement(_positionLabel, "model-position");
             RequireElement(_autoplayToggle, "autoplay-clips");
             RequireElement(_autoNextToggle, "auto-next-model");
+            RequireElement(_referenceToggle, "reference");
             RequireElement(_projectionButton, "projection");
             RequireElement(_contextButton, "context");
+            RequireElement(_sizeLabel, "model-size");
+            RequireElement(_vpuLabel, "model-vpu");
+            RequireElement(_facingLabel, "model-facing");
+            RequireElement(_referenceMetrics, "reference-metrics");
+            RequireElement(_referenceOverlay, "reference-overlay");
+            RequireElement(_rulerLabelsContainer, "ruler-labels");
+            RequireElement(_compass, "orientation-compass");
+            RequireElement(_axisXLabel, "axis-label-x");
+            RequireElement(_axisYLabel, "axis-label-y");
+            RequireElement(_axisZLabel, "axis-label-z");
+            RequireElement(_compassXLabel, "compass-x");
+            RequireElement(_compassYLabel, "compass-y");
+            RequireElement(_compassZLabel, "compass-z");
+            RequireElement(
+                _bottomDeck,
+                "bottom-interaction-deck");
+            RequireElement(
+                _modelNavigationLabel,
+                "model-navigation-current");
 
             root.Q<Button>("previous-model").clicked +=
                 PreviousModel;
@@ -350,12 +508,16 @@ namespace VoxelStore.Preview.Runtime
             _autoNextToggle.RegisterValueChangedCallback(
                 change =>
                     SetAutoNextModel(change.newValue));
+            _referenceToggle.RegisterValueChangedCallback(
+                change =>
+                    SetReferenceVisible(change.newValue));
 
             root.RegisterCallback<PointerDownEvent>(
                 OnRootPointerDown,
                 TrickleDown.TrickleDown);
             root.focusable = true;
             root.Focus();
+            UpdateSafeAreaLayout();
         }
 
         private void OnRootPointerDown(
@@ -364,7 +526,8 @@ namespace VoxelStore.Preview.Runtime
             if (evt.clickCount >= 2 &&
                 evt.target is VisualElement target &&
                 target.GetFirstAncestorOfType<Button>() == null &&
-                target.GetFirstAncestorOfType<Toggle>() == null)
+                target.GetFirstAncestorOfType<Toggle>() == null &&
+                !IsInside(target, _bottomDeck))
             {
                 HandleViewportClick(evt.clickCount);
             }
@@ -396,15 +559,45 @@ namespace VoxelStore.Preview.Runtime
                 (_navigation.ModelIndex + 1) +
                 " / " +
                 _catalog.Count;
+            _modelNavigationLabel.text =
+                model.Id +
+                "  ·  " +
+                (_navigation.ModelIndex + 1) +
+                " / " +
+                _catalog.Count;
             _autoplayToggle.SetValueWithoutNotify(
                 _navigation.AutoplayClips);
             _autoNextToggle.SetValueWithoutNotify(
                 _navigation.AutoNextModel);
+            _referenceToggle.SetValueWithoutNotify(
+                _referenceVisible);
             _projectionButton.text =
                 _cameraControl.Projection ==
                 OrbitCameraProjection.Orthographic
                     ? "Orthographic"
                     : "Perspective";
+
+            if (_session != null &&
+                _session.HasReferenceMetrics)
+            {
+                RuntimeReviewerReferenceMetrics metrics =
+                    _session.ReferenceMetrics;
+                Vector3 size = metrics.Size;
+                _sizeLabel.text =
+                    "Size " +
+                    FormatDimension(size.x) +
+                    " × " +
+                    FormatDimension(size.y) +
+                    " × " +
+                    FormatDimension(size.z) +
+                    "u";
+                _vpuLabel.text =
+                    "VPU " +
+                    metrics.VoxelsPerUnit.ToString(
+                        CultureInfo.InvariantCulture);
+                _facingLabel.text =
+                    "Facing -Z Forward";
+            }
 
             bool canToggleContext =
                 model.Kind ==
@@ -416,6 +609,263 @@ namespace VoxelStore.Preview.Runtime
                 RuntimeReviewerModelKind.Equipment
                     ? _session.Context.ToString()
                     : "Mounted";
+            UpdateReferenceUi();
+        }
+
+        public static float ComputeBottomSafeAreaInset(
+            Rect safeArea,
+            float screenHeight,
+            float panelHeight)
+        {
+            if (!float.IsFinite(screenHeight) ||
+                !float.IsFinite(panelHeight) ||
+                screenHeight <= 0f ||
+                panelHeight <= 0f)
+            {
+                return 0f;
+            }
+
+            float bottomPixels =
+                Mathf.Clamp(
+                    safeArea.yMin,
+                    0f,
+                    screenHeight);
+            return
+                bottomPixels /
+                screenHeight *
+                panelHeight;
+        }
+
+        private void UpdateSafeAreaLayout()
+        {
+            if (_bottomDeck == null ||
+                _uiDocument == null)
+            {
+                return;
+            }
+
+            VisualElement root =
+                _uiDocument.rootVisualElement;
+            if (root == null)
+                return;
+
+            float panelHeight =
+                root.resolvedStyle.height;
+            float inset =
+                ComputeBottomSafeAreaInset(
+                    Screen.safeArea,
+                    Screen.height,
+                    panelHeight);
+            if (Mathf.Abs(
+                    inset -
+                    _bottomSafeAreaInset) <=
+                0.25f)
+            {
+                return;
+            }
+
+            _bottomSafeAreaInset = inset;
+            _bottomDeck.style.paddingBottom =
+                12f + inset;
+        }
+
+        private static bool IsInside(
+            VisualElement element,
+            VisualElement ancestor)
+        {
+            if (element == null ||
+                ancestor == null)
+            {
+                return false;
+            }
+
+            VisualElement current = element;
+            while (current != null)
+            {
+                if (current == ancestor)
+                    return true;
+                current = current.parent;
+            }
+            return false;
+        }
+
+        private void RebuildRulerLabels()
+        {
+            _rulerLabels.Clear();
+            _rulerLabelsContainer.Clear();
+            int maximum =
+                Mathf.FloorToInt(
+                    _spatialReference.RulerHeight +
+                    0.0001f);
+            for (int i = 0; i <= maximum; i++)
+            {
+                var label =
+                    new Label(
+                        i.ToString(
+                            CultureInfo.InvariantCulture) +
+                        "u")
+                    {
+                        pickingMode =
+                            PickingMode.Ignore
+                    };
+                label.AddToClassList("ruler-label");
+                _rulerLabelsContainer.Add(label);
+                _rulerLabels.Add(label);
+            }
+        }
+
+        private void UpdateReferenceUi()
+        {
+            if (!_initialized ||
+                _referenceOverlay == null ||
+                _referenceMetrics == null)
+            {
+                return;
+            }
+
+            DisplayStyle display =
+                _referenceVisible
+                    ? DisplayStyle.Flex
+                    : DisplayStyle.None;
+            _referenceOverlay.style.display = display;
+            _referenceMetrics.style.display = display;
+            if (!_referenceVisible ||
+                _spatialReference == null ||
+                _spatialReference.ConfigurationRevision <= 0)
+            {
+                return;
+            }
+
+            Camera camera =
+                _cameraControl.targetCamera;
+            VisualElement root =
+                _uiDocument.rootVisualElement;
+            if (camera == null || root == null)
+                return;
+
+            float width =
+                root.resolvedStyle.width;
+            float height =
+                root.resolvedStyle.height;
+            if (!float.IsFinite(width) ||
+                !float.IsFinite(height) ||
+                width <= 1f ||
+                height <= 1f)
+            {
+                HideProjectedReferenceLabels();
+                return;
+            }
+
+            PositionWorldLabel(
+                _axisXLabel,
+                _spatialReference.RightLabelPoint,
+                camera,
+                width,
+                height);
+            PositionWorldLabel(
+                _axisYLabel,
+                _spatialReference.UpLabelPoint,
+                camera,
+                width,
+                height);
+            PositionWorldLabel(
+                _axisZLabel,
+                _spatialReference.ForwardLabelPoint,
+                camera,
+                width,
+                height);
+            for (int i = 0; i < _rulerLabels.Count; i++)
+            {
+                PositionWorldLabel(
+                    _rulerLabels[i],
+                    _spatialReference
+                        .RulerLabelPoint(i),
+                    camera,
+                    width,
+                    height);
+            }
+
+            PositionCompassLabel(
+                _compassXLabel,
+                RuntimeReviewerSpatialReference
+                    .ProjectWorldDirection(
+                        camera,
+                        RuntimeReviewerSpatialReference.WorldRight));
+            PositionCompassLabel(
+                _compassYLabel,
+                RuntimeReviewerSpatialReference
+                    .ProjectWorldDirection(
+                        camera,
+                        RuntimeReviewerSpatialReference.WorldUp));
+            PositionCompassLabel(
+                _compassZLabel,
+                RuntimeReviewerSpatialReference
+                    .ProjectWorldDirection(
+                        camera,
+                        RuntimeReviewerSpatialReference.WorldForward));
+        }
+
+        private static void PositionWorldLabel(
+            Label label,
+            Vector3 worldPoint,
+            Camera camera,
+            float width,
+            float height)
+        {
+            if (!RuntimeReviewerSpatialReference
+                    .TryProjectWorldPoint(
+                        camera,
+                        worldPoint,
+                        out Vector2 viewport))
+            {
+                label.style.display =
+                    DisplayStyle.None;
+                return;
+            }
+
+            label.style.display =
+                DisplayStyle.Flex;
+            label.style.left =
+                viewport.x * width;
+            label.style.top =
+                viewport.y * height;
+        }
+
+        private static void PositionCompassLabel(
+            Label label,
+            Vector2 direction)
+        {
+            const float centerX = 32f;
+            const float centerY = 37f;
+            const float radius = 27f;
+            label.style.left =
+                centerX +
+                direction.x * radius;
+            label.style.top =
+                centerY -
+                direction.y * radius;
+        }
+
+        private void HideProjectedReferenceLabels()
+        {
+            _axisXLabel.style.display =
+                DisplayStyle.None;
+            _axisYLabel.style.display =
+                DisplayStyle.None;
+            _axisZLabel.style.display =
+                DisplayStyle.None;
+            for (int i = 0; i < _rulerLabels.Count; i++)
+            {
+                _rulerLabels[i].style.display =
+                    DisplayStyle.None;
+            }
+        }
+
+        private static string FormatDimension(float value)
+        {
+            return value.ToString(
+                "0.##",
+                CultureInfo.InvariantCulture);
         }
 
         private static void RequireElement(
