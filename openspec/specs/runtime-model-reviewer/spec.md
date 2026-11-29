@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides a focused one-model runtime review surface for evaluating current Voxel Store content with automatic animation/model progression and consistent camera interaction in Editor Play Mode and on real devices.
+Provides a focused one-model runtime review surface for evaluating current Voxel Store content with automatic pose/model progression and consistent camera interaction in Editor Play Mode and on real devices.
 
 ## Requirements
 
@@ -14,7 +14,7 @@ The runtime reviewer SHALL present exactly one selected current review subject a
 - **THEN** it presents that avatar as the active subject using its current baked provider assets and no other model is treated as the active portrait subject
 
 #### Scenario: Reviewer state changes
-- **WHEN** the reviewer changes selected model, clip, camera, autoplay, or review context
+- **WHEN** the reviewer changes selected model, pose, camera, autoplay, or review context
 - **THEN** those changes remain transient review state and do not alter source YAML, profile/template policy, proof acceptance, seal, compatibility, or publication
 
 ### Requirement: Reviewer uses one cross-platform UI interaction model
@@ -36,48 +36,48 @@ The reviewer SHALL support both orthographic and perspective projection and SHAL
 - **THEN** the current subject, focus, orbit orientation, and apparent subject scale are preserved rather than resetting to a default camera
 
 ### Requirement: Model selection controls camera fitting independently from animation
-Selecting a different model SHALL automatically fit that model's current review envelope, while changing only the animation SHALL preserve the user's current camera until an explicit fit request.
+Selecting a different model SHALL automatically fit that model's current review envelope, while changing only the pose SHALL preserve the user's current camera until an explicit fit request.
 
 #### Scenario: Active model changes
 - **WHEN** previous/next model navigation selects another subject
 - **THEN** the reviewer computes that subject's review bounds and automatically fits the camera
 
-#### Scenario: Active clip changes
-- **WHEN** previous/next clip navigation or autoplay selects another clip on the same subject
+#### Scenario: Active pose changes
+- **WHEN** previous/next pose navigation or autoplay selects another pose on the same subject
 - **THEN** the existing camera focus/orbit/framing remains unchanged
 
 #### Scenario: User explicitly refits
 - **WHEN** the user invokes Fit or double-taps the review viewport
-- **THEN** the reviewer refits the camera to the current motion envelope without changing the selected model or clip
+- **THEN** the reviewer refits the camera to the current motion envelope without changing the selected model or pose
 
-### Requirement: Reviewer supports explicit model and clip navigation
-The reviewer SHALL expose previous/next model and previous/next clip controls with desktop keyboard equivalents while retaining touch-accessible UI controls.
+### Requirement: Reviewer supports explicit model and pose navigation
+The reviewer SHALL expose previous/next model and previous/next pose controls with desktop keyboard equivalents while retaining touch-accessible UI controls.
 
 #### Scenario: Model navigation is used
 - **WHEN** the user invokes previous/next model or presses the corresponding ↑/↓ key
 - **THEN** the reviewer moves deterministically to the previous/next reviewable model
 
-#### Scenario: Clip navigation is used
-- **WHEN** the user invokes previous/next clip or presses the corresponding ←/→ key
-- **THEN** the reviewer moves deterministically to the previous/next Tool-planned clip for the current subject
+#### Scenario: Pose navigation is used
+- **WHEN** the user invokes previous/next pose or presses the corresponding ←/→ key
+- **THEN** the reviewer moves deterministically to the previous/next Tool-planned pose for the current subject
 
-### Requirement: Clip autoplay and model auto-advance are independent
-The reviewer SHALL expose independent `Autoplay Clips` and `Auto Next Model` controls so automatic animation progression can be used with or without automatic model progression.
+### Requirement: Pose autoplay and model auto-advance are independent
+The reviewer SHALL expose independent `Autoplay Poses` and `Auto Next Model` controls so automatic pose progression can be used with or without automatic model progression.
 
-#### Scenario: Looping clip autoplays
-- **WHEN** Autoplay Clips is enabled for a looping clip
-- **THEN** the reviewer plays approximately two complete cycles before advancing to the next clip
+#### Scenario: Looping pose autoplays
+- **WHEN** Autoplay Poses is enabled for a looping pose
+- **THEN** the reviewer plays approximately two complete cycles before advancing to the next pose
 
-#### Scenario: Non-looping clip autoplays
-- **WHEN** Autoplay Clips is enabled for a non-looping clip
-- **THEN** the reviewer plays the clip once, holds its terminal state for approximately 0.4 seconds, then advances
+#### Scenario: Non-looping pose autoplays
+- **WHEN** Autoplay Poses is enabled for a non-looping pose
+- **THEN** the reviewer plays the pose once, holds its terminal state for approximately 0.4 seconds, then advances
 
-#### Scenario: Clip sequence reaches its end
-- **WHEN** Autoplay Clips reaches the final planned clip
-- **THEN** the current model changes only when Auto Next Model is enabled; otherwise clip progression remains on the current model
+#### Scenario: Pose sequence reaches its end
+- **WHEN** Autoplay Poses reaches the final planned pose
+- **THEN** the current model changes only when Auto Next Model is enabled; otherwise pose progression remains on the current model
 
 #### Scenario: User manipulates the camera during autoplay
-- **WHEN** the user orbits, pans, zooms, fits, or changes projection while clips or models autoplay
+- **WHEN** the user orbits, pans, zooms, fits, or changes projection while poses or models autoplay
 - **THEN** camera interaction remains available and does not pause or take ownership of the autoplay state unless an explicit reviewer control changes autoplay
 
 ### Requirement: Avatar review includes mounted equipment and equipment can be isolated
@@ -105,3 +105,118 @@ The same reviewer behavior SHALL run in Unity Editor Play Mode and an optional A
 #### Scenario: Ordinary preview flow runs
 - **WHEN** the developer refreshes the canonical grid or runs existing capture/verification commands
 - **THEN** no Android APK build is started as a side effect
+
+### Requirement: Reviewer exposes a stable world spatial reference
+The runtime reviewer SHALL expose one toggleable spatial reference, enabled by default, using the canonical model frame with a fixed world `Y=0` reference plane, 1-unit major grid cadence, 0.25-unit subdivisions, a vertical unit ruler, and `+X Right`, `+Y Up`, `-Z Forward` orientation.
+
+#### Scenario: Reviewer opens a subject
+- **WHEN** a model or review context becomes the active reviewer subject
+- **THEN** the spatial reference is visible by default and remains anchored to the canonical world frame rather than the subject's animated bounds
+
+#### Scenario: Subject has authored clearance above origin
+- **WHEN** the active subject's geometry is above the canonical `Y=0` model-origin plane
+- **THEN** the reference plane remains at `Y=0` so the authored clearance remains visible
+
+#### Scenario: Pose playback changes subject bounds
+- **WHEN** pose playback moves, rotates, drops, or otherwise changes the active subject's visible bounds
+- **THEN** the grid, ruler, and world orientation remain fixed and do not chase the animated bounds
+
+#### Scenario: Reference display is toggled
+- **WHEN** the user disables or re-enables the Reference control
+- **THEN** the reviewer hides or shows the spatial-reference presentation without changing model, pose, camera, composition, or autoplay state
+
+#### Scenario: Camera is fitted
+- **WHEN** automatic or explicit Fit computes reviewer framing
+- **THEN** reference-overlay geometry is excluded from the fitted bounds
+
+### Requirement: Reviewer reports stable focused-asset measurements
+The runtime reviewer SHALL report the focused asset's neutral world-space width, height, and depth together with the baked asset's voxels-per-unit value, independently from composition framing and current animation pose.
+
+#### Scenario: Avatar is reviewed
+- **WHEN** an avatar is the active subject
+- **THEN** the dimension readout reflects the avatar's neutral focused-asset bounds and the VPU from its baked assembly
+
+#### Scenario: Mounted equipment is reviewed
+- **WHEN** equipment is reviewed in mounted context
+- **THEN** the dimension and VPU readout reflects the selected equipment asset rather than the holder-plus-equipment composition
+
+#### Scenario: Equipment is reviewed in isolation
+- **WHEN** equipment is reviewed in isolated context
+- **THEN** the same focused equipment dimensions and baked VPU remain available without inventing terrain or attachment semantics
+
+#### Scenario: Pose changes on the same focused asset
+- **WHEN** manual navigation or autoplay selects another pose without changing model or review context
+- **THEN** the displayed focused-asset dimensions and VPU remain unchanged
+
+### Requirement: Reviewer exposes camera-relative orientation without changing world orientation
+The reviewer SHALL expose a screen-space orientation compass derived from the canonical world axes and current review camera so users can distinguish model facing from current camera viewing direction.
+
+#### Scenario: Camera orbits around the subject
+- **WHEN** the user changes camera orbit
+- **THEN** the world-space reference axes remain fixed while the screen-space compass updates to represent their camera-relative directions
+
+#### Scenario: Projection changes
+- **WHEN** the reviewer switches between orthographic and perspective projection
+- **THEN** the compass continues to represent the same `+X Right`, `+Y Up`, and `-Z Forward` world axes without changing model facing
+
+#### Scenario: Reviewer runs in Player
+- **WHEN** the same runtime reviewer executes in Editor Play Mode or an explicitly built Android Player
+- **THEN** the spatial reference, measurement readout, and orientation compass expose equivalent semantics without relying on Editor-only visualization
+
+### Requirement: Reviewer presents a stable game-preview stage
+The runtime reviewer SHALL present the focused subject on an always-on game-preview stage with a canonical world `Y=0` ground, stable directional lighting, and visible real-time subject shadows suitable for comparing models across Play Mode and Player.
+
+#### Scenario: Reviewer opens a subject
+- **WHEN** any reviewable avatar or equipment subject becomes active
+- **THEN** the subject is shown with the same reviewer ground and stable key-light environment rather than a lightless inspection-only viewport
+
+#### Scenario: Opaque voxel subject is reviewed
+- **WHEN** an opaque Hero.Voxel subject is rendered on the game-preview stage
+- **THEN** the existing runtime voxel rendering path casts a directional-light shadow onto the reviewer ground and can receive supported lighting/shadow response
+
+#### Scenario: Reference overlay is disabled
+- **WHEN** the user turns Reference off
+- **THEN** the game ground, lighting, and subject shadow remain visible while only the inspection reference grid, ruler, axes, measurements, and compass are hidden
+
+#### Scenario: Reference overlay is enabled
+- **WHEN** the user turns Reference on
+- **THEN** the inspection reference is layered over the same game-preview stage without replacing the shadow-receiving ground or changing subject lighting
+
+#### Scenario: Reviewer framing is fitted
+- **WHEN** automatic or explicit Fit computes camera framing
+- **THEN** the reviewer ground, lighting helpers, and reference overlay remain excluded from the subject fit envelope
+
+### Requirement: Reviewer concentrates actionable controls in the bottom interaction deck
+The runtime reviewer SHALL keep the upper and central viewport passive for game presentation and camera gestures while placing every explicit reviewer action in a touch-accessible bottom interaction deck.
+
+#### Scenario: Reviewer UI is presented
+- **WHEN** the reviewer is active
+- **THEN** model identity, focused dimensions, VPU, and orientation may appear in the upper viewport only as non-actionable information and no explicit action control is placed there
+
+#### Scenario: User navigates models
+- **WHEN** the user uses the bottom model navigation row
+- **THEN** previous/current/next model state is presented as one semantic row and model navigation preserves the existing deterministic selection and auto-fit behavior
+
+#### Scenario: User navigates poses
+- **WHEN** the user uses the bottom pose navigation row
+- **THEN** previous/current/next pose state is presented as one semantic row and pose navigation preserves the existing camera without triggering a fit
+
+#### Scenario: User changes reviewer options
+- **WHEN** the user changes context, projection, Reference, Fit, Autoplay Poses, or Auto Next Model
+- **THEN** those explicit controls are available from the bottom interaction deck and preserve their existing reviewer semantics
+
+#### Scenario: User manipulates the viewport
+- **WHEN** the user drags, pans, pinches, wheels, or double-taps the passive viewport
+- **THEN** Hero Camera retains ownership of the corresponding camera interaction without navigation controls overlapping the primary viewing area
+
+#### Scenario: Reviewer runs on desktop
+- **WHEN** the reviewer is used with a keyboard
+- **THEN** existing model/pose keyboard navigation remains available even though all visible actionable controls are concentrated in the bottom interaction deck
+
+#### Scenario: Mobile safe area reserves bottom space
+- **WHEN** the runtime reports a bottom safe-area inset
+- **THEN** the interaction deck keeps its actionable controls inside that safe area instead of placing them under system UI
+
+#### Scenario: Gesture guidance is not persistently needed
+- **WHEN** the normal reviewer HUD is shown
+- **THEN** the viewport is not permanently occupied by a gesture-help sentence and the bottom interaction deck remains focused on current controls and state

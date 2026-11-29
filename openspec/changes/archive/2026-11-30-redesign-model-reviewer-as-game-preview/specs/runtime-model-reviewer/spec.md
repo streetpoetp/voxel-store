@@ -36,12 +36,12 @@ The runtime reviewer SHALL keep the upper and central viewport passive for game 
 - **WHEN** the user uses the bottom model navigation row
 - **THEN** previous/current/next model state is presented as one semantic row and model navigation preserves the existing deterministic selection and auto-fit behavior
 
-#### Scenario: User navigates clips
-- **WHEN** the user uses the bottom clip navigation row
-- **THEN** previous/current/next clip state is presented as one semantic row and clip navigation preserves the existing camera without triggering a fit
+#### Scenario: User navigates poses
+- **WHEN** the user uses the bottom pose navigation row
+- **THEN** previous/current/next pose state is presented as one semantic row and pose navigation preserves the existing camera without triggering a fit
 
 #### Scenario: User changes reviewer options
-- **WHEN** the user changes context, projection, Reference, Fit, Autoplay Clips, or Auto Next Model
+- **WHEN** the user changes context, projection, Reference, Fit, Autoplay Poses, or Auto Next Model
 - **THEN** those explicit controls are available from the bottom interaction deck and preserve their existing reviewer semantics
 
 #### Scenario: User manipulates the viewport
@@ -50,7 +50,7 @@ The runtime reviewer SHALL keep the upper and central viewport passive for game 
 
 #### Scenario: Reviewer runs on desktop
 - **WHEN** the reviewer is used with a keyboard
-- **THEN** existing model/clip keyboard navigation remains available even though all visible actionable controls are concentrated in the bottom interaction deck
+- **THEN** existing model/pose keyboard navigation remains available even though all visible actionable controls are concentrated in the bottom interaction deck
 
 #### Scenario: Mobile safe area reserves bottom space
 - **WHEN** the runtime reports a bottom safe-area inset

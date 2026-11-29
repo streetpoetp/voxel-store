@@ -13,13 +13,13 @@ The runtime reviewer SHALL expose one toggleable spatial reference, enabled by d
 - **WHEN** the active subject's geometry is above the canonical `Y=0` model-origin plane
 - **THEN** the reference plane remains at `Y=0` so the authored clearance remains visible
 
-#### Scenario: Clip animation changes subject bounds
-- **WHEN** animation moves, rotates, drops, or otherwise changes the active subject's visible bounds
+#### Scenario: Pose playback changes subject bounds
+- **WHEN** pose playback moves, rotates, drops, or otherwise changes the active subject's visible bounds
 - **THEN** the grid, ruler, and world orientation remain fixed and do not chase the animated bounds
 
 #### Scenario: Reference display is toggled
 - **WHEN** the user disables or re-enables the Reference control
-- **THEN** the reviewer hides or shows the spatial-reference presentation without changing model, clip, camera, composition, or autoplay state
+- **THEN** the reviewer hides or shows the spatial-reference presentation without changing model, pose, camera, composition, or autoplay state
 
 #### Scenario: Camera is fitted
 - **WHEN** automatic or explicit Fit computes reviewer framing
@@ -40,8 +40,8 @@ The runtime reviewer SHALL report the focused asset's neutral world-space width,
 - **WHEN** equipment is reviewed in isolated context
 - **THEN** the same focused equipment dimensions and baked VPU remain available without inventing terrain or attachment semantics
 
-#### Scenario: Clip changes on the same focused asset
-- **WHEN** manual navigation or autoplay selects another clip without changing model or review context
+#### Scenario: Pose changes on the same focused asset
+- **WHEN** manual navigation or autoplay selects another pose without changing model or review context
 - **THEN** the displayed focused-asset dimensions and VPU remain unchanged
 
 ### Requirement: Reviewer exposes camera-relative orientation without changing world orientation
