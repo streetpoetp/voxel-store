@@ -2,8 +2,8 @@
 
 ## 4. Dungeon humanoid wave
 
-- [ ] 4.1 Author `GraveWarden01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
-- [ ] 4.2 Author `CryptGuard01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
+- [x] 4.1 Author `GraveWarden01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
+- [x] 4.2 Author `CryptGuard01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
 - [ ] 4.3 Author `AshCultist01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
 - [ ] 4.4 Author `AshAcolyte01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
 - [ ] 4.5 Author `BloodAcolyte01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.

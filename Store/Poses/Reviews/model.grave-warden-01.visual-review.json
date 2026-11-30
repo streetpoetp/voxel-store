@@ -1,0 +1,97 @@
+{
+  "Version": 1,
+  "AssetId": "model.grave-warden-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Collapse",
+      "Summary": "Rendered checkpoints keep the hood, grave-key chest accent, and rear cape readable while separating rearward, forward, kneeling, and left-side terminal trajectories.",
+      "Individual": {
+        "Collapse.Backward": "PASS",
+        "Collapse.Forward": "PASS",
+        "Collapse.Kneel": "PASS",
+        "Collapse.Left": "PASS"
+      },
+      "Pairwise": [
+        {"Left": "Collapse.Backward", "Right": "Collapse.Forward", "Outcome": "PASS", "Note": "Opposite sagittal rotations remain clearly distinguishable at mid and terminal checkpoints."},
+        {"Left": "Collapse.Backward", "Right": "Collapse.Kneel", "Outcome": "PASS", "Note": "Backward finishes reclined while Kneel stays controlled around a lowered upright axis."},
+        {"Left": "Collapse.Backward", "Right": "Collapse.Left", "Outcome": "PASS", "Note": "Rearward motion remains distinct from the lateral left fall and cape orientation."},
+        {"Left": "Collapse.Forward", "Right": "Collapse.Kneel", "Outcome": "PASS", "Note": "Forward pitches the full silhouette toward the ground while Kneel remains compact and more upright."},
+        {"Left": "Collapse.Forward", "Right": "Collapse.Left", "Outcome": "PASS", "Note": "Forward pitch and left-side rotation have clearly different travel and terminal orientation."},
+        {"Left": "Collapse.Kneel", "Right": "Collapse.Left", "Outcome": "PASS", "Note": "Kneel lowers vertically while Left produces an unmistakable lateral collapse."}
+      ]
+    },
+    {
+      "Family": "Commit",
+      "Summary": "Forward, heavy, left, and right commitments remain readable on the broad armored body; the cape stays behind the body volume and does not obscure the grave-key front accent.",
+      "Individual": {
+        "Commit.Forward": "PASS",
+        "Commit.Heavy": "PASS",
+        "Commit.Left": "PASS",
+        "Commit.Right": "PASS"
+      },
+      "Pairwise": [
+        {"Left": "Commit.Forward", "Right": "Commit.Heavy", "Outcome": "PASS", "Note": "Forward is a direct centered drive while Heavy shows visibly deeper body compression."},
+        {"Left": "Commit.Forward", "Right": "Commit.Left", "Outcome": "PASS", "Note": "Forward stays centered while Left rotates and shifts into a left-side commitment."},
+        {"Left": "Commit.Forward", "Right": "Commit.Right", "Outcome": "PASS", "Note": "Forward stays centered while Right rotates and shifts into a right-side commitment."},
+        {"Left": "Commit.Heavy", "Right": "Commit.Left", "Outcome": "PASS", "Note": "Heavy remains centered and weighted while Left is dominated by lateral placement."},
+        {"Left": "Commit.Heavy", "Right": "Commit.Right", "Outcome": "PASS", "Note": "Heavy remains centered and weighted while Right is dominated by lateral placement."},
+        {"Left": "Commit.Left", "Right": "Commit.Right", "Outcome": "PASS", "Note": "The mirrored side commitments remain visually distinct in both reviewed three-quarter angles."}
+      ]
+    },
+    {
+      "Family": "Idle",
+      "Summary": "The four idle variants stay intentionally restrained but distinct: armor settling, centered breathing, guarded weight shift, and scan orientation changes remain readable without destabilizing the grounded stance.",
+      "Individual": {
+        "Idle.ArmorSettle": "PASS",
+        "Idle.Breathing": "PASS",
+        "Idle.GuardShift": "PASS",
+        "Idle.Scan": "PASS"
+      },
+      "Pairwise": [
+        {"Left": "Idle.ArmorSettle", "Right": "Idle.Breathing", "Outcome": "PASS", "Note": "ArmorSettle has a settling/downward beat while Breathing remains a quieter centered pulse."},
+        {"Left": "Idle.ArmorSettle", "Right": "Idle.GuardShift", "Outcome": "PASS", "Note": "ArmorSettle is primarily vertical while GuardShift visibly changes lateral weight placement."},
+        {"Left": "Idle.ArmorSettle", "Right": "Idle.Scan", "Outcome": "PASS", "Note": "ArmorSettle preserves the forward orientation while Scan introduces a clear orientation change."},
+        {"Left": "Idle.Breathing", "Right": "Idle.GuardShift", "Outcome": "PASS", "Note": "Breathing remains centered while GuardShift holds a visible offset."},
+        {"Left": "Idle.Breathing", "Right": "Idle.Scan", "Outcome": "PASS", "Note": "Breathing is a centered motion while Scan is dominated by rotational scanning."},
+        {"Left": "Idle.GuardShift", "Right": "Idle.Scan", "Outcome": "PASS", "Note": "GuardShift is lateral weight placement; Scan is rotational orientation change."}
+      ]
+    },
+    {
+      "Family": "Recoil",
+      "Summary": "Backward, compress, left, and right reactions remain separated on the rigid armored silhouette; the rear cape stays coherent through lateral displacement and does not collapse into the torso.",
+      "Individual": {
+        "Recoil.Backward": "PASS",
+        "Recoil.Compress": "PASS",
+        "Recoil.Left": "PASS",
+        "Recoil.Right": "PASS"
+      },
+      "Pairwise": [
+        {"Left": "Recoil.Backward", "Right": "Recoil.Compress", "Outcome": "PASS", "Note": "Backward displaces rearward while Compress folds/downshifts around a centered axis."},
+        {"Left": "Recoil.Backward", "Right": "Recoil.Left", "Outcome": "PASS", "Note": "Backward is rear-driven while Left is a lateral stagger."},
+        {"Left": "Recoil.Backward", "Right": "Recoil.Right", "Outcome": "PASS", "Note": "Backward is rear-driven while Right is a lateral stagger in the opposite direction."},
+        {"Left": "Recoil.Compress", "Right": "Recoil.Left", "Outcome": "PASS", "Note": "Compress is centered/downward while Left visibly shifts laterally."},
+        {"Left": "Recoil.Compress", "Right": "Recoil.Right", "Outcome": "PASS", "Note": "Compress is centered/downward while Right visibly shifts laterally."},
+        {"Left": "Recoil.Left", "Right": "Recoil.Right", "Outcome": "PASS", "Note": "Left and Right remain clearly mirrored reactions with different lateral placement."}
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "Cautious, guard, heavy, and stride locomotion retain different cadence and body-weight silhouettes at reviewed loop phases; the Grave Warden remains grounded and the cape stays readable from the alternate angle.",
+      "Individual": {
+        "WalkForward.Cautious": "PASS",
+        "WalkForward.Guard": "PASS",
+        "WalkForward.Heavy": "PASS",
+        "WalkForward.Stride": "PASS"
+      },
+      "Pairwise": [
+        {"Left": "WalkForward.Cautious", "Right": "WalkForward.Guard", "Outcome": "PASS", "Note": "Cautious is more restrained while Guard has a more direct compact step."},
+        {"Left": "WalkForward.Cautious", "Right": "WalkForward.Heavy", "Outcome": "PASS", "Note": "Cautious stays restrained while Heavy shows stronger body-weight compression."},
+        {"Left": "WalkForward.Cautious", "Right": "WalkForward.Stride", "Outcome": "PASS", "Note": "Cautious uses shorter guarded travel while Stride reaches a visibly longer gait."},
+        {"Left": "WalkForward.Guard", "Right": "WalkForward.Heavy", "Outcome": "PASS", "Note": "Guard stays compact and ready while Heavy has a more weighted rise/compression."},
+        {"Left": "WalkForward.Guard", "Right": "WalkForward.Stride", "Outcome": "PASS", "Note": "Guard uses compact stepping while Stride visibly lengthens travel."},
+        {"Left": "WalkForward.Heavy", "Right": "WalkForward.Stride", "Outcome": "PASS", "Note": "Heavy emphasizes vertical weight while Stride emphasizes longer forward travel."}
+      ]
+    }
+  ]
+}
