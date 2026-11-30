@@ -61,45 +61,40 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void CatalogUsesSameDeterministicAvatarEquipmentPairingAsGrid()
+        public void CatalogCarriesGenericRootSocketTopologyFromCurrentPlan()
         {
-            VoxelPreviewModel[] avatars =
-                _catalog.Models
-                    .Where(x =>
-                        x.Kind ==
-                        VoxelPreviewModelKind.Avatar)
-                    .ToArray();
-            int equipmentCount =
-                _catalog.Models.Count(x =>
-                    x.Kind ==
-                    VoxelPreviewModelKind.Equipment);
-            Assert.That(avatars.Length, Is.GreaterThan(0));
-            for (int i = 0; i < avatars.Length; i++)
+            bool foundCompatibleChoice = false;
+            for (int i = 0; i < _plan.Units.Length; i++)
             {
-                Assert.AreEqual(
-                    Math.Min(2, equipmentCount),
-                    avatars[i].MountedEquipment.Length);
-                if (equipmentCount > 0)
-                {
-                    Assert.AreEqual(
-                        "Equip.Hand.Right.0",
-                        avatars[i].MountedEquipment[0]
-                            .ParentSocket);
-                }
+                PreviewUnitContract planned = _plan.Units[i];
+                VoxelPreviewModel model = _catalog.GetModel(i);
+                string[] expectedFrames =
+                    (planned.ParentSockets ??
+                     Array.Empty<PreviewInterfaceContract>())
+                    .Where(x =>
+                        x != null &&
+                        !string.IsNullOrWhiteSpace(x.Capability) &&
+                        !string.IsNullOrWhiteSpace(x.Side) &&
+                        !string.IsNullOrWhiteSpace(x.Frame))
+                    .OrderBy(x => x.Frame, StringComparer.Ordinal)
+                    .Select(x => x.Frame)
+                    .ToArray();
+                CollectionAssert.AreEqual(
+                    expectedFrames,
+                    model.RootSockets.Select(x => x.Frame).ToArray(),
+                    model.Id);
+                foundCompatibleChoice |=
+                    model.RootSockets.Any(x => x.Choices.Length > 0);
             }
+
+            Assert.IsTrue(
+                foundCompatibleChoice,
+                "Current preview plan should expose at least one compatible root-socket content choice.");
         }
 
         [Test]
-        public void CatalogCarriesBakedTriangleCountsAndCompatiblePrimaryWeapons()
+        public void CatalogCarriesBakedTriangleCounts()
         {
-            string[] equipmentIds =
-                _catalog.Models
-                    .Where(x =>
-                        x.Kind ==
-                        VoxelPreviewModelKind.Equipment)
-                    .Select(x => x.Id)
-                    .ToArray();
-
             foreach (VoxelPreviewModel model in _catalog.Models)
             {
                 Assert.AreEqual(
@@ -108,52 +103,142 @@ namespace VoxelStore.Preview.Editor.Tests
                         .TriangleCount,
                     model.BakedTriangleCount,
                     model.Id);
-
-                if (model.Kind !=
-                    VoxelPreviewModelKind.Avatar)
-                {
-                    Assert.That(
-                        model.PrimaryWeaponChoices,
-                        Is.Empty,
-                        model.Id);
-                    continue;
-                }
-
-                if (equipmentIds.Length == 0)
-                {
-                    Assert.That(
-                        model.PrimaryWeaponChoices,
-                        Is.Empty,
-                        model.Id);
-                    continue;
-                }
-
-                Assert.That(
-                    model.PrimaryWeaponChoices.Length,
-                    Is.GreaterThan(0),
-                    model.Id);
-                Assert.AreEqual(
-                    model.MountedEquipment[0].Id,
-                    model.PrimaryWeaponChoices[0].Id,
-                    model.Id);
-                Assert.AreEqual(
-                    model.MountedEquipment[0].ParentSocket,
-                    model.PrimaryWeaponChoices[0].ParentSocket,
-                    model.Id);
-                CollectionAssert.AreEquivalent(
-                    equipmentIds,
-                    model.PrimaryWeaponChoices
-                        .Select(x => x.Id)
-                        .ToArray(),
-                    model.Id);
-                Assert.AreEqual(
-                    model.PrimaryWeaponChoices.Length,
-                    model.PrimaryWeaponChoices
-                        .Select(x => x.Id)
-                        .Distinct(StringComparer.Ordinal)
-                        .Count(),
-                    model.Id);
             }
+        }
+
+        [Test]
+        public void GenericRootSocketPreparationEnumeratesAllCompatiblePairsWithoutWeaponSemantics()
+        {
+            var parent = new PreviewUnitContract
+            {
+                Id = "model.parent",
+                Kind = "model",
+                ParentSockets = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Decoration",
+                        Side = "Left",
+                        Frame = "Decor.Left.0"
+                    },
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Decoration",
+                        Side = "Right",
+                        Frame = "Decor.Right.0"
+                    }
+                }
+            };
+            var child = new PreviewUnitContract
+            {
+                Id = "model.child",
+                Kind = "model",
+                ChildAnchors = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Decoration",
+                        Side = "Any",
+                        Frame = "Anchor.A"
+                    },
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Decoration",
+                        Side = "Left",
+                        Frame = "Anchor.Left"
+                    }
+                }
+            };
+            var incompatible = new PreviewUnitContract
+            {
+                Id = "model.other",
+                Kind = "model",
+                ChildAnchors = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Light",
+                        Side = "Any",
+                        Frame = "Mount"
+                    }
+                }
+            };
+
+            VoxelPreviewRootSocket[] sockets =
+                VoxelPreviewPreparation.BuildRootSockets(
+                    parent,
+                    new[] { parent, child, incompatible });
+
+            Assert.AreEqual(2, sockets.Length);
+            Assert.AreEqual("Decor.Left.0", sockets[0].Frame);
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    "model.child@Anchor.A",
+                    "model.child@Anchor.Left"
+                },
+                sockets[0].Choices
+                    .Select(x =>
+                        x.ChildModelId + "@" + x.ChildAnchorFrame)
+                    .ToArray());
+            CollectionAssert.AreEqual(
+                new[] { "model.child@Anchor.A" },
+                sockets[1].Choices
+                    .Select(x =>
+                        x.ChildModelId + "@" + x.ChildAnchorFrame)
+                    .ToArray());
+            Assert.IsFalse(
+                sockets.SelectMany(x => x.Choices)
+                    .Any(x => x.ChildModelId == parent.Id));
+        }
+
+        [Test]
+        public void LegacyHandMountInterfacesUseTheSameGenericSocketPreparation()
+        {
+            var avatar = new PreviewUnitContract
+            {
+                Id = "avatar.test",
+                Kind = "avatar",
+                ParentSockets = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Hand",
+                        Side = "Right",
+                        Frame = "Equip.Hand.Right.0"
+                    }
+                }
+            };
+            var equipment = new PreviewUnitContract
+            {
+                Id = "equipment.test",
+                Kind = "equipment",
+                ChildAnchors = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Hand",
+                        Side = "Any",
+                        Frame = "Mount"
+                    }
+                }
+            };
+
+            VoxelPreviewRootSocket socket =
+                VoxelPreviewPreparation.BuildRootSockets(
+                    avatar,
+                    new[] { avatar, equipment })[0];
+
+            Assert.AreEqual("Equip.Hand.Right.0", socket.Frame);
+            Assert.AreEqual("Hand", socket.Capability);
+            Assert.AreEqual("Right", socket.Side);
+            Assert.AreEqual(1, socket.Choices.Length);
+            Assert.AreEqual(
+                "equipment.test",
+                socket.Choices[0].ChildModelId);
+            Assert.AreEqual(
+                "Mount",
+                socket.Choices[0].ChildAnchorFrame);
         }
 
         [Test]
@@ -197,7 +282,7 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void RuntimeSessionReplacesAvatarAndIsolatedEquipmentCleanly()
+        public void RuntimeSessionReplacesDifferentRootModelsCleanly()
         {
             VoxelPreviewModel avatar =
                 _catalog.Models.First(x =>
@@ -218,17 +303,10 @@ namespace VoxelStore.Preview.Editor.Tests
             {
                 session.Load(
                     avatar,
-                    VoxelPreviewContext.Mounted);
+                    _catalog);
                 session.SelectPose(avatar.Poses[0]);
-                Assert.That(
-                    session.BindingCount,
-                    Is.EqualTo(
-                        avatar.MountedEquipment.Length));
-                Assert.That(
-                    session.RenderInstanceCount,
-                    Is.EqualTo(
-                        1 +
-                        avatar.MountedEquipment.Length));
+                Assert.AreEqual(0, session.BindingCount);
+                Assert.AreEqual(1, session.RenderInstanceCount);
                 Assert.AreEqual(
                     avatar.Poses[0].Name,
                     session.ActiveTrack.SelectedClip.Clip.Name);
@@ -236,7 +314,7 @@ namespace VoxelStore.Preview.Editor.Tests
 
                 session.Load(
                     equipment,
-                    VoxelPreviewContext.Isolated);
+                    _catalog);
                 session.SelectPose(equipment.Poses[0]);
                 Assert.AreEqual(0, session.BindingCount);
                 Assert.AreEqual(1, session.RenderInstanceCount);
@@ -271,7 +349,7 @@ namespace VoxelStore.Preview.Editor.Tests
             {
                 session.Load(
                     avatar,
-                    VoxelPreviewContext.Mounted);
+                    _catalog);
                 session.SelectPose(avatar.Poses[0]);
                 session.Advance(0.13f);
                 float phase =
@@ -313,17 +391,19 @@ namespace VoxelStore.Preview.Editor.Tests
             {
                 "previous-model",
                 "next-model",
+                "previous-socket",
+                "next-socket",
+                "previous-content",
+                "next-content",
                 "previous-pose",
                 "next-pose",
-                "previous-weapon",
-                "next-weapon",
                 "model-auto",
+                "socket-auto",
+                "content-auto",
                 "pose-auto",
-                "weapon-auto",
                 "projection",
                 "reference",
                 "fit",
-                "context",
                 "grid"
             };
             foreach (string name in buttons)
@@ -348,10 +428,13 @@ namespace VoxelStore.Preview.Editor.Tests
                     "model-navigation-current"),
                 Is.Not.Null);
             Assert.That(
-                deck.Q<Label>("pose-name"),
+                deck.Q<Label>("socket-name"),
                 Is.Not.Null);
             Assert.That(
-                deck.Q<Label>("weapon-name"),
+                deck.Q<Label>("content-name"),
+                Is.Not.Null);
+            Assert.That(
+                deck.Q<Label>("pose-name"),
                 Is.Not.Null);
             Assert.That(
                 deck.Q<VisualElement>("tool-strip"),
@@ -451,11 +534,15 @@ namespace VoxelStore.Preview.Editor.Tests
                     .ToList().Count);
             Assert.AreEqual(
                 1,
-                root.Query<VisualElement>("pose-row")
+                root.Query<VisualElement>("socket-row")
                     .ToList().Count);
             Assert.AreEqual(
                 1,
-                root.Query<VisualElement>("weapon-row")
+                root.Query<VisualElement>("content-row")
+                    .ToList().Count);
+            Assert.AreEqual(
+                1,
+                root.Query<VisualElement>("pose-row")
                     .ToList().Count);
             Assert.AreEqual(
                 1,

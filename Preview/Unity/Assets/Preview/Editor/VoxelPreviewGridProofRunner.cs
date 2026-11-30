@@ -210,30 +210,7 @@ namespace VoxelStore.Preview.Editor
                     "Grid identity/order differs from preview plan.");
             }
 
-            int avatarCount = plan.Units.Count(x =>
-                string.Equals(
-                    x.Kind,
-                    "avatar",
-                    StringComparison.Ordinal));
-            int equipmentCount = plan.Units.Count(x =>
-                string.Equals(
-                    x.Kind,
-                    "equipment",
-                    StringComparison.Ordinal));
-            int expectedCarried =
-                avatarCount * Math.Min(2, equipmentCount);
-            if (grid.CarriedEquipmentCount !=
-                expectedCarried)
-            {
-                throw new InvalidOperationException(
-                    "Grid carried-equipment count mismatch. expected=" +
-                    expectedCarried +
-                    " actual=" +
-                    grid.CarriedEquipmentCount);
-            }
-
-            int expectedInstances =
-                plan.Units.Length + expectedCarried;
+            int expectedInstances = plan.Units.Length;
             if (grid.RenderInstanceCount != expectedInstances ||
                 controller.World.InstanceCount != expectedInstances)
             {
@@ -447,8 +424,6 @@ namespace VoxelStore.Preview.Editor
                             .Length,
                     DelegatedTrackCount =
                         grid.Tracks.Count,
-                    CarriedEquipmentCount =
-                        grid.CarriedEquipmentCount,
                     OverlapCount =
                         VoxelPreviewGridLayout
                             .CountXZOverlaps(
@@ -503,7 +478,6 @@ namespace VoxelStore.Preview.Editor
             public int SelectionHostCount;
             public int ColliderCount;
             public int DelegatedTrackCount;
-            public int CarriedEquipmentCount;
             public int OverlapCount;
             public int SubmittedPartCount;
             public string Projection;

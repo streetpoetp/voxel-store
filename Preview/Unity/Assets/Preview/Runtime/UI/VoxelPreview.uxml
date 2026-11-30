@@ -49,6 +49,22 @@
                     <ui:Button name="model-auto" text="A" tooltip="Toggle automatic model review" class="mode-button" />
                 </ui:VisualElement>
 
+                <ui:VisualElement name="socket-row" class="transport-row">
+                    <ui:Label text="S" class="row-key" picking-mode="Ignore" />
+                    <ui:Button name="previous-socket" text="‹" tooltip="Previous structural target" class="transport-button" />
+                    <ui:Label name="socket-name" text="Root" class="transport-value" picking-mode="Ignore" />
+                    <ui:Button name="next-socket" text="›" tooltip="Next structural target" class="transport-button" />
+                    <ui:Button name="socket-auto" text="-" tooltip="Toggle automatic structural-target review" class="mode-button" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="content-row" class="transport-row">
+                    <ui:Label text="C" class="row-key" picking-mode="Ignore" />
+                    <ui:Button name="previous-content" text="‹" tooltip="Previous socket content" class="transport-button" />
+                    <ui:Label name="content-name" text="-" class="transport-value" picking-mode="Ignore" />
+                    <ui:Button name="next-content" text="›" tooltip="Next socket content" class="transport-button" />
+                    <ui:Button name="content-auto" text="-" tooltip="Toggle automatic content review" class="mode-button" />
+                </ui:VisualElement>
+
                 <ui:VisualElement name="pose-row" class="transport-row">
                     <ui:Label text="P" class="row-key" picking-mode="Ignore" />
                     <ui:Button name="previous-pose" text="‹" tooltip="Previous pose" class="transport-button" />
@@ -57,17 +73,8 @@
                     <ui:Button name="pose-auto" text="A" tooltip="Toggle automatic pose review" class="mode-button" />
                 </ui:VisualElement>
 
-                <ui:VisualElement name="weapon-row" class="transport-row">
-                    <ui:Label text="W" class="row-key" picking-mode="Ignore" />
-                    <ui:Button name="previous-weapon" text="‹" tooltip="Previous weapon" class="transport-button" />
-                    <ui:Label name="weapon-name" text="Weapon" class="transport-value" picking-mode="Ignore" />
-                    <ui:Button name="next-weapon" text="›" tooltip="Next weapon" class="transport-button" />
-                    <ui:Button name="weapon-auto" text="-" tooltip="Toggle automatic weapon review" class="mode-button" />
-                </ui:VisualElement>
-
                 <ui:VisualElement name="tool-strip" class="tool-strip">
                     <ui:Button name="grid" text="G" tooltip="Grid" class="compact-tool-button" />
-                    <ui:Button name="context" text="M" tooltip="Mounted / Isolated" class="compact-tool-button" />
                     <ui:Button name="projection" text="O" tooltip="Orthographic / Perspective" class="compact-tool-button" />
                     <ui:Button name="reference" text="R" tooltip="Reference" class="compact-tool-button" />
                     <ui:Button name="fit" text="F" tooltip="Fit" class="compact-tool-button" />

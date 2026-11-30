@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace VoxelStore.Preview.Runtime
 {
@@ -7,52 +8,102 @@ namespace VoxelStore.Preview.Runtime
         None = 0,
         PoseChanged = 1,
         ModelChanged = 2,
-        WeaponChanged = 3
+        StructuralTargetChanged = 3,
+        ContentChanged = 4
     }
 
     public sealed class VoxelPreviewFocusNavigation
     {
-        private readonly int[] _poseCounts;
-        private readonly int[] _weaponCounts;
+        private readonly VoxelPreviewModel[] _models;
+        private readonly int[] _rootPoseIndices;
+        private readonly int[][] _contentIndices;
+        private readonly int[][] _childPoseIndices;
+        private readonly int[][][] _childPoseCounts;
         private float _poseElapsed;
 
         public VoxelPreviewFocusNavigation(
-            int[] poseCounts,
-            int[] weaponCounts = null)
+            IReadOnlyList<VoxelPreviewModel> models)
         {
-            if (poseCounts == null || poseCounts.Length == 0)
+            if (models == null || models.Count == 0)
                 throw new ArgumentException(
-                    "Voxel Preview focus navigation requires model pose counts.",
-                    nameof(poseCounts));
-            _poseCounts = (int[])poseCounts.Clone();
-            _weaponCounts = weaponCounts == null
-                ? new int[poseCounts.Length]
-                : (int[])weaponCounts.Clone();
-            if (_weaponCounts.Length != _poseCounts.Length)
+                    "Voxel Preview focus navigation requires models.",
+                    nameof(models));
+
+            _models = new VoxelPreviewModel[models.Count];
+            _rootPoseIndices = new int[models.Count];
+            _contentIndices = new int[models.Count][];
+            _childPoseIndices = new int[models.Count][];
+            _childPoseCounts = new int[models.Count][][];
+
+            var byId = new Dictionary<string, VoxelPreviewModel>(
+                StringComparer.Ordinal);
+            for (int i = 0; i < models.Count; i++)
             {
-                throw new ArgumentException(
-                    "Voxel Preview focus navigation requires one weapon count per model.",
-                    nameof(weaponCounts));
+                VoxelPreviewModel model = models[i] ??
+                    throw new ArgumentException(
+                        "Voxel Preview focus navigation contains a null model.",
+                        nameof(models));
+                _models[i] = model;
+                byId.Add(model.Id, model);
             }
-            for (int i = 0; i < _poseCounts.Length; i++)
+
+            for (int modelIndex = 0;
+                 modelIndex < _models.Length;
+                 modelIndex++)
             {
-                if (_poseCounts[i] < 0)
-                    throw new ArgumentOutOfRangeException(
-                        nameof(poseCounts),
-                        "Preview model pose counts cannot be negative.");
-                if (_weaponCounts[i] < 0)
-                    throw new ArgumentOutOfRangeException(
-                        nameof(weaponCounts),
-                        "Preview model weapon counts cannot be negative.");
+                VoxelPreviewRootSocket[] sockets =
+                    _models[modelIndex].RootSockets ??
+                    Array.Empty<VoxelPreviewRootSocket>();
+                _contentIndices[modelIndex] = new int[sockets.Length];
+                _childPoseIndices[modelIndex] = new int[sockets.Length];
+                _childPoseCounts[modelIndex] =
+                    new int[sockets.Length][];
+
+                for (int socketIndex = 0;
+                     socketIndex < sockets.Length;
+                     socketIndex++)
+                {
+                    VoxelPreviewSocketChoice[] choices =
+                        sockets[socketIndex].Choices ??
+                        Array.Empty<VoxelPreviewSocketChoice>();
+                    int[] counts = new int[choices.Length + 1];
+                    for (int choiceIndex = 0;
+                         choiceIndex < choices.Length;
+                         choiceIndex++)
+                    {
+                        if (!byId.TryGetValue(
+                                choices[choiceIndex].ChildModelId,
+                                out VoxelPreviewModel child))
+                        {
+                            throw new ArgumentException(
+                                "Voxel Preview focus navigation references an unknown child model: " +
+                                choices[choiceIndex].ChildModelId,
+                                nameof(models));
+                        }
+                        counts[choiceIndex + 1] =
+                            PoseCount(child);
+                    }
+                    _childPoseCounts[modelIndex][socketIndex] = counts;
+                }
             }
         }
 
         public int ModelIndex { get; private set; }
-        public int PoseIndex { get; private set; }
-        public int WeaponIndex { get; private set; }
+        public int StructuralTargetIndex { get; private set; }
+        public bool IsRootTarget => StructuralTargetIndex == 0;
+        public int CurrentSocketIndex => StructuralTargetIndex - 1;
+        public int CurrentContentIndex =>
+            IsRootTarget
+                ? 0
+                : _contentIndices[ModelIndex][CurrentSocketIndex];
+        public int PoseIndex =>
+            IsRootTarget
+                ? _rootPoseIndices[ModelIndex]
+                : _childPoseIndices[ModelIndex][CurrentSocketIndex];
         public bool ModelAuto { get; set; } = true;
+        public bool SocketAuto { get; set; }
+        public bool ContentAuto { get; set; }
         public bool PoseAuto { get; set; } = true;
-        public bool WeaponAuto { get; set; }
         public bool AutoplayPoses
         {
             get => PoseAuto;
@@ -64,70 +115,98 @@ namespace VoxelStore.Preview.Runtime
             set => ModelAuto = value;
         }
         public float PoseElapsed => _poseElapsed;
-        public int CurrentPoseCount => _poseCounts[ModelIndex];
-        public int CurrentWeaponCount => _weaponCounts[ModelIndex];
+        public int CurrentStructuralTargetCount =>
+            1 + CurrentModelSockets.Length;
+        public int CurrentContentCount =>
+            IsRootTarget
+                ? 0
+                : 1 + CurrentSocketChoices.Length;
+        public int CurrentPoseCount
+        {
+            get
+            {
+                if (IsRootTarget)
+                    return PoseCount(_models[ModelIndex]);
+                return _childPoseCounts[ModelIndex]
+                    [CurrentSocketIndex]
+                    [CurrentContentIndex];
+            }
+        }
+        public bool HasSockets => CurrentModelSockets.Length > 0;
+        public bool HasContentChoices =>
+            !IsRootTarget && CurrentSocketChoices.Length > 0;
         public bool HasPoses => CurrentPoseCount > 0;
-        public bool HasWeapons => CurrentWeaponCount > 0;
 
         public void SelectModel(int index)
         {
-            if (index < 0 || index >= _poseCounts.Length)
+            if (index < 0 || index >= _models.Length)
                 throw new ArgumentOutOfRangeException(nameof(index));
             ModelIndex = index;
-            PoseIndex = 0;
-            WeaponIndex = 0;
-            _poseElapsed = 0f;
+            ResetCurrentModelState();
         }
 
         public VoxelPreviewAdvanceResult MoveModel(int delta)
         {
             if (delta == 0)
                 return VoxelPreviewAdvanceResult.None;
-            ModelIndex = Wrap(ModelIndex + Math.Sign(delta), _poseCounts.Length);
-            PoseIndex = 0;
-            WeaponIndex = 0;
-            _poseElapsed = 0f;
+            ModelIndex = Wrap(
+                ModelIndex + Math.Sign(delta),
+                _models.Length);
+            ResetCurrentModelState();
             return VoxelPreviewAdvanceResult.ModelChanged;
+        }
+
+        public VoxelPreviewAdvanceResult MoveStructuralTarget(int delta)
+        {
+            if (delta == 0 || CurrentStructuralTargetCount <= 1)
+                return VoxelPreviewAdvanceResult.None;
+            StructuralTargetIndex = Wrap(
+                StructuralTargetIndex + Math.Sign(delta),
+                CurrentStructuralTargetCount);
+            _poseElapsed = 0f;
+            return VoxelPreviewAdvanceResult.StructuralTargetChanged;
+        }
+
+        public VoxelPreviewAdvanceResult MoveContent(int delta)
+        {
+            if (delta == 0 || !HasContentChoices)
+                return VoxelPreviewAdvanceResult.None;
+            int socket = CurrentSocketIndex;
+            _contentIndices[ModelIndex][socket] = Wrap(
+                _contentIndices[ModelIndex][socket] + Math.Sign(delta),
+                CurrentContentCount);
+            _childPoseIndices[ModelIndex][socket] = 0;
+            _poseElapsed = 0f;
+            return VoxelPreviewAdvanceResult.ContentChanged;
         }
 
         public VoxelPreviewAdvanceResult MovePose(int delta)
         {
             if (delta == 0 || !HasPoses)
                 return VoxelPreviewAdvanceResult.None;
-            PoseIndex = Wrap(
-                PoseIndex + Math.Sign(delta),
-                _poseCounts[ModelIndex]);
+            SetCurrentPoseIndex(
+                Wrap(
+                    PoseIndex + Math.Sign(delta),
+                    CurrentPoseCount));
             _poseElapsed = 0f;
             return VoxelPreviewAdvanceResult.PoseChanged;
         }
 
-        public VoxelPreviewAdvanceResult MoveWeapon(int delta)
+        public int GetContentIndex(int socketIndex)
         {
-            if (delta == 0 || !HasWeapons)
-                return VoxelPreviewAdvanceResult.None;
-            WeaponIndex = Wrap(
-                WeaponIndex + Math.Sign(delta),
-                _weaponCounts[ModelIndex]);
-            _poseElapsed = 0f;
-            return VoxelPreviewAdvanceResult.WeaponChanged;
+            ValidateSocketIndex(socketIndex);
+            return _contentIndices[ModelIndex][socketIndex];
+        }
+
+        public int GetChildPoseIndex(int socketIndex)
+        {
+            ValidateSocketIndex(socketIndex);
+            return _childPoseIndices[ModelIndex][socketIndex];
         }
 
         public void ResetPoseClock()
         {
             _poseElapsed = 0f;
-        }
-
-        public VoxelPreviewAdvanceResult AdvanceAutoplay(
-            float deltaSeconds,
-            float duration,
-            bool loop)
-        {
-            if (!PoseAuto)
-                return VoxelPreviewAdvanceResult.None;
-            return AdvanceAuto(
-                deltaSeconds,
-                duration,
-                loop);
         }
 
         public VoxelPreviewAdvanceResult AdvanceAuto(
@@ -142,12 +221,25 @@ namespace VoxelStore.Preview.Runtime
                 throw new ArgumentOutOfRangeException(nameof(holdSeconds));
 
             bool poseOwnsClock = PoseAuto && HasPoses;
-            bool weaponOwnsClock =
-                !poseOwnsClock && WeaponAuto && HasWeapons;
+            bool contentOwnsClock =
+                !poseOwnsClock && ContentAuto && HasContentChoices;
+            bool socketOwnsClock =
+                !poseOwnsClock &&
+                !contentOwnsClock &&
+                SocketAuto &&
+                HasSockets;
             bool modelOwnsClock =
-                !poseOwnsClock && !weaponOwnsClock && ModelAuto;
-            if (!poseOwnsClock && !weaponOwnsClock && !modelOwnsClock)
+                !poseOwnsClock &&
+                !contentOwnsClock &&
+                !socketOwnsClock &&
+                ModelAuto;
+            if (!poseOwnsClock &&
+                !contentOwnsClock &&
+                !socketOwnsClock &&
+                !modelOwnsClock)
+            {
                 return VoxelPreviewAdvanceResult.None;
+            }
 
             float threshold;
             if (poseOwnsClock)
@@ -170,27 +262,10 @@ namespace VoxelStore.Preview.Runtime
 
             if (poseOwnsClock)
                 return AdvancePoseWithCarry();
-            if (weaponOwnsClock)
-                return AdvanceWeaponWithCarry();
-            return AdvanceModel();
-        }
-
-        public VoxelPreviewAdvanceResult AdvanceStatic(
-            float deltaSeconds,
-            float holdSeconds = 2f)
-        {
-            if (!ModelAuto)
-                return VoxelPreviewAdvanceResult.None;
-            if (!float.IsFinite(deltaSeconds) || deltaSeconds < 0f)
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds));
-            if (!float.IsFinite(holdSeconds) || holdSeconds <= 0f)
-                throw new ArgumentOutOfRangeException(nameof(holdSeconds));
-
-            _poseElapsed += deltaSeconds;
-            if (_poseElapsed < holdSeconds)
-                return VoxelPreviewAdvanceResult.None;
-
-            _poseElapsed = 0f;
+            if (contentOwnsClock)
+                return AdvanceContentWithCarry();
+            if (socketOwnsClock)
+                return AdvanceStructuralTargetWithCarry();
             return AdvanceModel();
         }
 
@@ -198,40 +273,108 @@ namespace VoxelStore.Preview.Runtime
         {
             if (PoseIndex + 1 < CurrentPoseCount)
             {
-                PoseIndex++;
+                SetCurrentPoseIndex(PoseIndex + 1);
                 return VoxelPreviewAdvanceResult.PoseChanged;
             }
 
-            PoseIndex = 0;
-            if (WeaponAuto && HasWeapons)
-                return AdvanceWeaponWithCarry();
+            SetCurrentPoseIndex(0);
+            if (ContentAuto && HasContentChoices)
+                return AdvanceContentWithCarry();
+            if (SocketAuto && HasSockets)
+                return AdvanceStructuralTargetWithCarry();
             if (ModelAuto)
                 return AdvanceModel();
             return VoxelPreviewAdvanceResult.PoseChanged;
         }
 
-        private VoxelPreviewAdvanceResult AdvanceWeaponWithCarry()
+        private VoxelPreviewAdvanceResult AdvanceContentWithCarry()
         {
-            if (WeaponIndex + 1 < CurrentWeaponCount)
+            int socket = CurrentSocketIndex;
+            int next = _contentIndices[ModelIndex][socket] + 1;
+            if (next < CurrentContentCount)
             {
-                WeaponIndex++;
-                PoseIndex = 0;
-                return VoxelPreviewAdvanceResult.WeaponChanged;
+                _contentIndices[ModelIndex][socket] = next;
+                _childPoseIndices[ModelIndex][socket] = 0;
+                return VoxelPreviewAdvanceResult.ContentChanged;
             }
 
-            WeaponIndex = 0;
-            PoseIndex = 0;
+            if (SocketAuto && HasSockets)
+                return AdvanceStructuralTargetWithCarry();
             if (ModelAuto)
                 return AdvanceModel();
-            return VoxelPreviewAdvanceResult.WeaponChanged;
+            _contentIndices[ModelIndex][socket] = 0;
+            _childPoseIndices[ModelIndex][socket] = 0;
+            return VoxelPreviewAdvanceResult.ContentChanged;
+        }
+
+        private VoxelPreviewAdvanceResult AdvanceStructuralTargetWithCarry()
+        {
+            if (StructuralTargetIndex + 1 < CurrentStructuralTargetCount)
+            {
+                StructuralTargetIndex++;
+                return VoxelPreviewAdvanceResult.StructuralTargetChanged;
+            }
+
+            StructuralTargetIndex = 0;
+            if (ModelAuto)
+                return AdvanceModel();
+            return VoxelPreviewAdvanceResult.StructuralTargetChanged;
         }
 
         private VoxelPreviewAdvanceResult AdvanceModel()
         {
-            ModelIndex = Wrap(ModelIndex + 1, _poseCounts.Length);
-            PoseIndex = 0;
-            WeaponIndex = 0;
+            ModelIndex = Wrap(ModelIndex + 1, _models.Length);
+            ResetCurrentModelState();
             return VoxelPreviewAdvanceResult.ModelChanged;
+        }
+
+        private void ResetCurrentModelState()
+        {
+            StructuralTargetIndex = 0;
+            _rootPoseIndices[ModelIndex] = 0;
+            Array.Clear(
+                _contentIndices[ModelIndex],
+                0,
+                _contentIndices[ModelIndex].Length);
+            Array.Clear(
+                _childPoseIndices[ModelIndex],
+                0,
+                _childPoseIndices[ModelIndex].Length);
+            _poseElapsed = 0f;
+        }
+
+        private void SetCurrentPoseIndex(int value)
+        {
+            if (IsRootTarget)
+                _rootPoseIndices[ModelIndex] = value;
+            else
+                _childPoseIndices[ModelIndex][CurrentSocketIndex] = value;
+        }
+
+        private VoxelPreviewRootSocket[] CurrentModelSockets =>
+            _models[ModelIndex].RootSockets ??
+            Array.Empty<VoxelPreviewRootSocket>();
+
+        private VoxelPreviewSocketChoice[] CurrentSocketChoices =>
+            IsRootTarget
+                ? Array.Empty<VoxelPreviewSocketChoice>()
+                : CurrentModelSockets[CurrentSocketIndex].Choices ??
+                  Array.Empty<VoxelPreviewSocketChoice>();
+
+        private static int PoseCount(VoxelPreviewModel model) =>
+            model != null &&
+            model.PoseAuthored &&
+            model.Poses != null
+                ? model.Poses.Length
+                : 0;
+
+        private void ValidateSocketIndex(int socketIndex)
+        {
+            if (socketIndex < 0 ||
+                socketIndex >= CurrentModelSockets.Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(socketIndex));
+            }
         }
 
         private static int Wrap(int value, int count)

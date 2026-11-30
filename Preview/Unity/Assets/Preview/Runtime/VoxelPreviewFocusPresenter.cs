@@ -14,7 +14,6 @@ namespace VoxelStore.Preview.Runtime
         {
             if (voxelsPerUnit <= 0)
                 throw new ArgumentOutOfRangeException(nameof(voxelsPerUnit));
-
             NeutralBounds = neutralBounds;
             VoxelsPerUnit = voxelsPerUnit;
         }
@@ -40,15 +39,22 @@ namespace VoxelStore.Preview.Runtime
         private readonly List<VoxelRenderInstance> _instances =
             new List<VoxelRenderInstance>(4);
 
-        private VoxelActorInstance _actor;
-        private VoxelRenderInstance _standalone;
-        private VoxelRenderInstance _focusedInstance;
-        private VoxelModelAnimationTrack _activeTrack;
+        private VoxelPreviewCatalog _catalog;
         private VoxelPreviewModel _model;
-        private VoxelPreviewContext _context;
-        private VoxelPreviewReferenceMetrics _referenceMetrics;
-        private string _primaryWeaponId;
-        private bool _hasReferenceMetrics;
+        private VoxelPreviewModel _inspectedModel;
+        private VoxelActorInstance _actor;
+        private VoxelRenderInstance _rootInstance;
+        private VoxelRenderInstance[] _socketInstances =
+            Array.Empty<VoxelRenderInstance>();
+        private VoxelPreviewModel[] _socketModels =
+            Array.Empty<VoxelPreviewModel>();
+        private VoxelActorBindingId[] _socketBindings =
+            Array.Empty<VoxelActorBindingId>();
+        private VoxelPreviewReferenceMetrics[] _socketMetrics =
+            Array.Empty<VoxelPreviewReferenceMetrics>();
+        private VoxelPreviewReferenceMetrics _rootMetrics;
+        private VoxelModelAnimationTrack _activeTrack;
+        private int _structuralTargetIndex;
         private bool _disposed;
 
         public VoxelPreviewFocusPresenter(VoxelRenderWorld world)
@@ -58,52 +64,63 @@ namespace VoxelStore.Preview.Runtime
         }
 
         public VoxelPreviewModel Model => _model;
-        public VoxelPreviewContext Context => _context;
+        public VoxelPreviewModel InspectedModel => _inspectedModel;
         public VoxelModelAnimationTrack ActiveTrack => _activeTrack;
-        public bool HasSubject => _focusedInstance != null;
+        public bool HasSubject => _actor != null;
+        public bool HasInspectedModel => _inspectedModel != null;
+        public int StructuralTargetIndex => _structuralTargetIndex;
         public int RenderInstanceCount => _instances.Count;
-        public int BindingCount =>
-            _actor != null ? _actor.BindingCount : 0;
-        public bool HasReferenceMetrics => _hasReferenceMetrics;
-        public string PrimaryWeaponId => _primaryWeaponId;
-        public VoxelPreviewReferenceMetrics ReferenceMetrics =>
-            _hasReferenceMetrics
-                ? _referenceMetrics
-                : throw new InvalidOperationException(
-                    "Runtime reviewer has no focused reference metrics.");
+        public int BindingCount => _actor != null ? _actor.BindingCount : 0;
+        public bool HasReferenceMetrics => _actor != null;
+        public VoxelPreviewReferenceMetrics ReferenceMetrics
+        {
+            get
+            {
+                EnsureSubject();
+                if (_structuralTargetIndex > 0)
+                {
+                    int socketIndex = _structuralTargetIndex - 1;
+                    if (_socketModels[socketIndex] != null)
+                        return _socketMetrics[socketIndex];
+                }
+                return _rootMetrics;
+            }
+        }
         public Matrix4x4 SubjectWorldMatrix =>
-            _actor != null
-                ? _actor.Root.WorldMatrix
-                : _standalone != null
-                    ? _standalone.WorldMatrix
-                    : Matrix4x4.identity;
+            _rootInstance != null
+                ? _rootInstance.WorldMatrix
+                : Matrix4x4.identity;
 
         public void Load(
             VoxelPreviewModel model,
-            VoxelPreviewContext context,
-            VoxelPreviewMountedEquipment primaryWeapon = null)
+            VoxelPreviewCatalog catalog)
         {
             EnsureNotDisposed();
             if (model == null)
                 throw new ArgumentNullException(nameof(model));
+            if (catalog == null)
+                throw new ArgumentNullException(nameof(catalog));
 
             DisposeSubject();
+            _catalog = catalog;
             _model = model;
-            _context = ResolveContext(model, context);
-
             try
             {
-                if (model.Kind == VoxelPreviewModelKind.Avatar ||
-                    (_context == VoxelPreviewContext.Mounted &&
-                     model.MountedEquipment != null &&
-                     model.MountedEquipment.Length > 0))
-                    LoadAvatar(model, primaryWeapon);
-                else if (_context == VoxelPreviewContext.Mounted)
-                    LoadMountedEquipment(model);
-                else
-                    LoadIsolatedEquipment(model);
+                _rootInstance = Spawn(model.Assembly, model.Animation);
+                _actor = new VoxelActorInstance(_rootInstance);
+                _actor.SetWorldTransform(
+                    Vector3.zero,
+                    Quaternion.identity,
+                    Vector3.one);
+                _rootMetrics = CaptureMetrics(_rootInstance);
 
-                _world.SubmitNow();
+                int socketCount = model.RootSockets?.Length ?? 0;
+                _socketInstances = new VoxelRenderInstance[socketCount];
+                _socketModels = new VoxelPreviewModel[socketCount];
+                _socketBindings = new VoxelActorBindingId[socketCount];
+                _socketMetrics = new VoxelPreviewReferenceMetrics[socketCount];
+                SelectInspectionTarget(0);
+                Refresh();
             }
             catch
             {
@@ -112,14 +129,91 @@ namespace VoxelStore.Preview.Runtime
             }
         }
 
+        public void SetContent(
+            int socketIndex,
+            VoxelPreviewSocketChoice choice)
+        {
+            EnsureSubject();
+            VoxelPreviewRootSocket[] sockets =
+                _model.RootSockets ??
+                Array.Empty<VoxelPreviewRootSocket>();
+            if (socketIndex < 0 || socketIndex >= sockets.Length)
+                throw new ArgumentOutOfRangeException(nameof(socketIndex));
+            if (choice != null && !ContainsChoice(sockets[socketIndex], choice))
+            {
+                throw new InvalidOperationException(
+                    "Runtime reviewer content choice is not valid for root socket: " +
+                    sockets[socketIndex].Frame);
+            }
+
+            RemoveSocketContent(socketIndex);
+            if (choice != null)
+            {
+                if (!_catalog.TryGetModel(
+                        choice.ChildModelId,
+                        out VoxelPreviewModel childModel))
+                {
+                    throw new InvalidOperationException(
+                        "Runtime reviewer cannot resolve child model: " +
+                        choice.ChildModelId);
+                }
+
+                VoxelRenderInstance child =
+                    Spawn(childModel.Assembly, childModel.Animation);
+                VoxelPreviewReferenceMetrics metrics = CaptureMetrics(child);
+                VoxelActorBindingId binding = _actor.Attach(
+                    child,
+                    sockets[socketIndex].Frame,
+                    choice.ChildAnchorFrame);
+                _socketInstances[socketIndex] = child;
+                _socketModels[socketIndex] = childModel;
+                _socketBindings[socketIndex] = binding;
+                _socketMetrics[socketIndex] = metrics;
+            }
+
+            Refresh();
+            if (_structuralTargetIndex == socketIndex + 1)
+                SelectInspectionTarget(_structuralTargetIndex);
+        }
+
+        public void SelectInspectionTarget(int structuralTargetIndex)
+        {
+            EnsureSubject();
+            int socketCount = _socketModels.Length;
+            if (structuralTargetIndex < 0 ||
+                structuralTargetIndex > socketCount)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(structuralTargetIndex));
+            }
+
+            _structuralTargetIndex = structuralTargetIndex;
+            if (structuralTargetIndex == 0)
+            {
+                _inspectedModel = _model;
+                _activeTrack = _model.PoseAuthored
+                    ? _actor.RootTrack
+                    : null;
+                return;
+            }
+
+            int socketIndex = structuralTargetIndex - 1;
+            _inspectedModel = _socketModels[socketIndex];
+            _activeTrack = _inspectedModel != null &&
+                           _inspectedModel.PoseAuthored &&
+                           _socketBindings[socketIndex].IsValid
+                ? _actor.GetAttachmentTrack(
+                    _socketBindings[socketIndex])
+                : null;
+        }
+
         public void SelectPose(VoxelPreviewPose planned)
         {
             EnsureSubject();
             if (_activeTrack == null)
                 throw new InvalidOperationException(
-                    "Static runtime reviewer subject has no pose track.");
-            if (planned == null ||
-                string.IsNullOrWhiteSpace(planned.Name))
+                    "Static or empty runtime reviewer target has no pose track.");
+            if (planned == null || string.IsNullOrWhiteSpace(planned.Name))
             {
                 throw new ArgumentException(
                     "Runtime reviewer requires an exact planned pose.",
@@ -143,7 +237,6 @@ namespace VoxelStore.Preview.Runtime
                 resolved,
                 loopOverride: planned.Loop,
                 speed: 1f);
-
             Refresh();
         }
 
@@ -152,20 +245,14 @@ namespace VoxelStore.Preview.Runtime
             EnsureSubject();
             if (!float.IsFinite(deltaSeconds) || deltaSeconds < 0f)
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds));
-
-            if (_actor != null)
-                _actor.Advance(deltaSeconds);
-            else if (_activeTrack != null)
-                _activeTrack.Advance(deltaSeconds);
+            _actor.Advance(deltaSeconds);
             _world.SubmitNow();
         }
 
         public Bounds GetWorldBounds()
         {
             EnsureSubject();
-            return _actor != null
-                ? _actor.GetWorldBounds()
-                : _standalone.GetWorldBounds();
+            return _actor.GetWorldBounds();
         }
 
         public Bounds ComputeMotionEnvelope()
@@ -178,8 +265,7 @@ namespace VoxelStore.Preview.Runtime
             float speed = _activeTrack.Speed;
             bool playing = _activeTrack.IsPlaying;
             bool loop = _activeTrack.EffectiveLoop;
-            VoxelActorResolvedClip activeClip =
-                _activeTrack.SelectedClip;
+            VoxelActorResolvedClip activeClip = _activeTrack.SelectedClip;
 
             try
             {
@@ -187,8 +273,7 @@ namespace VoxelStore.Preview.Runtime
                 bool initialized = false;
                 for (int i = 0; i < EnvelopePhases.Length; i++)
                 {
-                    float sample = EnvelopePhases[i];
-                    _activeTrack.SampleNormalized(sample);
+                    _activeTrack.SampleNormalized(EnvelopePhases[i]);
                     Refresh();
                     Bounds current = GetWorldBounds();
                     if (!initialized)
@@ -216,6 +301,25 @@ namespace VoxelStore.Preview.Runtime
             }
         }
 
+        public VoxelModelAnimationTrack GetSocketTrack(int socketIndex)
+        {
+            EnsureSubject();
+            if (socketIndex < 0 || socketIndex >= _socketModels.Length)
+                throw new ArgumentOutOfRangeException(nameof(socketIndex));
+            if (_socketModels[socketIndex] == null ||
+                !_socketBindings[socketIndex].IsValid)
+                return null;
+            return _actor.GetAttachmentTrack(_socketBindings[socketIndex]);
+        }
+
+        public VoxelPreviewModel GetSocketModel(int socketIndex)
+        {
+            EnsureSubject();
+            if (socketIndex < 0 || socketIndex >= _socketModels.Length)
+                throw new ArgumentOutOfRangeException(nameof(socketIndex));
+            return _socketModels[socketIndex];
+        }
+
         public void Dispose()
         {
             if (_disposed)
@@ -224,123 +328,33 @@ namespace VoxelStore.Preview.Runtime
             DisposeSubject();
         }
 
-        private void LoadAvatar(
-            VoxelPreviewModel model,
-            VoxelPreviewMountedEquipment primaryWeapon)
+        private void RemoveSocketContent(int socketIndex)
         {
-            VoxelRenderInstance root =
-                Spawn(model.Assembly, model.Animation);
-            if (model.Kind == VoxelPreviewModelKind.Avatar)
-                root.RequirePart("Body");
-            _actor = new VoxelActorInstance(root);
-            _actor.SetWorldTransform(
-                Vector3.zero,
-                Quaternion.identity,
-                Vector3.one);
-            CaptureReferenceMetrics(root);
-            _activeTrack = model.PoseAuthored
-                ? _actor.RootTrack
-                : null;
-
-            VoxelPreviewMountedEquipment[] equipment =
-                model.MountedEquipment ??
-                Array.Empty<VoxelPreviewMountedEquipment>();
-            _primaryWeaponId = equipment.Length > 0
-                ? (primaryWeapon ?? equipment[0]).Id
-                : null;
-            for (int i = 0; i < equipment.Length; i++)
-            {
-                VoxelPreviewMountedEquipment mounted =
-                    i == 0 && primaryWeapon != null
-                        ? primaryWeapon
-                        : equipment[i];
-                VoxelRenderInstance child =
-                    Spawn(
-                        mounted.Assembly,
-                        mounted.Animation);
-                _actor.Attach(
-                    child,
-                    mounted.ParentSocket,
-                    mounted.ChildAnchor);
-            }
-            _actor.Refresh();
-        }
-
-        private void LoadMountedEquipment(VoxelPreviewModel model)
-        {
-            VoxelPreviewHolder holder = model.Holder ??
-                throw new InvalidOperationException(
-                    "Mounted equipment review requires a prepared avatar holder.");
-            VoxelRenderInstance holderInstance =
-                Spawn(
-                    holder.Assembly,
-                    holder.Animation);
-            _actor = new VoxelActorInstance(holderInstance);
-            _actor.SetWorldTransform(
-                Vector3.zero,
-                Quaternion.identity,
-                Vector3.one);
-
-            VoxelRenderInstance equipment =
-                Spawn(model.Assembly, model.Animation);
-            CaptureReferenceMetrics(equipment);
-            VoxelActorBindingId binding =
-                _actor.Attach(
-                    equipment,
-                    holder.ParentSocket,
-                    holder.ChildAnchor);
-            _activeTrack = model.PoseAuthored
-                ? _actor.GetAttachmentTrack(binding)
-                : null;
-            _actor.Refresh();
-        }
-
-        private void LoadIsolatedEquipment(
-            VoxelPreviewModel model)
-        {
-            _standalone =
-                Spawn(model.Assembly, model.Animation);
-            _standalone.SetWorldTransform(
-                Vector3.zero,
-                Quaternion.identity,
-                Vector3.one);
-            CaptureReferenceMetrics(_standalone);
-            _activeTrack = model.PoseAuthored
-                ? new VoxelModelAnimationTrack(_standalone)
-                : null;
-        }
-
-        private void CaptureReferenceMetrics(
-            VoxelRenderInstance focusedInstance)
-        {
-            if (focusedInstance == null)
-            {
-                throw new InvalidOperationException(
-                    "Runtime reviewer did not establish a focused render instance.");
-            }
-
-            _focusedInstance = focusedInstance;
-            _referenceMetrics =
-                new VoxelPreviewReferenceMetrics(
-                    _focusedInstance.GetWorldBounds(),
-                    _focusedInstance.Assembly.VoxelsPerUnit);
-            _hasReferenceMetrics = true;
+            VoxelRenderInstance existing = _socketInstances[socketIndex];
+            if (existing == null)
+                return;
+            if (_socketBindings[socketIndex].IsValid)
+                _actor.Remove(_socketBindings[socketIndex]);
+            _instances.Remove(existing);
+            existing.Dispose();
+            _socketInstances[socketIndex] = null;
+            _socketModels[socketIndex] = null;
+            _socketBindings[socketIndex] = default;
+            _socketMetrics[socketIndex] = default;
         }
 
         private VoxelRenderInstance Spawn(
             Hero.Voxel.Runtime.Assets.VoxelAssemblyAsset assembly,
             Hero.Voxel.Runtime.Assets.VoxelAnimationAsset animation)
         {
-            VoxelRenderInstance instance =
-                _world.Spawn(assembly, animation);
+            VoxelRenderInstance instance = _world.Spawn(assembly, animation);
             _instances.Add(instance);
             return instance;
         }
 
         private void Refresh()
         {
-            if (_actor != null)
-                _actor.Refresh();
+            _actor?.Refresh();
             _world.SubmitNow();
         }
 
@@ -349,36 +363,56 @@ namespace VoxelStore.Preview.Runtime
             _activeTrack = null;
             _actor?.Dispose();
             _actor = null;
-
             for (int i = _instances.Count - 1; i >= 0; i--)
                 _instances[i]?.Dispose();
             _instances.Clear();
-            _standalone = null;
-            _focusedInstance = null;
-            _primaryWeaponId = null;
-            _referenceMetrics = default;
-            _hasReferenceMetrics = false;
+            _rootInstance = null;
+            _socketInstances = Array.Empty<VoxelRenderInstance>();
+            _socketModels = Array.Empty<VoxelPreviewModel>();
+            _socketBindings = Array.Empty<VoxelActorBindingId>();
+            _socketMetrics = Array.Empty<VoxelPreviewReferenceMetrics>();
+            _rootMetrics = default;
+            _structuralTargetIndex = 0;
+            _inspectedModel = null;
             _model = null;
+            _catalog = null;
         }
 
-        private static VoxelPreviewContext ResolveContext(
-            VoxelPreviewModel model,
-            VoxelPreviewContext requested)
+        private static VoxelPreviewReferenceMetrics CaptureMetrics(
+            VoxelRenderInstance instance)
         {
-            if (model.Kind == VoxelPreviewModelKind.Avatar)
-                return VoxelPreviewContext.Mounted;
-            if (requested == VoxelPreviewContext.Mounted &&
-                model.SupportsMountedContext)
+            if (instance == null)
+                throw new ArgumentNullException(nameof(instance));
+            return new VoxelPreviewReferenceMetrics(
+                instance.GetWorldBounds(),
+                instance.Assembly.VoxelsPerUnit);
+        }
+
+        private static bool ContainsChoice(
+            VoxelPreviewRootSocket socket,
+            VoxelPreviewSocketChoice choice)
+        {
+            VoxelPreviewSocketChoice[] choices =
+                socket.Choices ?? Array.Empty<VoxelPreviewSocketChoice>();
+            for (int i = 0; i < choices.Length; i++)
             {
-                return VoxelPreviewContext.Mounted;
+                if (string.Equals(
+                        choices[i].ChildModelId,
+                        choice.ChildModelId,
+                        StringComparison.Ordinal) &&
+                    string.Equals(
+                        choices[i].ChildAnchorFrame,
+                        choice.ChildAnchorFrame,
+                        StringComparison.Ordinal))
+                    return true;
             }
-            return VoxelPreviewContext.Isolated;
+            return false;
         }
 
         private void EnsureSubject()
         {
             EnsureNotDisposed();
-            if (_focusedInstance == null)
+            if (_actor == null)
                 throw new InvalidOperationException(
                     "Runtime reviewer has no active subject.");
         }
@@ -406,6 +440,5 @@ namespace VoxelStore.Preview.Runtime
             if (!playing)
                 track.Stop();
         }
-
     }
 }

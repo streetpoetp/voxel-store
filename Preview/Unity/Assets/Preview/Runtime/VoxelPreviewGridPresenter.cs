@@ -87,46 +87,29 @@ namespace VoxelStore.Preview.Runtime
         {
             internal Entry(
                 string id,
-                VoxelRenderInstance root,
-                VoxelActorInstance actor)
+                VoxelRenderInstance root)
             {
                 Id = id;
                 Root = root;
-                Actor = actor;
             }
 
             internal string Id { get; }
             internal VoxelRenderInstance Root { get; }
-            internal VoxelActorInstance Actor { get; }
 
             internal Bounds GetWorldBounds() =>
-                Actor != null
-                    ? Actor.GetWorldBounds()
-                    : Root.GetWorldBounds();
+                Root.GetWorldBounds();
 
             internal void SetWorldPosition(Vector3 position)
             {
-                if (Actor != null)
-                {
-                    Actor.SetWorldTransform(
-                        position,
-                        Quaternion.identity,
-                        Vector3.one);
-                }
-                else
-                {
-                    Root.SetWorldTransform(
-                        position,
-                        Quaternion.identity,
-                        Vector3.one);
-                }
+                Root.SetWorldTransform(
+                    position,
+                    Quaternion.identity,
+                    Vector3.one);
             }
         }
 
         private readonly VoxelRenderWorld _world;
         private readonly VoxelPreviewCatalog _catalog;
-        private readonly List<VoxelActorInstance> _actors =
-            new List<VoxelActorInstance>();
         private readonly List<VoxelRenderInstance> _instances =
             new List<VoxelRenderInstance>();
         private readonly List<VoxelModelAnimationTrack> _tracks =
@@ -145,7 +128,6 @@ namespace VoxelStore.Preview.Runtime
         private string[] _entryIds = Array.Empty<string>();
         private Bounds _combinedBounds;
         private bool _hasCombinedBounds;
-        private int _carriedEquipmentCount;
         private bool _disposed;
 
         public VoxelPreviewGridPresenter(
@@ -166,8 +148,6 @@ namespace VoxelStore.Preview.Runtime
         public IReadOnlyList<VoxelModelAnimationTrack> Tracks =>
             _tracks;
         public int RenderInstanceCount => _instances.Count;
-        public int CarriedEquipmentCount =>
-            _carriedEquipmentCount;
         public int SubmittedPartCount => _world.SubmittedPartCount;
         public bool HasContent => _entries.Count > 0;
         public Bounds CombinedBounds =>
@@ -190,27 +170,15 @@ namespace VoxelStore.Preview.Runtime
                 {
                     VoxelPreviewModel model =
                         _catalog.GetModel(i);
-                    if (model.Kind ==
-                            VoxelPreviewModelKind.Avatar ||
-                        (model.Kind == VoxelPreviewModelKind.Model &&
-                         model.MountedEquipment != null &&
-                         model.MountedEquipment.Length > 0))
-                    {
-                        LoadAvatar(model, measured);
-                    }
-                    else if (model.Kind ==
-                                 VoxelPreviewModelKind.Equipment ||
-                             model.Kind ==
-                                 VoxelPreviewModelKind.Model)
-                    {
-                        LoadEquipment(model, measured);
-                    }
-                    else
+                    if (model.Kind != VoxelPreviewModelKind.Avatar &&
+                        model.Kind != VoxelPreviewModelKind.Equipment &&
+                        model.Kind != VoxelPreviewModelKind.Model)
                     {
                         throw new InvalidOperationException(
                             "Unsupported preview model kind: " +
                             model.Id);
                     }
+                    LoadModel(model, measured);
                 }
 
                 Vector3[] offsets =
@@ -307,52 +275,7 @@ namespace VoxelStore.Preview.Runtime
                 out bounds);
         }
 
-        private void LoadAvatar(
-            VoxelPreviewModel model,
-            ICollection<Bounds> measured)
-        {
-            VoxelRenderInstance root =
-                Spawn(model, model.Id);
-            if (model.Kind == VoxelPreviewModelKind.Avatar)
-                root.RequirePart("Body");
-            var actor =
-                new VoxelActorInstance(root);
-            _actors.Add(actor);
-            if (model.PoseAuthored)
-                _tracks.Add(actor.RootTrack);
-
-            VoxelPreviewMountedEquipment[] equipment =
-                model.MountedEquipment ??
-                Array.Empty<VoxelPreviewMountedEquipment>();
-            for (int i = 0; i < equipment.Length; i++)
-            {
-                VoxelPreviewMountedEquipment mounted =
-                    equipment[i];
-                VoxelRenderInstance child =
-                    _world.Spawn(
-                        mounted.Assembly,
-                        mounted.Animation);
-                _instances.Add(child);
-                _modelIdsByInstance[child] = model.Id;
-                VoxelActorBindingId binding =
-                    actor.Attach(
-                        child,
-                        mounted.ParentSocket,
-                        mounted.ChildAnchor);
-                if (mounted.Animation != null)
-                    _tracks.Add(
-                        actor.GetAttachmentTrack(binding));
-                _carriedEquipmentCount++;
-            }
-
-            actor.Refresh();
-            var entry =
-                new Entry(model.Id, root, actor);
-            _entries.Add(entry);
-            measured.Add(entry.GetWorldBounds());
-        }
-
-        private void LoadEquipment(
+        private void LoadModel(
             VoxelPreviewModel model,
             ICollection<Bounds> measured)
         {
@@ -362,7 +285,7 @@ namespace VoxelStore.Preview.Runtime
                 _tracks.Add(
                     new VoxelModelAnimationTrack(instance));
             var entry =
-                new Entry(model.Id, instance, null);
+                new Entry(model.Id, instance);
             _entries.Add(entry);
             measured.Add(entry.GetWorldBounds());
         }
@@ -383,10 +306,6 @@ namespace VoxelStore.Preview.Runtime
 
         private void DisposeContent()
         {
-            for (int i = _actors.Count - 1; i >= 0; i--)
-                _actors[i]?.Dispose();
-            _actors.Clear();
-
             for (int i = _instances.Count - 1; i >= 0; i--)
                 _instances[i]?.Dispose();
             _instances.Clear();
@@ -398,7 +317,6 @@ namespace VoxelStore.Preview.Runtime
             _entryIds = Array.Empty<string>();
             _combinedBounds = default;
             _hasCombinedBounds = false;
-            _carriedEquipmentCount = 0;
             _world.SubmitNow();
         }
 

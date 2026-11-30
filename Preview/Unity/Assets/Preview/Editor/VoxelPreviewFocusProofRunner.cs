@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Hero.Camera.Control;
+using Hero.Voxel.Actor.Runtime.Unity;
 using Hero.Voxel.Render.Runtime.Unity;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -195,10 +196,10 @@ namespace VoxelStore.Preview.Editor
 
                 ValidateProjectionSwitch(controller);
                 ValidatePosePreservesCamera(controller);
-                ValidateWeaponSwitchPreservesCamera(controller);
+                ValidateSocketContentPreservesCamera(controller);
+                ValidateRepeatedChildAssignments(controller);
                 ValidateModelChangeFits(controller);
                 ValidateFitAndKeyboard(controller);
-                ValidateEquipmentContext(controller);
                 ValidateReferenceToggleAndFit(controller);
                 ValidateAutoplay(controller);
 
@@ -326,17 +327,19 @@ namespace VoxelStore.Preview.Editor
             {
                 "previous-model",
                 "next-model",
+                "previous-socket",
+                "next-socket",
+                "previous-content",
+                "next-content",
                 "previous-pose",
                 "next-pose",
-                "previous-weapon",
-                "next-weapon",
                 "model-auto",
+                "socket-auto",
+                "content-auto",
                 "pose-auto",
-                "weapon-auto",
                 "projection",
                 "reference",
                 "fit",
-                "context",
                 "grid"
             };
             for (int i = 0; i < buttons.Length; i++)
@@ -366,8 +369,9 @@ namespace VoxelStore.Preview.Editor
                 root.Q<VisualElement>("orientation-compass") == null ||
                 deck.Q<Label>(
                     "model-navigation-current") == null ||
+                deck.Q<Label>("socket-name") == null ||
+                deck.Q<Label>("content-name") == null ||
                 deck.Q<Label>("pose-name") == null ||
-                deck.Q<Label>("weapon-name") == null ||
                 deck.Q<VisualElement>("tool-strip") == null)
             {
                 throw new InvalidOperationException(
@@ -396,22 +400,45 @@ namespace VoxelStore.Preview.Editor
             }
             VisualElement poseRow =
                 deck.Q<VisualElement>("pose-row");
-            VisualElement weaponRow =
-                deck.Q<VisualElement>("weapon-row");
+            VisualElement socketRow =
+                deck.Q<VisualElement>("socket-row");
+            VisualElement contentRow =
+                deck.Q<VisualElement>("content-row");
             bool expectPose =
                 VoxelPreviewController.IsPoseRowApplicable(
                     false,
-                    controller.Session.Model);
-            bool expectWeapon =
-                VoxelPreviewController.IsWeaponRowApplicable(
+                    controller.Session.InspectedModel);
+            bool expectSocket =
+                VoxelPreviewController.IsSocketRowApplicable(
                     false,
                     controller.Session.Model);
+            bool expectContent =
+                VoxelPreviewController.IsContentRowApplicable(
+                    false,
+                    string.Equals(
+                        controller.CurrentSocketName,
+                        "Root",
+                        StringComparison.Ordinal),
+                    string.Equals(
+                        controller.CurrentSocketName,
+                        "Root",
+                        StringComparison.Ordinal)
+                        ? null
+                        : controller.Session.Model.RootSockets
+                            .FirstOrDefault(x =>
+                                string.Equals(
+                                    x.Frame,
+                                    controller.CurrentSocketName,
+                                    StringComparison.Ordinal)));
             if (poseRow == null ||
                 (poseRow.resolvedStyle.display == DisplayStyle.Flex) !=
                 expectPose ||
-                weaponRow == null ||
-                (weaponRow.resolvedStyle.display == DisplayStyle.Flex) !=
-                expectWeapon)
+                socketRow == null ||
+                (socketRow.resolvedStyle.display == DisplayStyle.Flex) !=
+                expectSocket ||
+                contentRow == null ||
+                (contentRow.resolvedStyle.display == DisplayStyle.Flex) !=
+                expectContent)
             {
                 throw new InvalidOperationException(
                     "Voxel Preview Focus compact row visibility does not match the active subject.");
@@ -419,7 +446,6 @@ namespace VoxelStore.Preview.Editor
             string[] singleCharacterTools =
             {
                 "grid",
-                "context",
                 "projection",
                 "reference",
                 "fit"
@@ -436,12 +462,17 @@ namespace VoxelStore.Preview.Editor
                 }
             }
             Button modelAuto = deck.Q<Button>("model-auto");
+            Button socketAuto = deck.Q<Button>("socket-auto");
+            Button contentAuto = deck.Q<Button>("content-auto");
             Button poseAuto = deck.Q<Button>("pose-auto");
-            Button weaponAuto = deck.Q<Button>("weapon-auto");
-            if (modelAuto == null || poseAuto == null || weaponAuto == null ||
+            if (modelAuto == null || socketAuto == null ||
+                contentAuto == null || poseAuto == null ||
                 (modelAuto.text != "A" && modelAuto.text != "-") ||
+                (socketAuto.text != "A" && socketAuto.text != "-") ||
+                (contentAuto.text != "A" && contentAuto.text != "-") ||
                 (poseAuto.text != "A" && poseAuto.text != "-") ||
-                (weaponAuto.text != "A" && weaponAuto.text != "-"))
+                socketAuto.text.Length != 1 ||
+                contentAuto.text.Length != 1)
             {
                 throw new InvalidOperationException(
                     "Voxel Preview Focus row-owned automatic state is not exposed as A/-.");
@@ -744,72 +775,247 @@ namespace VoxelStore.Preview.Editor
             }
         }
 
-        private static void ValidateWeaponSwitchPreservesCamera(
+        private static void ValidateSocketContentPreservesCamera(
             VoxelPreviewController controller)
         {
-            const int MaxNavigation = 128;
+            const int MaxNavigation = 512;
             int steps = 0;
-            while (controller.Session.Model.Kind !=
-                       VoxelPreviewModelKind.Avatar ||
-                   controller.Session.Model.PrimaryWeaponChoices == null ||
-                   controller.Session.Model.PrimaryWeaponChoices.Length < 2)
+            while ((controller.Session.Model.RootSockets == null ||
+                    !controller.Session.Model.RootSockets.Any(
+                        socket => socket != null &&
+                                  socket.Choices != null &&
+                                  socket.Choices.Length > 0)))
             {
                 controller.NextModel();
                 if (++steps > MaxNavigation)
                 {
                     throw new InvalidOperationException(
-                        "Voxel Preview Focus catalog contains no avatar with multiple compatible weapons.");
+                        "Voxel Preview Focus catalog contains no model with compatible root-socket content.");
                 }
             }
 
+            VoxelPreviewRootSocket target =
+                controller.Session.Model.RootSockets
+                    .First(socket =>
+                        socket != null &&
+                        socket.Choices != null &&
+                        socket.Choices.Length > 0);
             controller.SetAutoplayPoses(false);
             controller.SetAutoNextModel(false);
-            controller.SetWeaponAuto(false);
+            controller.SetSocketAuto(false);
+            controller.SetContentAuto(false);
+
+            steps = 0;
+            while (!string.Equals(
+                       controller.CurrentSocketName,
+                       target.Frame,
+                       StringComparison.Ordinal))
+            {
+                controller.NextSocket();
+                if (++steps > controller.Session.Model.RootSockets.Length + 1)
+                {
+                    throw new InvalidOperationException(
+                        "Voxel Preview Focus could not navigate to an authored root socket.");
+                }
+            }
+
             string model = controller.CurrentModelId;
-            string pose = controller.CurrentPoseName;
-            string weapon = controller.CurrentWeaponId;
+            string socket = controller.CurrentSocketName;
             int fitCount = controller.FitCount;
             CameraState camera =
                 CameraState.Capture(controller.CameraControl);
+            int bindingCount = controller.Session.BindingCount;
 
-            controller.NextWeapon();
+            controller.NextContent();
 
             if (string.Equals(
-                    weapon,
-                    controller.CurrentWeaponId,
+                    controller.CurrentContentLabel,
+                    "-",
                     StringComparison.Ordinal) ||
                 !string.Equals(
                     model,
                     controller.CurrentModelId,
                     StringComparison.Ordinal) ||
                 !string.Equals(
-                    pose,
-                    controller.CurrentPoseName,
+                    socket,
+                    controller.CurrentSocketName,
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Weapon-only navigation changed the wrong review dimension.");
+                    "Socket-content navigation changed the wrong review dimension.");
             }
             if (controller.FitCount != fitCount)
             {
                 throw new InvalidOperationException(
-                    "Weapon-only navigation triggered auto-fit.");
+                    "Socket-content navigation triggered auto-fit.");
             }
             camera.RequireSame(
                 controller.CameraControl,
-                "Weapon-only navigation changed the camera.");
+                "Socket-content navigation changed the camera.");
+            if (controller.Session.BindingCount != bindingCount + 1 ||
+                controller.Session.InspectedModel == null)
+            {
+                throw new InvalidOperationException(
+                    "Selected socket content was not realized as one root attachment.");
+            }
+            if (controller.CurrentStructuralTargetCount !=
+                controller.Session.Model.RootSockets.Length + 1)
+            {
+                throw new InvalidOperationException(
+                    "Attached child expanded structural navigation beyond root sockets.");
+            }
+
+            controller.PreviousContent();
             if (!string.Equals(
-                    controller.CurrentWeaponId,
-                    controller.Session.PrimaryWeaponId,
+                    controller.CurrentContentLabel,
+                    "-",
+                    StringComparison.Ordinal) ||
+                controller.Session.BindingCount != bindingCount)
+            {
+                throw new InvalidOperationException(
+                    "Clearing socket content did not remove only the selected binding.");
+            }
+
+            steps = 0;
+            while (!string.Equals(
+                       controller.CurrentSocketName,
+                       "Root",
+                       StringComparison.Ordinal))
+            {
+                controller.PreviousSocket();
+                if (++steps > controller.Session.Model.RootSockets.Length + 1)
+                {
+                    throw new InvalidOperationException(
+                        "Voxel Preview Focus could not return structural inspection to Root.");
+                }
+            }
+            controller.SetAutoplayPoses(true);
+            controller.SetAutoNextModel(true);
+        }
+
+        private static void ValidateRepeatedChildAssignments(
+            VoxelPreviewController controller)
+        {
+            const int MaxNavigation = 512;
+            int steps = 0;
+            VoxelPreviewRootSocket firstSocket = null;
+            VoxelPreviewRootSocket secondSocket = null;
+            VoxelPreviewSocketChoice firstChoice = null;
+            VoxelPreviewSocketChoice secondChoice = null;
+
+            while (firstChoice == null)
+            {
+                VoxelPreviewRootSocket[] sockets =
+                    controller.Session.Model.RootSockets ??
+                    Array.Empty<VoxelPreviewRootSocket>();
+                for (int i = 0; i < sockets.Length && firstChoice == null; i++)
+                for (int j = i + 1; j < sockets.Length && firstChoice == null; j++)
+                {
+                    VoxelPreviewSocketChoice[] left =
+                        sockets[i].Choices ?? Array.Empty<VoxelPreviewSocketChoice>();
+                    VoxelPreviewSocketChoice[] right =
+                        sockets[j].Choices ?? Array.Empty<VoxelPreviewSocketChoice>();
+                    for (int a = 0; a < left.Length && firstChoice == null; a++)
+                    for (int b = 0; b < right.Length; b++)
+                    {
+                        if (!string.Equals(
+                                left[a].ChildModelId,
+                                right[b].ChildModelId,
+                                StringComparison.Ordinal))
+                            continue;
+                        firstSocket = sockets[i];
+                        secondSocket = sockets[j];
+                        firstChoice = left[a];
+                        secondChoice = right[b];
+                        break;
+                    }
+                }
+
+                if (firstChoice != null)
+                    break;
+                controller.NextModel();
+                if (++steps > MaxNavigation)
+                {
+                    throw new InvalidOperationException(
+                        "Voxel Preview Focus catalog contains no root with two sockets accepting the same child model.");
+                }
+            }
+
+            controller.SetAutoplayPoses(false);
+            controller.SetAutoNextModel(false);
+            controller.SetSocketAuto(false);
+            controller.SetContentAuto(false);
+
+            SelectSocketContent(controller, firstSocket, firstChoice);
+            int firstIndex = Array.IndexOf(
+                controller.Session.Model.RootSockets,
+                firstSocket);
+            SelectSocketContent(controller, secondSocket, secondChoice);
+            int secondIndex = Array.IndexOf(
+                controller.Session.Model.RootSockets,
+                secondSocket);
+
+            if (controller.Session.BindingCount != 2 ||
+                controller.Session.GetSocketModel(firstIndex) == null ||
+                controller.Session.GetSocketModel(secondIndex) == null ||
+                !string.Equals(
+                    controller.Session.GetSocketModel(firstIndex).Id,
+                    controller.Session.GetSocketModel(secondIndex).Id,
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Selected weapon was not realized through avatar composition.");
+                    "Repeated compatible child asset was not instantiated independently on two root sockets.");
+            }
+            if (controller.CurrentStructuralTargetCount !=
+                controller.Session.Model.RootSockets.Length + 1)
+            {
+                throw new InvalidOperationException(
+                    "Repeated child assignments exposed recursive child sockets.");
             }
 
-            controller.PreviousWeapon();
+            while (!string.Equals(
+                       controller.CurrentSocketName,
+                       "Root",
+                       StringComparison.Ordinal))
+                controller.PreviousSocket();
             controller.SetAutoplayPoses(true);
             controller.SetAutoNextModel(true);
+        }
+
+        private static void SelectSocketContent(
+            VoxelPreviewController controller,
+            VoxelPreviewRootSocket socket,
+            VoxelPreviewSocketChoice choice)
+        {
+            int guard = 0;
+            while (!string.Equals(
+                       controller.CurrentSocketName,
+                       socket.Frame,
+                       StringComparison.Ordinal))
+            {
+                controller.NextSocket();
+                if (++guard > controller.Session.Model.RootSockets.Length + 1)
+                {
+                    throw new InvalidOperationException(
+                        "Could not select proof socket: " + socket.Frame);
+                }
+            }
+
+            string expected =
+                choice.ChildModelId + "@" + choice.ChildAnchorFrame;
+            guard = 0;
+            while (!string.Equals(
+                       controller.CurrentContentLabel,
+                       expected,
+                       StringComparison.Ordinal))
+            {
+                controller.NextContent();
+                if (++guard > (socket.Choices?.Length ?? 0) + 1)
+                {
+                    throw new InvalidOperationException(
+                        "Could not select proof socket content: " + expected);
+                }
+            }
         }
 
         private static void ValidateFitAndKeyboard(
@@ -868,72 +1074,13 @@ namespace VoxelStore.Preview.Editor
             }
         }
 
-        private static void ValidateEquipmentContext(
-            VoxelPreviewController controller)
-        {
-            const int MaxNavigation = 128;
-            int steps = 0;
-            while (controller.Session.Model.Kind !=
-                   VoxelPreviewModelKind.Equipment)
-            {
-                controller.NextModel();
-                steps++;
-                if (steps > MaxNavigation)
-                {
-                    throw new InvalidOperationException(
-                        "Voxel Preview Focus catalog contains no equipment model.");
-                }
-            }
-
-            if (!controller.Session.Model.SupportsMountedContext)
-            {
-                throw new InvalidOperationException(
-                    "Prepared equipment lacks deterministic mounted context.");
-            }
-            VoxelPreviewContext before =
-                controller.CurrentContext;
-            VoxelPreviewReferenceMetrics mounted =
-                controller.Session.ReferenceMetrics;
-            if (mounted.VoxelsPerUnit !=
-                controller.Session.Model.Assembly.VoxelsPerUnit)
-            {
-                throw new InvalidOperationException(
-                    "Mounted equipment reference VPU is not focused-asset VPU.");
-            }
-            int referenceRevision =
-                controller.SpatialReference.ConfigurationRevision;
-            controller.ToggleContext();
-            if (controller.CurrentContext == before)
-            {
-                throw new InvalidOperationException(
-                    "Mounted/isolated equipment context did not switch.");
-            }
-            VoxelPreviewReferenceMetrics isolated =
-                controller.Session.ReferenceMetrics;
-            if (isolated.VoxelsPerUnit != mounted.VoxelsPerUnit ||
-                (isolated.Size - mounted.Size).sqrMagnitude >
-                0.000001f ||
-                controller.SpatialReference.ConfigurationRevision <=
-                referenceRevision)
-            {
-                throw new InvalidOperationException(
-                    "Equipment context changed focused metrics or failed to rebuild reference.");
-            }
-            controller.ToggleContext();
-            if (controller.CurrentContext != before)
-            {
-                throw new InvalidOperationException(
-                    "Equipment context did not round-trip.");
-            }
-        }
-
         private static void ValidateReferenceToggleAndFit(
             VoxelPreviewController controller)
         {
             string model = controller.CurrentModelId;
             string clip = controller.CurrentPoseName;
-            VoxelPreviewContext context =
-                controller.CurrentContext;
+            string socket = controller.CurrentSocketName;
+            string content = controller.CurrentContentLabel;
             bool autoplay = controller.AutoplayPoses;
             bool autoNext = controller.AutoNextModel;
             int revision =
@@ -1005,7 +1152,14 @@ namespace VoxelStore.Preview.Editor
                     clip,
                     controller.CurrentPoseName,
                     StringComparison.Ordinal) ||
-                controller.CurrentContext != context ||
+                !string.Equals(
+                    socket,
+                    controller.CurrentSocketName,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    content,
+                    controller.CurrentContentLabel,
+                    StringComparison.Ordinal) ||
                 controller.AutoplayPoses != autoplay ||
                 controller.AutoNextModel != autoNext ||
                 stage.ConfigurationRevision !=
@@ -1022,102 +1176,157 @@ namespace VoxelStore.Preview.Editor
         private static void ValidateAutoplay(
             VoxelPreviewController controller)
         {
-            const int MaxNavigation = 128;
+            const int MaxNavigation = 512;
             controller.SetAutoplayPoses(false);
             controller.SetAutoNextModel(false);
-            controller.SetWeaponAuto(false);
+            controller.SetSocketAuto(false);
+            controller.SetContentAuto(false);
 
             int navigation = 0;
-            while (controller.Session.Model.Kind !=
-                       VoxelPreviewModelKind.Avatar ||
-                   controller.Session.Model.PrimaryWeaponChoices == null ||
-                   controller.Session.Model.PrimaryWeaponChoices.Length < 2 ||
-                   controller.Session.Model.Poses == null ||
-                   controller.Session.Model.Poses.Length == 0)
+            while (controller.Session.Model.Poses == null ||
+                   controller.Session.Model.Poses.Length == 0 ||
+                   controller.Session.Model.RootSockets == null ||
+                   !controller.Session.Model.RootSockets.Any(
+                       socket => socket != null &&
+                                 socket.Choices != null &&
+                                 socket.Choices.Length > 1))
             {
                 controller.NextModel();
                 if (++navigation > MaxNavigation)
                 {
                     throw new InvalidOperationException(
-                        "Voxel Preview Focus catalog contains no avatar suitable for nested autoplay proof.");
+                        "Voxel Preview Focus catalog contains no model suitable for structural autoplay proof.");
                 }
             }
 
+            while (!string.Equals(
+                       controller.CurrentSocketName,
+                       "Root",
+                       StringComparison.Ordinal))
+                controller.PreviousSocket();
+
             VoxelPreviewModel reviewModel = controller.Session.Model;
-            string finalPose =
+            string finalRootPose =
                 reviewModel.Poses[reviewModel.Poses.Length - 1].Name;
             navigation = 0;
             while (!string.Equals(
                        controller.CurrentPoseName,
-                       finalPose,
+                       finalRootPose,
                        StringComparison.Ordinal))
             {
                 controller.NextPose();
                 if (++navigation > reviewModel.Poses.Length)
-                {
                     throw new InvalidOperationException(
-                        "Voxel Preview Focus could not select the final pose for nested autoplay proof.");
-                }
+                        "Could not select final root pose for structural autoplay proof.");
             }
 
             controller.SetAutoplayPoses(true);
+            controller.SetSocketAuto(true);
+            controller.SetContentAuto(true);
             controller.SetAutoNextModel(true);
-            controller.SetWeaponAuto(true);
             string model = controller.CurrentModelId;
-            string weapon = controller.CurrentWeaponId;
-            var selected =
+            VoxelActorResolvedClip selected =
                 controller.Session.ActiveTrack.SelectedClip;
-            float delta =
-                selected.Loop
-                    ? selected.Duration * 2f + 0.01f
-                    : selected.Duration + 0.41f;
+            float delta = selected.Loop
+                ? selected.Duration * 2f + 0.01f
+                : selected.Duration + 0.41f;
 
             controller.Tick(delta);
-
             if (!string.Equals(
                     model,
                     controller.CurrentModelId,
                     StringComparison.Ordinal) ||
                 string.Equals(
-                    weapon,
-                    controller.CurrentWeaponId,
-                    StringComparison.Ordinal) ||
-                !string.Equals(
-                    reviewModel.Poses[0].Name,
-                    controller.CurrentPoseName,
+                    controller.CurrentSocketName,
+                    "Root",
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Nested autoplay did not carry from final Pose to Weapon before Model.");
+                    "Structural autoplay did not carry from final root Pose to Socket before Model.");
+            }
+
+            navigation = 0;
+            while (string.Equals(
+                       controller.CurrentContentLabel,
+                       "-",
+                       StringComparison.Ordinal))
+            {
+                controller.Tick(2.01f);
+                if (!string.Equals(
+                        model,
+                        controller.CurrentModelId,
+                        StringComparison.Ordinal) ||
+                    ++navigation > reviewModel.RootSockets.Length + 1)
+                {
+                    throw new InvalidOperationException(
+                        "Structural autoplay did not reach compatible socket Content before advancing Model.");
+                }
+            }
+            string socket = controller.CurrentSocketName;
+
+            if (controller.Session.ActiveTrack != null &&
+                controller.Session.InspectedModel?.Poses != null &&
+                controller.Session.InspectedModel.Poses.Length > 0)
+            {
+                string finalChildPose =
+                    controller.Session.InspectedModel.Poses[
+                        controller.Session.InspectedModel.Poses.Length - 1].Name;
+                navigation = 0;
+                while (!string.Equals(
+                           controller.CurrentPoseName,
+                           finalChildPose,
+                           StringComparison.Ordinal))
+                {
+                    controller.NextPose();
+                    if (++navigation > controller.Session.InspectedModel.Poses.Length)
+                        throw new InvalidOperationException(
+                            "Could not select final child pose for structural autoplay proof.");
+                }
+            }
+
+            string content = controller.CurrentContentLabel;
+            VoxelActorResolvedClip? childSelected =
+                controller.Session.ActiveTrack?.SelectedClip;
+            delta = childSelected.HasValue
+                ? (childSelected.Value.Loop
+                    ? childSelected.Value.Duration * 2f + 0.01f
+                    : childSelected.Value.Duration + 0.41f)
+                : 2.01f;
+            controller.Tick(delta);
+            if (!string.Equals(
+                    socket,
+                    controller.CurrentSocketName,
+                    StringComparison.Ordinal) ||
+                string.Equals(
+                    content,
+                    controller.CurrentContentLabel,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Structural autoplay did not carry Pose to Content on the selected socket.");
             }
 
             controller.SetAutoplayPoses(false);
-            controller.SetWeaponAuto(false);
+            controller.SetSocketAuto(false);
+            controller.SetContentAuto(false);
             controller.SetAutoNextModel(false);
             string frozenModel = controller.CurrentModelId;
-            string frozenClip = controller.CurrentPoseName;
-            string frozenWeapon = controller.CurrentWeaponId;
+            string frozenSocket = controller.CurrentSocketName;
+            string frozenContent = controller.CurrentContentLabel;
+            string frozenPose = controller.CurrentPoseName;
             controller.Tick(100f);
-            if (!string.Equals(
-                    frozenModel,
-                    controller.CurrentModelId,
-                    StringComparison.Ordinal) ||
-                !string.Equals(
-                    frozenClip,
-                    controller.CurrentPoseName,
-                    StringComparison.Ordinal) ||
-                !string.Equals(
-                    frozenWeapon,
-                    controller.CurrentWeaponId,
-                    StringComparison.Ordinal))
+            if (!string.Equals(frozenModel, controller.CurrentModelId, StringComparison.Ordinal) ||
+                !string.Equals(frozenSocket, controller.CurrentSocketName, StringComparison.Ordinal) ||
+                !string.Equals(frozenContent, controller.CurrentContentLabel, StringComparison.Ordinal) ||
+                !string.Equals(frozenPose, controller.CurrentPoseName, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Disabled automatic review still changed model/pose/weapon selection.");
+                    "Disabled automatic review still changed structural state.");
             }
+
             controller.SetAutoplayPoses(true);
             controller.SetAutoNextModel(true);
         }
-
         private static float VisibleHeight(
             OrbitCameraControl control)
         {
@@ -1154,7 +1363,8 @@ namespace VoxelStore.Preview.Editor
             {
                 ModelId = controller.CurrentModelId,
                 PoseName = controller.CurrentPoseName,
-                Context = controller.CurrentContext.ToString(),
+                SocketName = controller.CurrentSocketName,
+                ContentLabel = controller.CurrentContentLabel,
                 Projection =
                     controller.CameraControl.Projection.ToString(),
                 FitCount = controller.FitCount,
@@ -1264,7 +1474,8 @@ namespace VoxelStore.Preview.Editor
         {
             public string ModelId;
             public string PoseName;
-            public string Context;
+            public string SocketName;
+            public string ContentLabel;
             public string Projection;
             public int FitCount;
             public int InstanceCount;
