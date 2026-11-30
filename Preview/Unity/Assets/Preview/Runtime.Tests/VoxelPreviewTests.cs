@@ -814,6 +814,16 @@ namespace VoxelStore.Preview.Runtime.Tests
                     6f,
                     reference.BoardHalfExtent);
                 AssertVectorNear(
+                    new Vector3(-1.25f, 0f, 0.75f),
+                    reference.RulerBasePoint);
+                AssertVectorNear(
+                    reference.RulerBasePoint +
+                    Vector3.right * 0.36f,
+                    reference.RulerLabelPoint(0f));
+                CollectionAssert.Contains(
+                    reference.GuideMesh.vertices,
+                    reference.RulerBasePoint);
+                AssertVectorNear(
                     Vector3.right,
                     VoxelPreviewSpatialReference.WorldRight);
                 AssertVectorNear(
@@ -846,6 +856,119 @@ namespace VoxelStore.Preview.Runtime.Tests
                 Assert.That(
                     reference.OwnedMaterial,
                     Is.Not.Null);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void SpatialReference_RulerAnchorIgnoresExpandedReviewEnvelope()
+        {
+            var root =
+                new GameObject("reviewer-ruler-envelope");
+            try
+            {
+                VoxelPreviewSpatialReference reference =
+                    root.AddComponent<
+                        VoxelPreviewSpatialReference>();
+                reference.SetShader(
+                    Shader.Find(
+                        "VoxelStore/PreviewSpatialReference"));
+                var measurementBounds =
+                    new Bounds(
+                        new Vector3(0f, 1f, 0f),
+                        new Vector3(2f, 2f, 2f));
+                reference.Configure(
+                    measurementBounds,
+                    measurementBounds);
+                Vector3 rulerBase =
+                    reference.RulerBasePoint;
+                float compactHalfExtent =
+                    reference.BoardHalfExtent;
+
+                reference.Configure(
+                    new Bounds(
+                        new Vector3(0f, 4f, 0f),
+                        new Vector3(30f, 8f, 28f)),
+                    measurementBounds);
+
+                Assert.That(
+                    reference.BoardHalfExtent,
+                    Is.GreaterThan(compactHalfExtent));
+                AssertVectorNear(
+                    new Vector3(-1.75f, 0f, 1.25f),
+                    rulerBase);
+                AssertVectorNear(
+                    rulerBase,
+                    reference.RulerBasePoint);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void SpatialReference_RulerAnchorTracksMeasurementBounds()
+        {
+            var root =
+                new GameObject("reviewer-ruler-measurement");
+            try
+            {
+                VoxelPreviewSpatialReference reference =
+                    root.AddComponent<
+                        VoxelPreviewSpatialReference>();
+                reference.SetShader(
+                    Shader.Find(
+                        "VoxelStore/PreviewSpatialReference"));
+                var envelope =
+                    new Bounds(
+                        new Vector3(0f, 1f, 0f),
+                        new Vector3(6f, 2f, 6f));
+
+                reference.Configure(
+                    envelope,
+                    new Bounds(
+                        new Vector3(0f, 1f, 0f),
+                        new Vector3(2f, 2f, 2f)));
+                float boardHalfExtent =
+                    reference.BoardHalfExtent;
+                AssertVectorNear(
+                    new Vector3(-1.75f, 0f, 1.25f),
+                    reference.RulerBasePoint);
+
+                reference.Configure(
+                    envelope,
+                    new Bounds(
+                        new Vector3(3f, 2f, -4f),
+                        new Vector3(4f, 4f, 2f)));
+
+                Assert.That(
+                    reference.BoardHalfExtent,
+                    Is.EqualTo(boardHalfExtent));
+                AssertVectorNear(
+                    new Vector3(0.25f, 0f, -2.75f),
+                    reference.RulerBasePoint);
+                Assert.AreEqual(
+                    VoxelPreviewSpatialReference.ReferencePlaneY,
+                    reference.RulerBasePoint.y);
+                Assert.AreEqual(
+                    1f,
+                    VoxelPreviewSpatialReference.MajorCadence);
+                Assert.AreEqual(
+                    0.25f,
+                    VoxelPreviewSpatialReference.MinorCadence);
+                AssertVectorNear(
+                    Vector3.right,
+                    VoxelPreviewSpatialReference.WorldRight);
+                AssertVectorNear(
+                    Vector3.up,
+                    VoxelPreviewSpatialReference.WorldUp);
+                AssertVectorNear(
+                    Vector3.back,
+                    VoxelPreviewSpatialReference.WorldForward);
             }
             finally
             {

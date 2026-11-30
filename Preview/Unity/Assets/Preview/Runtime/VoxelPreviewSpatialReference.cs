@@ -16,6 +16,8 @@ namespace VoxelStore.Preview.Runtime
 
         private const float SurfaceRenderOffset = -0.002f;
         private const float GuideRenderOffset = 0.002f;
+        private const float RulerXClearance = 0.75f;
+        private const float RulerZClearance = 0.25f;
 
         [SerializeField] private Shader _referenceShader;
 
@@ -26,6 +28,7 @@ namespace VoxelStore.Preview.Runtime
         private Material _material;
         private float _boardHalfExtent;
         private float _rulerHeight;
+        private Vector3 _rulerBasePoint;
         private int _configurationRevision;
         private bool _referenceVisible = true;
 
@@ -43,10 +46,7 @@ namespace VoxelStore.Preview.Runtime
         public static Vector3 WorldUp => Vector3.up;
         public static Vector3 WorldForward => Vector3.back;
         public Vector3 RulerBasePoint =>
-            new Vector3(
-                -_boardHalfExtent + 0.35f,
-                ReferencePlaneY,
-                _boardHalfExtent - 0.35f);
+            _rulerBasePoint;
         public Vector3 RightLabelPoint =>
             Vector3.right * (AxisLength + 0.22f);
         public Vector3 UpLabelPoint =>
@@ -100,7 +100,12 @@ namespace VoxelStore.Preview.Runtime
                 ComputeRulerHeight(
                     reviewEnvelope,
                     measurementBounds);
-            Rebuild(halfExtent, rulerHeight);
+            Vector3 rulerBasePoint =
+                ComputeRulerBasePoint(measurementBounds);
+            Rebuild(
+                halfExtent,
+                rulerHeight,
+                rulerBasePoint);
         }
 
         public void SetReferenceVisible(bool visible)
@@ -124,6 +129,15 @@ namespace VoxelStore.Preview.Runtime
                 Mathf.Ceil(planarRadius) +
                 ExtentMargin);
         }
+
+        private static Vector3 ComputeRulerBasePoint(
+            Bounds measurementBounds) =>
+            new Vector3(
+                measurementBounds.min.x -
+                RulerXClearance,
+                ReferencePlaneY,
+                measurementBounds.max.z +
+                RulerZClearance);
 
         public Vector3 RulerLabelPoint(float worldUnits)
         {
@@ -206,7 +220,8 @@ namespace VoxelStore.Preview.Runtime
 
         private void Rebuild(
             float halfExtent,
-            float rulerHeight)
+            float rulerHeight,
+            Vector3 rulerBasePoint)
         {
             EnsureMaterial();
             EnsureRenderObjects();
@@ -216,12 +231,14 @@ namespace VoxelStore.Preview.Runtime
 
             _boardHalfExtent = halfExtent;
             _rulerHeight = rulerHeight;
+            _rulerBasePoint = rulerBasePoint;
             _configurationRevision++;
             _boardMesh = BuildBoardMesh(halfExtent);
             _guideMesh =
                 BuildGuideMesh(
                     halfExtent,
-                    rulerHeight);
+                    rulerHeight,
+                    rulerBasePoint);
 
             _boardObject
                 .GetComponent<MeshFilter>()
@@ -337,7 +354,8 @@ namespace VoxelStore.Preview.Runtime
 
         private Mesh BuildGuideMesh(
             float halfExtent,
-            float rulerHeight)
+            float rulerHeight,
+            Vector3 rulerBase)
         {
             var vertices =
                 new List<Vector3>();
@@ -419,13 +437,6 @@ namespace VoxelStore.Preview.Runtime
                     color);
             }
 
-            Vector3 rulerBase =
-                new Vector3(
-                    -halfExtent +
-                    0.35f,
-                    ReferencePlaneY,
-                    halfExtent -
-                    0.35f);
             AddLine(
                 vertices,
                 colors,
