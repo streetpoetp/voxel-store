@@ -62,15 +62,27 @@ The maintenance workflow SHALL rank unhealthy or regressed published reusable as
 - **THEN** the next maintenance selection targets the failed published asset before generating a new asset for the optional slot
 
 ### Requirement: Selected collection drives autonomous expansion
-The selected Collection SHALL declare desired reusable asset coverage independently from current generated Catalog state and MAY distinguish equipment requirements by gameplay-neutral physical form. A maintenance scan SHALL derive uncovered required slots from the Collection and current healthy published assets using every discriminator actually declared by the active Collection schema.
+The selected Collection SHALL declare desired reusable model coverage independently from generated Catalog state using gameplay-neutral selectors and minimum counts. A maintenance scan SHALL derive each requirement's matching healthy population and exact deficit from every discriminator declared by the active Collection schema, while preserving legacy form-based requirements during migration.
 
 #### Scenario: Required equipment coverage is missing
-- **WHEN** the selected collection requires an equipment physical form and no healthy published equipment asset matches that declared form
+- **WHEN** a legacy selected collection requires an equipment physical form and no healthy published equipment asset matches that declared form
 - **THEN** the scan reports that exact coverage gap as eligible for autonomous asset design after higher-priority repairs are resolved
 
 #### Scenario: Different form does not satisfy requirement
-- **WHEN** a healthy published equipment asset declares a different physical form than the selected requirement
+- **WHEN** a healthy published equipment asset declares a different physical form than a legacy form-specific requirement
 - **THEN** that asset does not satisfy the form-specific coverage requirement
+
+#### Scenario: Selector-based population is below minimum
+- **WHEN** a selected collection requires at least 36 models matching `morphology: structure` and only 21 healthy published models match
+- **THEN** the scan reports that requirement as 21 of 36 satisfied with a deficit of 15 eligible model slots after higher-priority repairs
+
+#### Scenario: Classification outside selector does not satisfy requirement
+- **WHEN** a healthy published model does not satisfy every discriminator declared by one selector-based requirement
+- **THEN** that model does not count toward that requirement even when it belongs to a nearby visual category
+
+#### Scenario: Static and animated models can satisfy the same physical selector
+- **WHEN** a collection selector declares only physical/visual classification and does not require pose authority
+- **THEN** both static and pose-authored healthy models count when their classification matches
 
 ### Requirement: One maintenance run owns one bounded asset job
 An autonomous maintenance invocation SHALL select at most one asset-scoped design or repair job and delegate that same job into the shared asset-authoring pipeline at its authoritative current stage. Establishing reusable profile or template authority required by that selected asset MAY mutate shared Store policy/evidence, but SHALL remain owned by the same asset job and SHALL NOT start unrelated asset work.
@@ -145,15 +157,23 @@ Running maintenance against unchanged authoritative inputs with all required cov
 - **THEN** the maintenance workflow reports the store as healthy, regenerates derived outputs only when needed, and performs no asset design or repair mutation
 
 ### Requirement: Derived outputs explain health and next work
-Generated health and catalog outputs SHALL identify each asset's current publication state and failed gate when unhealthy, and SHALL expose uncovered selected-collection requirements or the next eligible maintenance target using the discriminators actually present in active authority.
+Generated health and catalog outputs SHALL identify each model's current publication state and failed gate when unhealthy, summarize applicable compatibility health, and expose each selected-collection requirement with selector identity, matched count, minimum count, deficit, and deterministic next eligible maintenance target without embedding generated state as authority.
 
 #### Scenario: Asset compatibility gate fails
-- **WHEN** a scan detects an equipment/avatar socket/Mount compatibility failure
-- **THEN** generated health data identifies the affected assets and compatibility gate as the reason the store is unhealthy
+- **WHEN** a scan detects a required physical-interface compatibility failure for a model
+- **THEN** generated health data identifies the affected model/pair and compatibility gate as the reason the model is unhealthy
 
 #### Scenario: Physical-form coverage is missing
-- **WHEN** a coverage requirement is unmet because its required physical form has no healthy published match
+- **WHEN** a legacy coverage requirement is unmet because its required physical form has no healthy published match
 - **THEN** generated health data identifies that form without inventing retired discriminators not present in the Collection contract
+
+#### Scenario: Quantitative collection coverage is incomplete
+- **WHEN** a selector-based requirement has fewer matching healthy models than its declared minimum
+- **THEN** generated health data reports matched count, minimum count, exact deficit, and requirement id without expanding detailed per-pair proof into the collection summary
+
+#### Scenario: Large catalog is otherwise healthy
+- **WHEN** hundreds of models are healthy but one collection requirement still has a positive deficit
+- **THEN** store health reports the collection deficit and one deterministic next bounded model job rather than enumerating unrelated healthy models as maintenance work
 
 ### Requirement: Tool dependency resolution is explicit and portable
 Maintenance SHALL resolve the Hero.Voxel authoring/tool contract from the repository-owned `Dependencies/hero-studio` directory and validate it against `toolchain/hero-voxel.lock.yaml` using declared files and fingerprints. Production maintenance SHALL NOT require Git, version-control metadata, a developer-local Hero Studio checkout, or `HERO_STUDIO_ROOT`.
@@ -302,3 +322,18 @@ Direct creation and maintenance-selected asset work SHALL use the same reusable-
 #### Scenario: Shared authority is established for one asset
 - **WHEN** either entrypoint creates or extends reusable profile/template authority for its current asset
 - **THEN** the resulting Store authority is reusable by later assets only after its normal approval requirements pass, while the original asset remains the owner of the in-progress job
+
+### Requirement: Quantitative collection deficits are deterministic
+A Collection requirement with a minimum count SHALL resolve its matching healthy published models deterministically from current authoritative selectors and SHALL report the exact remaining deficit without creating duplicate ownership or hidden manual backlog state.
+
+#### Scenario: Minimum population is partially satisfied
+- **WHEN** a collection requirement selects healthy published humanoid models with `minimum: 60` and 47 current models match
+- **THEN** coverage reports 47 satisfied and a deficit of 13 for that exact requirement
+
+#### Scenario: One model matches multiple collection requirements
+- **WHEN** one healthy published model satisfies selectors in more than one collection requirement
+- **THEN** it may count toward each independently declared coverage requirement without being copied, renamed, or made collection-owned
+
+#### Scenario: Requirement selector changes
+- **WHEN** authoritative selector criteria or minimum count change
+- **THEN** the next scan recomputes coverage from current published model metadata and does not preserve stale generated deficit counts as authority

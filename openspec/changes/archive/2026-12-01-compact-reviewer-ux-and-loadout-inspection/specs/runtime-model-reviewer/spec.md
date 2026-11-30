@@ -21,6 +21,10 @@ The reviewer SHALL expose previous/next model, pose, and applicable avatar weapo
 - **WHEN** the focused subject does not expose a meaningful compatible weapon choice
 - **THEN** the reviewer omits the weapon navigation row instead of presenting a disabled or empty row
 
+#### Scenario: Static model is selected
+- **WHEN** the current subject has no pose profile
+- **THEN** pose navigation is unavailable/inert for that subject and no synthetic pose is introduced
+
 ### Requirement: Pose autoplay and model auto-advance are independent
 The reviewer SHALL expose row-owned Manual/Auto modes for each applicable Model, Pose, and Weapon navigator and SHALL compose enabled automatic modes deterministically with Pose as the inner cycle, Weapon as the next cycle, and Model as the outer cycle.
 
@@ -59,6 +63,10 @@ The reviewer SHALL expose row-owned Manual/Auto modes for each applicable Model,
 #### Scenario: User manipulates the camera during autoplay
 - **WHEN** the user orbits, pans, zooms, fits, or changes projection while any row is in Auto mode
 - **THEN** camera interaction remains available and does not change the row modes unless an explicit reviewer control changes them
+
+#### Scenario: Static subject participates in auto-next
+- **WHEN** a static subject is active and Model is in Auto mode
+- **THEN** reviewer model progression can advance from that subject without running or inventing pose autoplay first
 
 ### Requirement: Reviewer reports stable focused-asset measurements
 The runtime reviewer SHALL report the focused asset's neutral world-space width, height, and depth, baked voxels-per-unit, and baked triangle count independently from composition framing and current animation pose.
