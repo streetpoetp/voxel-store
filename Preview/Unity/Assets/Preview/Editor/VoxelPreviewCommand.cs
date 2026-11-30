@@ -233,7 +233,7 @@ namespace VoxelStore.Preview.Editor
                 panel.scaleMode !=
                     PanelScaleMode.ScaleWithScreenSize ||
                 panel.referenceResolution !=
-                    new Vector2Int(800, 800) ||
+                    new Vector2Int(600, 600) ||
                 panel.screenMatchMode !=
                     PanelScreenMatchMode.Expand;
             if (!changed)
@@ -242,7 +242,7 @@ namespace VoxelStore.Preview.Editor
             panel.scaleMode =
                 PanelScaleMode.ScaleWithScreenSize;
             panel.referenceResolution =
-                new Vector2Int(800, 800);
+                new Vector2Int(600, 600);
             panel.screenMatchMode =
                 PanelScreenMatchMode.Expand;
             EditorUtility.SetDirty(panel);

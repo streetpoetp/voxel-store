@@ -416,7 +416,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 PanelScaleMode.ScaleWithScreenSize,
                 panel.scaleMode);
             Assert.AreEqual(
-                new Vector2Int(800, 800),
+                new Vector2Int(600, 600),
                 panel.referenceResolution);
             Assert.AreEqual(
                 PanelScreenMatchMode.Expand,
@@ -450,7 +450,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 PanelScaleMode.ScaleWithScreenSize,
                 panel.scaleMode);
             Assert.AreEqual(
-                new Vector2Int(800, 800),
+                new Vector2Int(600, 600),
                 panel.referenceResolution);
             Assert.AreEqual(
                 PanelScreenMatchMode.Expand,
