@@ -167,6 +167,17 @@ namespace VoxelStore.Preview.Runtime
             return VoxelPreviewAdvanceResult.StructuralTargetChanged;
         }
 
+        public VoxelPreviewAdvanceResult SelectStructuralTarget(int index)
+        {
+            if (index < 0 || index >= CurrentStructuralTargetCount)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            if (index == StructuralTargetIndex)
+                return VoxelPreviewAdvanceResult.None;
+            StructuralTargetIndex = index;
+            _poseElapsed = 0f;
+            return VoxelPreviewAdvanceResult.StructuralTargetChanged;
+        }
+
         public VoxelPreviewAdvanceResult MoveContent(int delta)
         {
             if (delta == 0 || !HasContentChoices)
@@ -175,6 +186,23 @@ namespace VoxelStore.Preview.Runtime
             _contentIndices[ModelIndex][socket] = Wrap(
                 _contentIndices[ModelIndex][socket] + Math.Sign(delta),
                 CurrentContentCount);
+            _childPoseIndices[ModelIndex][socket] = 0;
+            _poseElapsed = 0f;
+            return VoxelPreviewAdvanceResult.ContentChanged;
+        }
+
+        public VoxelPreviewAdvanceResult SelectContent(int index)
+        {
+            if (IsRootTarget)
+                throw new InvalidOperationException(
+                    "Root structural target has no content selection.");
+            if (index < 0 || index >= CurrentContentCount)
+                throw new ArgumentOutOfRangeException(nameof(index));
+
+            int socket = CurrentSocketIndex;
+            if (_contentIndices[ModelIndex][socket] == index)
+                return VoxelPreviewAdvanceResult.None;
+            _contentIndices[ModelIndex][socket] = index;
             _childPoseIndices[ModelIndex][socket] = 0;
             _poseElapsed = 0f;
             return VoxelPreviewAdvanceResult.ContentChanged;

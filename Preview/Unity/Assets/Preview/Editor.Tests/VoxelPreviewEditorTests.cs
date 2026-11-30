@@ -391,10 +391,6 @@ namespace VoxelStore.Preview.Editor.Tests
             {
                 "previous-model",
                 "next-model",
-                "previous-socket",
-                "next-socket",
-                "previous-content",
-                "next-content",
                 "previous-pose",
                 "next-pose",
                 "model-auto",
@@ -428,11 +424,15 @@ namespace VoxelStore.Preview.Editor.Tests
                     "model-navigation-current"),
                 Is.Not.Null);
             Assert.That(
-                deck.Q<Label>("socket-name"),
+                deck.Q<DropdownField>("socket-selector"),
                 Is.Not.Null);
             Assert.That(
-                deck.Q<Label>("content-name"),
+                deck.Q<DropdownField>("content-selector"),
                 Is.Not.Null);
+            Assert.That(root.Q<Button>("previous-socket"), Is.Null);
+            Assert.That(root.Q<Button>("next-socket"), Is.Null);
+            Assert.That(root.Q<Button>("previous-content"), Is.Null);
+            Assert.That(root.Q<Button>("next-content"), Is.Null);
             Assert.That(
                 deck.Q<Label>("pose-name"),
                 Is.Not.Null);
@@ -528,6 +528,14 @@ namespace VoxelStore.Preview.Editor.Tests
                 root.Q<Button>("grid"),
                 decks[0],
                 "grid");
+            AssertInside(
+                root.Q<DropdownField>("socket-selector"),
+                decks[0],
+                "socket-selector");
+            AssertInside(
+                root.Q<DropdownField>("content-selector"),
+                decks[0],
+                "content-selector");
             Assert.AreEqual(
                 1,
                 root.Query<VisualElement>("model-row")
@@ -551,6 +559,43 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
+        public void ReviewerSelectorsRetainLongAuthoritativeChoiceInventories()
+        {
+            VisualTreeAsset tree =
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                    VoxelPreviewPaths.Ui);
+            Assert.That(tree, Is.Not.Null);
+            TemplateContainer root = tree.CloneTree();
+            DropdownField socket =
+                root.Q<DropdownField>("socket-selector");
+            DropdownField content =
+                root.Q<DropdownField>("content-selector");
+            Assert.That(socket, Is.Not.Null);
+            Assert.That(content, Is.Not.Null);
+
+            var socketChoices = new List<string>(128);
+            var contentChoices = new List<string>(192);
+            for (int i = 0; i < 128; i++)
+                socketChoices.Add(
+                    "Socket.Namespace.VeryLongStructuralTarget." + i);
+            for (int i = 0; i < 192; i++)
+                contentChoices.Add(
+                    "model.catalog.long-child-" + i + " · Anchor." + i);
+
+            socket.choices = socketChoices;
+            content.choices = contentChoices;
+            socket.SetValueWithoutNotify(socketChoices[127]);
+            content.SetValueWithoutNotify(contentChoices[191]);
+
+            Assert.AreEqual(128, socket.choices.Count);
+            Assert.AreEqual(192, content.choices.Count);
+            Assert.AreEqual(socketChoices[127], socket.value);
+            Assert.AreEqual(contentChoices[191], content.value);
+            Assert.IsTrue(socket.ClassListContains("selector-field"));
+            Assert.IsTrue(content.ClassListContains("selector-field"));
+        }
+
+        [Test]
         public void ReviewerUssConstrainsInteractionDeckWidth()
         {
             string uss = File.ReadAllText(
@@ -560,8 +605,9 @@ namespace VoxelStore.Preview.Editor.Tests
                 ".bottom-interaction-deck",
                 uss);
             StringAssert.Contains(
-                "max-width: 680px;",
+                "max-width: 820px;",
                 uss);
+            StringAssert.Contains(".selector-field", uss);
             StringAssert.Contains("height: 32px;", uss);
             StringAssert.Contains("white-space: nowrap;", uss);
             StringAssert.Contains("text-overflow: ellipsis;", uss);

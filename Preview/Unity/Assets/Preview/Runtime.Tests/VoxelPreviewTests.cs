@@ -640,6 +640,41 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
+        public void Navigation_DirectSelectorsPreserveAutoAndRestartClock()
+        {
+            VoxelPreviewModel[] models = StructuralNavigationModels();
+            var navigation = new VoxelPreviewFocusNavigation(models)
+            {
+                SocketAuto = true,
+                ContentAuto = true
+            };
+            navigation.AdvanceAuto(0.5f, 1f, true);
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.StructuralTargetChanged,
+                navigation.SelectStructuralTarget(1));
+            Assert.AreEqual(1, navigation.StructuralTargetIndex);
+            Assert.AreEqual(0f, navigation.PoseElapsed);
+            Assert.IsTrue(navigation.SocketAuto);
+
+            navigation.AdvanceAuto(0.5f, 1f, true);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ContentChanged,
+                navigation.SelectContent(2));
+            Assert.AreEqual(2, navigation.CurrentContentIndex);
+            Assert.AreEqual(0f, navigation.PoseElapsed);
+            Assert.IsTrue(navigation.ContentAuto);
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.None,
+                navigation.SelectContent(2));
+            Assert.AreEqual(
+                0,
+                navigation.GetContentIndex(1),
+                "Direct content selection must not mutate another socket.");
+        }
+
+        [Test]
         public void Navigation_DisabledAutomaticReviewDoesNotAdvance()
         {
             VoxelPreviewModel[] models = StructuralNavigationModels();
@@ -725,6 +760,90 @@ namespace VoxelStore.Preview.Runtime.Tests
                     239f,
                     "avatar.foundation-guard-01",
                     240f));
+        }
+
+        [Test]
+        public void ResponsiveUi_ChoosesDensityWithHysteresis()
+        {
+            Assert.AreEqual(
+                VoxelPreviewLabelDensity.Full,
+                VoxelPreviewResponsiveUi.ChooseDensity(
+                    500f, 480f, 360f, 240f,
+                    VoxelPreviewLabelDensity.Full));
+            Assert.AreEqual(
+                VoxelPreviewLabelDensity.Compact,
+                VoxelPreviewResponsiveUi.ChooseDensity(
+                    400f, 480f, 360f, 240f,
+                    VoxelPreviewLabelDensity.Full));
+            Assert.AreEqual(
+                VoxelPreviewLabelDensity.Tight,
+                VoxelPreviewResponsiveUi.ChooseDensity(
+                    230f, 480f, 360f, 240f,
+                    VoxelPreviewLabelDensity.Compact));
+            Assert.AreEqual(
+                VoxelPreviewLabelDensity.Tight,
+                VoxelPreviewResponsiveUi.ChooseDensity(
+                    362f, 480f, 360f, 240f,
+                    VoxelPreviewLabelDensity.Tight));
+            Assert.AreEqual(
+                VoxelPreviewLabelDensity.Compact,
+                VoxelPreviewResponsiveUi.ChooseDensity(
+                    365f, 480f, 360f, 240f,
+                    VoxelPreviewLabelDensity.Tight));
+        }
+
+        [Test]
+        public void ResponsiveUi_LayoutInputsOnlyChangeOnInvalidation()
+        {
+            Assert.IsFalse(
+                VoxelPreviewResponsiveUi.LayoutInputsChanged(
+                    500f, 500.2f, 7, 7, 3, 3));
+            Assert.IsTrue(
+                VoxelPreviewResponsiveUi.LayoutInputsChanged(
+                    499f, 500f, 7, 7, 3, 3));
+            Assert.IsTrue(
+                VoxelPreviewResponsiveUi.LayoutInputsChanged(
+                    500f, 500f, 6, 7, 3, 3));
+            Assert.IsTrue(
+                VoxelPreviewResponsiveUi.LayoutInputsChanged(
+                    500f, 500f, 7, 7, 4, 3));
+        }
+
+        [Test]
+        public void ResponsiveUi_FormatsSocketAndContentIdentity()
+        {
+            Assert.AreEqual(
+                "Equip.Hand.Right.0",
+                VoxelPreviewResponsiveUi.FormatSocket(
+                    "Equip.Hand.Right.0",
+                    VoxelPreviewLabelDensity.Full));
+            Assert.AreEqual(
+                "Hand.Right.0",
+                VoxelPreviewResponsiveUi.FormatSocket(
+                    "Equip.Hand.Right.0",
+                    VoxelPreviewLabelDensity.Compact));
+            Assert.AreEqual(
+                "Hand.R.0",
+                VoxelPreviewResponsiveUi.FormatSocket(
+                    "Equip.Hand.Right.0",
+                    VoxelPreviewLabelDensity.Tight));
+
+            VoxelPreviewSocketChoice first =
+                Choice("equipment.staff-01", "Grip");
+            VoxelPreviewSocketChoice second =
+                Choice("equipment.staff-01", "AltGrip");
+            Assert.AreEqual(
+                "equipment.staff-01 · Grip",
+                VoxelPreviewResponsiveUi.FormatContent(
+                    first,
+                    new[] { first, second }));
+            VoxelPreviewSocketChoice axe =
+                Choice("equipment.axe-03", "Mount");
+            Assert.AreEqual(
+                "equipment.axe-03",
+                VoxelPreviewResponsiveUi.FormatContent(
+                    axe,
+                    new[] { axe }));
         }
 
         [Test]
