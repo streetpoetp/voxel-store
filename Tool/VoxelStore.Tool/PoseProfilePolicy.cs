@@ -35,7 +35,7 @@ internal sealed class PoseProfilePolicy
         foreach (var (id, profile) in Profiles)
         {
             if (profile == null ||
-                profile.Kind is not ("avatar" or "equipment") ||
+                profile.Kind is not ("avatar" or "equipment" or "model") ||
                 !id.StartsWith(profile.Kind + ".", StringComparison.Ordinal) ||
                 !System.Text.RegularExpressions.Regex.IsMatch(
                     id,
@@ -82,17 +82,21 @@ internal sealed class PoseProfilePolicy
                 $"Unknown pose profile '{asset.PoseProfile}' for '{asset.Id}'.");
         }
 
+        string? assetForm = asset.Kind == "model"
+            ? asset.Classification?.Form
+            : asset.Form;
         if (!string.Equals(
                 profile.Kind,
                 asset.Kind,
                 StringComparison.Ordinal) ||
-            (profile.Kind == "equipment" &&
+            ((profile.Kind == "equipment" ||
+              (profile.Kind == "model" && profile.Forms.Count != 0)) &&
              !profile.Forms.Contains(
-                 asset.Form ?? "",
-                 StringComparer.Ordinal)))
+                  assetForm ?? "",
+                  StringComparer.Ordinal)))
         {
             throw new InvalidDataException(
-                $"Pose profile '{asset.PoseProfile}' is incompatible with kind/form '{asset.Kind}/{asset.Form}'.");
+                $"Pose profile '{asset.PoseProfile}' is incompatible with kind/form '{asset.Kind}/{assetForm}'.");
         }
 
         return profile;

@@ -7,7 +7,7 @@
 3. Use OpenSpec for architecture, ownership, schema, workflow, or other cross-cutting changes.
 4. Start maintenance from deterministic Tool state; do not choose work from generated catalog/status files by hand.
 
-Repository domain roots are explicit: `Assets` is reusable product content; `Styles` is visual authority; `Collections` is desired coverage; `Store` is global policy/history, including reusable visual named-pose profiles; `Catalog` is derived state. Physical avatar/equipment compatibility remains model-owned socket/Mount data and is independent of visual pose-profile classification.
+Repository domain roots are explicit: `Assets` is reusable product content; `Styles` is visual authority; `Collections` is desired coverage; `Store` is global policy/history, including reusable visual named-pose profiles; `Catalog` is derived state. Physical compatibility remains model-owned socket/anchor data and is independent of classification or visual pose-profile selection.
 
 ### Canonical model identity
 
@@ -25,9 +25,15 @@ Assets/Equipment/Rifle02
   ModelKey    = rifle-02
   id          = equipment.rifle-02
   unitRef     = voxel-store/equipment/rifle-02
+
+Assets/Models/TownHall01
+  source.base = ./Source/TownHall01
+  ModelKey    = town-hall-01
+  id          = model.town-hall-01
+  unitRef     = voxel-store/model/town-hall-01
 ```
 
-`ModelKey` is the deterministic lowercase-kebab projection of UpperCamel words, acronym runs, and decimal runs in `ModelName`; decimal digits, including leading zeroes, are preserved. Tool validates catalog, kind, ModelName, source base, id, and UnitRef as one contract. Collection/origin namespaces are not reusable identity. After publication, an ordinary repository move that preserves kind and ModelName preserves identity; changing ModelName or kind requires an explicit identity migration and retirement of the previous pair.
+`ModelKey` is the deterministic lowercase-kebab projection of UpperCamel words, acronym runs, and decimal runs in `ModelName`; decimal digits, including leading zeroes, are preserved. Tool validates catalog, manifest version, kind, ModelName, source base, id, and UnitRef as one contract. Existing avatar/equipment content remains manifest v3. New `Assets/Models/**` content is manifest v4 and uses taxonomy-neutral `model.*` identity. Morphology/form/traits and Collection/origin/game labels are not identity namespaces. After publication, an ordinary repository move that preserves kind and ModelName preserves identity; changing ModelName or kind requires an explicit identity migration and retirement of the previous pair.
 
 ## Canonical asset pipeline
 
@@ -54,7 +60,7 @@ The pipeline always evaluates that order for the same asset. A stage is not appl
 
 Stage ownership is deliberately delegated:
 
-- **Intent:** explicit user intent or deterministic Collection/Tool selection plus current store identity/style contracts. Establish reusable pose intent here and run Tool pose-profile resolution before Product Target/Source work. Reuse an existing pose profile when appropriate; extend compatible physical-form coverage when only form coverage is missing; create a pose profile only for a genuinely new choreography archetype. `new-family-required` is an explicit design stop, not an automatic taxonomy mutation.
+- **Intent:** explicit user intent or deterministic Collection/Tool selection plus current store identity/style contracts. For pose-authored content, establish reusable pose intent here and run Tool pose-profile resolution before Product Target/Source work. A manifest-v4 general model may instead declare intentionally static presentation by omitting `poseProfile`; do not manufacture animation work for static buildings, props, or environment. Reuse an existing pose profile when appropriate; extend compatible physical-form coverage when only form coverage is missing; create a pose profile only for a genuinely new choreography archetype. `new-family-required` is an explicit design stop, not an automatic taxonomy mutation.
 - **Product Target:** `voxel-store-product-target` plus current target/style/provenance contracts.
 - **Construction:** the pinned Hero.Voxel `voxel-art-workflow.md` plus target/style fidelity contracts.
 - **Density:** `reference-density-selection`, active policy, and deterministic Tool evaluation when applicable.
@@ -62,7 +68,7 @@ Stage ownership is deliberately delegated:
 
 ### Pose profile resolution
 
-Pose-profile resolution is authoring-time Store workflow, not runtime/model-source metadata. Tool enumerates structurally compatible candidates; the agent/human makes the choreography choice from the asset Intent and pose-profile briefs.
+Pose-profile resolution is authoring-time Store workflow for pose-authored content, not runtime/model-source metadata. Tool enumerates structurally compatible candidates; the agent/human makes the choreography choice from the asset Intent and pose-profile briefs. Static v4 general models do not enter pose-profile resolution unless their presentation intent changes to pose-authored.
 
 ```text
 pose-profile-resolution
@@ -88,12 +94,16 @@ Maintenance planning is a preface to the shared pipeline, not a second lifecycle
 - One maintenance invocation owns only that selected asset.
 - After any stage progress, re-derive Tool state for that same asset before advancing.
 
-### Rigid avatar and equipment composition
+Collection v2 may express a large destination with `selector` plus positive `minimum`. Selectors use gameplay-neutral `kind`, `morphology`, `form`, and all-of traits; every declared discriminator must match. Tool derives sorted matching healthy model ids, matched count, minimum, and exact deficit. A model may satisfy several independent requirements without becoming collection-owned. Even when a requirement has a large deficit, one maintenance invocation still selects exactly one bounded model-intent job.
+
+### Physical model composition
 
 Published reusable avatars use exactly one authored rigid part named `Body`.
 
 - Do not author `Head`, `Arm`, `Hand`, `Foot`, socket, mount, or authored combat-animation parts for reusable avatar compatibility.
 - Avatars own concrete equipment sockets such as `Equip.Hand.Left.0` and `Equip.Hand.Right.0`; equipment owns an exact `Mount` socket. Generic socket-to-Mount composition is the only reusable placement contract.
+- Manifest-v4 general models declare gameplay-neutral parent-socket and/or child-anchor interfaces by capability, side, and exact Hero.Voxel frame name. A model may expose sockets, anchors, both, or neither. Exact transforms remain source-owned; manifest interface metadata does not duplicate transforms.
+- Compatibility considers a general-model pair only when declared socket/anchor capability and side policy match. Morphology, form, traits, naming, Collection membership, or consuming-game role never imply attachment. Eligible pairs still receive concrete frame/pose evaluation and current pair evidence.
 - Every published reusable model uses one semantic canonical Unity local frame: Right `+X`, Up `+Y`, Forward `-Z`. This facing contract is independent of Hero.Voxel source-coordinate conversion. Forward is the outward normal of semantic FRONT: avatar face/gaze/chest for avatars, and intended game-facing/action direction for equipment when mounted on a forward-facing avatar. Projectile equipment uses launch/target direction; directional melee equipment uses its intended cut/thrust/strike direction. Do not infer Forward from the longest dimension, a broad presentation face, an arbitrary mesh axis, or a coordinate-conversion label alone. Correct source geometry/pivot asset-by-asset before publication; consumers must not store corrective placement rotation.
 - Multiple equipment instances bind independently to concrete compatible sockets. Adding another equipment instance does not change avatar or equipment source.
 - Primary/secondary, left/right, weapon class, inventory occupancy, damage, and attack behavior are consumer gameplay semantics and are not voxel-store metadata.
@@ -129,9 +139,9 @@ dotnet run --project Tool/VoxelStore.Tool -- plan
 dotnet run --project Tool/VoxelStore.Tool -- scan --write
 dotnet run --project Tool/VoxelStore.Tool -- verify
 dotnet run --project Tool/VoxelStore.Tool -- pose-profile-resolution --asset <asset-id>
-dotnet run --project Tool/VoxelStore.Tool -- pose-profile-resolution --kind <avatar|equipment> [--form <form>] --required <Family1,Family2,...> [--optional <Family...>] [--proposed <profile-id>] [--decision <reuse|extend-form|create-profile> --profile <profile-id>]
+dotnet run --project Tool/VoxelStore.Tool -- pose-profile-resolution --kind <avatar|equipment|model> [--form <form>] --required <Family1,Family2,...> [--optional <Family...>] [--proposed <profile-id>] [--decision <reuse|extend-form|create-profile> --profile <profile-id>]
 dotnet run --project Tool/VoxelStore.Tool -- pose-profile-extend-form <profile-id> <form> [--write]
-dotnet run --project Tool/VoxelStore.Tool -- pose-profile-create <profile-id> --kind <avatar|equipment> --required <Family1,Family2,...> --brief "<brief>" [--forms <form1,form2,...>] [--optional <Family...>] [--write]
+dotnet run --project Tool/VoxelStore.Tool -- pose-profile-create <profile-id> --kind <avatar|equipment|model> --required <Family1,Family2,...> --brief "<brief>" [--forms <form1,form2,...>] [--optional <Family...>] [--write]
 dotnet run --project Tool/VoxelStore.Tool -- density <asset-id> [--write]
 dotnet run --project Tool/VoxelStore.Tool -- compose-poses <asset-id> [--candidate] [--write]
 dotnet run --project Tool/VoxelStore.Tool -- strip-inline-animations <asset-id>|--all [--write]
@@ -163,7 +173,7 @@ The visible `Voxel Store` menu exposes two store-owned interactive review action
 
 ### Editor preview and content proof
 
-`Voxel Store/Refresh Preview Grid` bakes every currently published model, opens the disposable shell at `Assets/Preview/VoxelStorePreview.unity`, records only a transient Editor-session launch intent, and enters Play Mode. After Play Mode begins, Editor orchestration reloads the current preview-plan and realizes the canonical grid through one pinned Hero.Voxel `VoxelRenderWorld`. Avatar entries use direct `VoxelActorInstance` composition; standalone equipment uses direct `VoxelRenderInstance` plus its canonical `VoxelModelAnimationTrack`. The saved scene remains a shell and never serializes the generated runtime grid.
+`Voxel Store/Refresh Preview Grid` bakes every currently published model, opens the disposable shell at `Assets/Preview/VoxelStorePreview.unity`, records only a transient Editor-session launch intent, and enters Play Mode. After Play Mode begins, Editor orchestration reloads the current preview-plan and realizes the canonical grid through one pinned Hero.Voxel `VoxelRenderWorld`. Pose-authored models use provider animation tracks; static general models use assembly-only `VoxelRenderInstance` with no fabricated animation asset or pose inventory. Compatible composed models use direct `VoxelActorInstance` attachment. The saved scene remains a shell and never serializes the generated runtime grid.
 
 Avatar grid entries also show deterministic carried equipment for composition review: the first selected equipment is attached by Hero Studio as `Equip.Hand.Right.0 -> Mount`, and when more than one equipment model exists a second deterministic equipment model is attached as `Equip.Hand.Left.0 -> Mount`. No GameObject transform correction or pair-specific placement record is maintained by voxel-store. Equipment models still keep their own standalone grid entries, so the grid remains a complete published-content review surface.
 
@@ -171,13 +181,13 @@ Preview bake paths mirror the authoritative model directory, never the asset id.
 
 Published avatars own a `Body` part and authored equipment sockets such as `Equip.Hand.Left.0` and `Equip.Hand.Right.0`; equipment owns an exact `Mount` socket. These are content contracts. Generic socket-to-Mount composition, reference influence, model animation tracks, bounds, and render lifetime are Hero Studio responsibilities.
 
-Published reusable models satisfy the Tool-resolved pose profile: every declared family exposes its default plus V1/V2/V3, while irrelevant families are absent. After the grid realizes its ordinary render instances and canonical tracks, the grid owner delegates one disposable preview scope to Hero Studio through `VoxelRuntimeInspectionController.BeginPreview(world)`. The provider window `Hero/Voxel/Debug/Runtime Inspector` opens on interactive launch; select the actual model using opt-in Scene View picking or the live-world browser. The provider owns clip selection, play/pause, reset, scrubbing, speed, and loop controls for each delegated track. These are provider animation controls below the Store Pose boundary. There are no per-model hierarchy hosts, colliders, store-owned picker, player, timer, pose inventory, or mirrored playback state. Direct baked-asset inspection outside the canonical grid may still use Hero.Voxel asset Inspector / Scene Debug in Edit Mode as separate provider tooling.
+Pose-authored reusable models satisfy the Tool-resolved pose profile: every declared family exposes its required default/variant takes while irrelevant families are absent. Static v4 general models legitimately expose no pose profile, generated animation, pose inventory, or runtime animation track. After the grid realizes ordinary render instances and any canonical tracks, the grid owner delegates one disposable preview scope to Hero Studio through `VoxelRuntimeInspectionController.BeginPreview(world)`. The provider window `Hero/Voxel/Debug/Runtime Inspector` opens on interactive launch; select the actual model using opt-in Scene View picking or the live-world browser. The provider owns clip selection, play/pause, reset, scrubbing, speed, and loop controls for tracks that exist. There are no per-model hierarchy hosts, colliders, store-owned picker, player, timer, synthetic pose inventory, or mirrored playback state. Direct baked-asset inspection outside the canonical grid may still use Hero.Voxel asset Inspector / Scene Debug in Edit Mode as separate provider tooling.
 
 ### Runtime model reviewer
 
 `Voxel Store/Open Model Reviewer` is an additive, non-authoritative Play Mode review surface for inspecting one current published model in motion. Editor preparation reuses the current preview-plan and baked assets to regenerate an ignored `Assets/__VoxelStorePreview/Reviewer/Resources/RuntimeModelReviewerCatalog.asset`; the authored `Assets/Preview/Runtime/RuntimeModelReviewer.unity` shell contains no serialized model content. The private Player-compatible `VoxelStore.Preview.Runtime` assembly consumes exact Tool-planned pose names/loop flags and direct Hero.Voxel runtime assets. It does not create Store/source/pose-profile/pose/proof/publication authority and does not replace the canonical grid or Runtime Inspector delegation.
 
-The reviewer UI is runtime UI Toolkit. `Autoplay Poses` and `Auto Next Model` are independent and enabled by default. Looping poses advance after roughly two cycles; non-looping poses play once and hold the terminal pose for roughly 0.4 seconds. Up/down and the model buttons move between models; left/right and the Pose buttons move between exact planned poses. A model change auto-fits the new motion envelope, while a pose-only change preserves the camera. Explicit Fit and viewport double-click recompute the current motion envelope. Root Pose selection never infers or resets attachment playback; each model track remains independent. Avatars retain the grid's deterministic carried-equipment pairing; equipment defaults to a deterministic mounted avatar-holder context and can switch to isolated review.
+The reviewer UI is runtime UI Toolkit. `Auto Next Model` works for every reviewable model. `Autoplay Poses`, pose buttons, and left/right pose navigation are enabled only for pose-authored subjects; static subjects have no synthetic pose and may auto-advance after their static hold. Looping poses advance after roughly two cycles; non-looping poses play once and hold the terminal pose for roughly 0.4 seconds. Up/down and model buttons move between models. A model change auto-fits the new review envelope, while a pose-only change preserves the camera. Explicit Fit and viewport double-click recompute the current motion envelope. Composition/context controls appear only when current preview data exposes compatible physical interfaces. Legacy avatars retain deterministic carried-equipment pairing; legacy equipment can switch between mounted and isolated review.
 
 All orbit/pan/zoom/projection mechanics remain Hero Camera responsibilities through `OrbitCameraControl` and the existing normalized desktop/mobile input adapters. The reviewed subject remains stationary while the camera moves around its focus. Orthographic and perspective are first-class runtime modes and projection switching preserves apparent framing. Voxel-store does not implement a parallel raw-pointer camera path.
 

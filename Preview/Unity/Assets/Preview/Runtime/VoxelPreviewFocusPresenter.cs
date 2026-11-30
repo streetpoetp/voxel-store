@@ -59,7 +59,7 @@ namespace VoxelStore.Preview.Runtime
         public VoxelPreviewModel Model => _model;
         public VoxelPreviewContext Context => _context;
         public VoxelModelAnimationTrack ActiveTrack => _activeTrack;
-        public bool HasSubject => _activeTrack != null;
+        public bool HasSubject => _focusedInstance != null;
         public int RenderInstanceCount => _instances.Count;
         public int BindingCount =>
             _actor != null ? _actor.BindingCount : 0;
@@ -90,7 +90,10 @@ namespace VoxelStore.Preview.Runtime
 
             try
             {
-                if (model.Kind == VoxelPreviewModelKind.Avatar)
+                if (model.Kind == VoxelPreviewModelKind.Avatar ||
+                    (_context == VoxelPreviewContext.Mounted &&
+                     model.MountedEquipment != null &&
+                     model.MountedEquipment.Length > 0))
                     LoadAvatar(model);
                 else if (_context == VoxelPreviewContext.Mounted)
                     LoadMountedEquipment(model);
@@ -109,6 +112,9 @@ namespace VoxelStore.Preview.Runtime
         public void SelectPose(VoxelPreviewPose planned)
         {
             EnsureSubject();
+            if (_activeTrack == null)
+                throw new InvalidOperationException(
+                    "Static runtime reviewer subject has no pose track.");
             if (planned == null ||
                 string.IsNullOrWhiteSpace(planned.Name))
             {
@@ -146,7 +152,7 @@ namespace VoxelStore.Preview.Runtime
 
             if (_actor != null)
                 _actor.Advance(deltaSeconds);
-            else
+            else if (_activeTrack != null)
                 _activeTrack.Advance(deltaSeconds);
             _world.SubmitNow();
         }
@@ -162,7 +168,7 @@ namespace VoxelStore.Preview.Runtime
         public Bounds ComputeMotionEnvelope()
         {
             EnsureSubject();
-            if (!_activeTrack.HasSelection)
+            if (_activeTrack == null || !_activeTrack.HasSelection)
                 return GetWorldBounds();
 
             float phase = _activeTrack.NormalizedPhase;
@@ -219,14 +225,17 @@ namespace VoxelStore.Preview.Runtime
         {
             VoxelRenderInstance root =
                 Spawn(model.Assembly, model.Animation);
-            root.RequirePart("Body");
+            if (model.Kind == VoxelPreviewModelKind.Avatar)
+                root.RequirePart("Body");
             _actor = new VoxelActorInstance(root);
             _actor.SetWorldTransform(
                 Vector3.zero,
                 Quaternion.identity,
                 Vector3.one);
             CaptureReferenceMetrics(root);
-            _activeTrack = _actor.RootTrack;
+            _activeTrack = model.PoseAuthored
+                ? _actor.RootTrack
+                : null;
 
             VoxelPreviewMountedEquipment[] equipment =
                 model.MountedEquipment ??
@@ -241,7 +250,7 @@ namespace VoxelStore.Preview.Runtime
                 _actor.Attach(
                     child,
                     mounted.ParentSocket,
-                    "Mount");
+                    mounted.ChildAnchor);
             }
             _actor.Refresh();
         }
@@ -255,7 +264,6 @@ namespace VoxelStore.Preview.Runtime
                 Spawn(
                     holder.Assembly,
                     holder.Animation);
-            holderInstance.RequirePart("Body");
             _actor = new VoxelActorInstance(holderInstance);
             _actor.SetWorldTransform(
                 Vector3.zero,
@@ -269,9 +277,10 @@ namespace VoxelStore.Preview.Runtime
                 _actor.Attach(
                     equipment,
                     holder.ParentSocket,
-                    "Mount");
-            _activeTrack =
-                _actor.GetAttachmentTrack(binding);
+                    holder.ChildAnchor);
+            _activeTrack = model.PoseAuthored
+                ? _actor.GetAttachmentTrack(binding)
+                : null;
             _actor.Refresh();
         }
 
@@ -285,8 +294,9 @@ namespace VoxelStore.Preview.Runtime
                 Quaternion.identity,
                 Vector3.one);
             CaptureReferenceMetrics(_standalone);
-            _activeTrack =
-                new VoxelModelAnimationTrack(_standalone);
+            _activeTrack = model.PoseAuthored
+                ? new VoxelModelAnimationTrack(_standalone)
+                : null;
         }
 
         private void CaptureReferenceMetrics(
@@ -356,7 +366,7 @@ namespace VoxelStore.Preview.Runtime
         private void EnsureSubject()
         {
             EnsureNotDisposed();
-            if (_activeTrack == null)
+            if (_focusedInstance == null)
                 throw new InvalidOperationException(
                     "Runtime reviewer has no active subject.");
         }

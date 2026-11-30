@@ -82,7 +82,7 @@ internal sealed class PoseProfileResolver
         string[] required = Normalize(intent.Required);
         string[] optional = Normalize(intent.Optional);
         var missing = new List<string>();
-        if (kind is not ("avatar" or "equipment"))
+        if (kind is not ("avatar" or "equipment" or "model"))
             missing.Add("kind");
         if (kind == "equipment" && string.IsNullOrWhiteSpace(form))
             missing.Add("form");
@@ -145,7 +145,9 @@ internal sealed class PoseProfileResolver
 
             string outcome;
             string reason;
-            if (kind == "equipment" &&
+            if ((kind == "equipment" ||
+                 (kind == "model" && profile.Forms.Count != 0)) &&
+                !string.IsNullOrWhiteSpace(form) &&
                 !profile.Forms.Contains(form!, StringComparer.Ordinal))
             {
                 outcome = "extend-form";
@@ -247,7 +249,7 @@ internal sealed class PoseProfileResolver
 
     internal static void ValidateProfileId(string id, string kind)
     {
-        if (kind is not ("avatar" or "equipment") ||
+        if (kind is not ("avatar" or "equipment" or "model") ||
             string.IsNullOrWhiteSpace(id) ||
             !id.StartsWith(kind + ".", StringComparison.Ordinal) ||
             !Regex.IsMatch(id, "^[a-z]+\\.[a-z][a-z0-9-]*$"))

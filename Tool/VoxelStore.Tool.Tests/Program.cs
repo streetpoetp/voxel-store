@@ -4561,13 +4561,13 @@ string copiedDaggerCompatibility = Path.Combine(
 File.WriteAllText(
     copiedSwordCompatibility,
     File.ReadAllText(copiedSwordCompatibility).Replace(
-        "profile-independent-motion-pairs.v4",
+        "profile-independent-motion-pairs.v5",
         "model-socket-reference-semantic-phase.v2",
         StringComparison.Ordinal));
 File.WriteAllText(
     copiedDaggerCompatibility,
     File.ReadAllText(copiedDaggerCompatibility).Replace(
-        "profile-independent-motion-pairs.v4",
+        "profile-independent-motion-pairs.v5",
         "model-socket-animated-mount.v1",
         StringComparison.Ordinal));
 
@@ -4695,7 +4695,7 @@ using (JsonDocument evidence =
     JsonElement inputs = evidence.RootElement.GetProperty("inputs");
     Require(
         evidence.RootElement.GetProperty("convention").GetString() ==
-            "profile-independent-motion-pairs.v4" &&
+            "profile-independent-motion-pairs.v5" &&
         provider.GetProperty("heroStudioRevision").GetString() ==
             resolution.Lock.HeroStudioRevision &&
         provider.GetProperty("workflowSha256").GetString() ==
@@ -4706,12 +4706,13 @@ using (JsonDocument evidence =
         inputs.GetProperty("equipmentPaletteSha256").GetString()!.Length == 64 &&
         inputs.GetProperty("avatarManifestSha256").GetString()!.Length == 64 &&
         inputs.GetProperty("equipmentManifestSha256").GetString()!.Length == 64 &&
-        inputs.GetProperty("poseProfilesSha256").GetString()!.Length == 64 &&
+        inputs.GetProperty("avatarPoseAuthoritySha256").GetString()!.Length == 64 &&
+        inputs.GetProperty("equipmentPoseAuthoritySha256").GetString()!.Length == 64 &&
         evidence.RootElement.GetProperty("profiles").GetProperty("avatar").GetString() == "avatar.grounded" &&
         evidence.RootElement.GetProperty("profiles").GetProperty("equipment").GetString() == "equipment.blade" &&
         samples.GetArrayLength() ==
             expectedCompatibilityCounts["equipment.sword-02"],
-        "compatibility evidence must use independent-motion v4 with current profiles, provider and input identity");
+        "compatibility evidence must use independent-motion v5 with selected pose authority, provider and input identity");
     Require(
         samples.EnumerateArray().All(x =>
             x.GetProperty("capability").GetString() == "Hand" &&
@@ -4733,6 +4734,38 @@ using (JsonDocument evidence =
 
 string canonicalCompatibilityEvidence =
     File.ReadAllText(compatibilityEvidence);
+DateTime canonicalCompatibilityWriteTime =
+    File.GetLastWriteTimeUtc(compatibilityEvidence);
+
+// Discovering an unrelated model that cannot publish yet must not stale or
+// rewrite a current compatibility pair whose actual inputs are unchanged.
+string unrelatedRoot = Path.Combine(
+    coldStartRoot,
+    "Assets",
+    "Avatars",
+    "UnrelatedObserver99");
+Directory.CreateDirectory(unrelatedRoot);
+string unrelatedManifest = Path.Combine(unrelatedRoot, "asset.yaml");
+File.WriteAllText(
+    unrelatedManifest,
+    "version: 3\n" +
+    "id: avatar.unrelated-observer-99\n" +
+    "kind: avatar\n" +
+    "poseProfile: avatar.grounded\n" +
+    "unitRef: voxel-store/avatar/unrelated-observer-99\n" +
+    "source:\n" +
+    "  base: ./Source/UnrelatedObserver99\n" +
+    "  palette: ./Source/UnrelatedObserver99.palette.yaml\n" +
+    "style:\n" +
+    "  family: low-resolution-voxel.v1\n");
+coldStartEngine.Scan(writeDerived: false, writeCompatibility: true);
+Require(
+    File.ReadAllText(compatibilityEvidence) == canonicalCompatibilityEvidence &&
+    File.GetLastWriteTimeUtc(compatibilityEvidence) == canonicalCompatibilityWriteTime,
+    "adding an unrelated model must neither stale nor rewrite current compatibility evidence");
+File.Move(
+    unrelatedManifest,
+    Path.Combine(unrelatedRoot, "asset.fixture"));
 
 // Missing tracked proof must fail publication even when live recomputation passes.
 File.Delete(compatibilityEvidence);
@@ -4754,7 +4787,7 @@ Require(
 // Obsolete v2 naming with otherwise current bytes must still fail.
 string obsoleteV2Evidence =
     canonicalCompatibilityEvidence.Replace(
-        "profile-independent-motion-pairs.v4",
+        "profile-independent-motion-pairs.v5",
         "model-socket-reference-semantic-phase.v2",
         StringComparison.Ordinal);
 File.WriteAllText(compatibilityEvidence, obsoleteV2Evidence);
@@ -5381,6 +5414,7 @@ finally
 PoseLibraryTests.Run(repositoryRoot);
 PoseVisualReviewTests.Run();
 PoseWorkflowIntegrationTests.Run(repositoryRoot);
+GeneralModelFoundationTests.Run(repositoryRoot);
 
 Console.WriteLine(
     $"PASS: {coldStartAssetCount} cold-start assets, healthy={coldStartHealthy}, " +

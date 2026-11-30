@@ -86,6 +86,8 @@ namespace VoxelStore.Preview.Runtime
         private Toggle _referenceToggle;
         private Button _projectionButton;
         private Button _contextButton;
+        private Button _previousPoseButton;
+        private Button _nextPoseButton;
         private Label _sizeLabel;
         private Label _vpuLabel;
         private Label _facingLabel;
@@ -164,7 +166,10 @@ namespace VoxelStore.Preview.Runtime
             get
             {
                 VoxelPreviewModel model = CurrentModel;
-                if (model == null || _navigation == null)
+                if (model == null ||
+                    _navigation == null ||
+                    model.Poses == null ||
+                    model.Poses.Length == 0)
                     return null;
                 return model.Poses[_navigation.PoseIndex];
             }
@@ -317,12 +322,21 @@ namespace VoxelStore.Preview.Runtime
             {
                 _focusPresenter.Advance(deltaSeconds);
                 VoxelPreviewPose clip = CurrentPose;
-                VoxelPreviewAdvanceResult result =
-                    _navigation.AdvanceAutoplay(
+                VoxelPreviewAdvanceResult result;
+                if (clip == null ||
+                    !CurrentModel.PoseAuthored ||
+                    _focusPresenter.ActiveTrack == null)
+                {
+                    result = _navigation.AdvanceStatic(deltaSeconds);
+                }
+                else
+                {
+                    result = _navigation.AdvanceAutoplay(
                         deltaSeconds,
                         _focusPresenter.ActiveTrack
                             .SelectedClip.Duration,
                         clip.Loop);
+                }
                 ApplyNavigationResult(result);
             }
             UpdateReferenceUi();
@@ -362,7 +376,10 @@ namespace VoxelStore.Preview.Runtime
 
         public void SetAutoplayPoses(bool value)
         {
-            _navigation.AutoplayPoses = value;
+            _navigation.AutoplayPoses =
+                CurrentModel != null &&
+                CurrentModel.PoseAuthored &&
+                value;
             RefreshUi();
         }
 
@@ -423,7 +440,7 @@ namespace VoxelStore.Preview.Runtime
         {
             VoxelPreviewModel model = CurrentModel;
             if (model == null ||
-                model.Kind != VoxelPreviewModelKind.Equipment ||
+                model.Kind == VoxelPreviewModelKind.Avatar ||
                 !model.SupportsMountedContext)
             {
                 return;
@@ -649,13 +666,18 @@ namespace VoxelStore.Preview.Runtime
         {
             VoxelPreviewModel model = CurrentModel;
             VoxelPreviewContext context =
-                model.Kind == VoxelPreviewModelKind.Avatar
+                model.Kind == VoxelPreviewModelKind.Avatar ||
+                (model.MountedEquipment != null &&
+                 model.MountedEquipment.Length > 0)
                     ? VoxelPreviewContext.Mounted
                     : _preferredEquipmentContext;
             EnsureFocusPresenter();
             _focusPresenter.Load(model, context);
             _state.SelectedModelId = model.Id;
-            SelectCurrentPose();
+            if (model.PoseAuthored && CurrentPose != null)
+                SelectCurrentPose();
+            else
+                _navigation.ResetPoseClock();
             Bounds envelope =
                 _focusPresenter.ComputeMotionEnvelope();
             _gameStage.Configure(envelope);
@@ -667,7 +689,12 @@ namespace VoxelStore.Preview.Runtime
 
         private void SelectCurrentPose()
         {
-            _focusPresenter.SelectPose(CurrentPose);
+            VoxelPreviewPose pose = CurrentPose;
+            if (pose == null ||
+                CurrentModel == null ||
+                !CurrentModel.PoseAuthored)
+                return;
+            _focusPresenter.SelectPose(pose);
             _navigation.ResetPoseClock();
             RefreshUi();
         }
@@ -717,6 +744,10 @@ namespace VoxelStore.Preview.Runtime
                 root.Q<Button>("projection");
             _contextButton =
                 root.Q<Button>("context");
+            _previousPoseButton =
+                root.Q<Button>("previous-pose");
+            _nextPoseButton =
+                root.Q<Button>("next-pose");
             _sizeLabel =
                 root.Q<Label>("model-size");
             _vpuLabel =
@@ -773,6 +804,8 @@ namespace VoxelStore.Preview.Runtime
             RequireElement(_referenceToggle, "reference");
             RequireElement(_projectionButton, "projection");
             RequireElement(_contextButton, "context");
+            RequireElement(_previousPoseButton, "previous-pose");
+            RequireElement(_nextPoseButton, "next-pose");
             RequireElement(_sizeLabel, "model-size");
             RequireElement(_vpuLabel, "model-vpu");
             RequireElement(_facingLabel, "model-facing");
@@ -809,9 +842,9 @@ namespace VoxelStore.Preview.Runtime
                 PreviousModel;
             root.Q<Button>("next-model").clicked +=
                 NextModel;
-            root.Q<Button>("previous-pose").clicked +=
+            _previousPoseButton.clicked +=
                 PreviousPose;
-            root.Q<Button>("next-pose").clicked +=
+            _nextPoseButton.clicked +=
                 NextPose;
             root.Q<Button>("fit").clicked +=
                 FitCurrent;
@@ -974,6 +1007,13 @@ namespace VoxelStore.Preview.Runtime
                 _catalog.Count;
             _poseLabel.text =
                 pose?.Name ?? string.Empty;
+            bool hasPoses =
+                !grid &&
+                model.PoseAuthored &&
+                model.Poses != null &&
+                model.Poses.Length > 0;
+            _previousPoseButton.SetEnabled(hasPoses);
+            _nextPoseButton.SetEnabled(hasPoses);
             _gridControls.style.display =
                 grid
                     ? DisplayStyle.Flex
@@ -987,6 +1027,7 @@ namespace VoxelStore.Preview.Runtime
                     _state.SelectedModelId));
             _autoplayToggle.SetValueWithoutNotify(
                 _navigation.AutoplayPoses);
+            _autoplayToggle.SetEnabled(hasPoses);
             _autoNextToggle.SetValueWithoutNotify(
                 _navigation.AutoNextModel);
             _referenceToggle.SetValueWithoutNotify(
@@ -1030,15 +1071,15 @@ namespace VoxelStore.Preview.Runtime
 
             bool canToggleContext =
                 !grid &&
-                model.Kind ==
-                    VoxelPreviewModelKind.Equipment &&
+                model.Kind !=
+                    VoxelPreviewModelKind.Avatar &&
                 model.SupportsMountedContext;
             _contextButton.SetEnabled(
                 canToggleContext);
             _contextButton.text =
                 !grid &&
-                model.Kind ==
-                    VoxelPreviewModelKind.Equipment &&
+                model.Kind !=
+                    VoxelPreviewModelKind.Avatar &&
                 _focusPresenter != null
                     ? _focusPresenter.Context.ToString()
                     : "Mounted";

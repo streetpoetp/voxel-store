@@ -191,12 +191,17 @@ namespace VoxelStore.Preview.Runtime
                     VoxelPreviewModel model =
                         _catalog.GetModel(i);
                     if (model.Kind ==
-                        VoxelPreviewModelKind.Avatar)
+                            VoxelPreviewModelKind.Avatar ||
+                        (model.Kind == VoxelPreviewModelKind.Model &&
+                         model.MountedEquipment != null &&
+                         model.MountedEquipment.Length > 0))
                     {
                         LoadAvatar(model, measured);
                     }
                     else if (model.Kind ==
-                             VoxelPreviewModelKind.Equipment)
+                                 VoxelPreviewModelKind.Equipment ||
+                             model.Kind ==
+                                 VoxelPreviewModelKind.Model)
                     {
                         LoadEquipment(model, measured);
                     }
@@ -308,11 +313,13 @@ namespace VoxelStore.Preview.Runtime
         {
             VoxelRenderInstance root =
                 Spawn(model, model.Id);
-            root.RequirePart("Body");
+            if (model.Kind == VoxelPreviewModelKind.Avatar)
+                root.RequirePart("Body");
             var actor =
                 new VoxelActorInstance(root);
             _actors.Add(actor);
-            _tracks.Add(actor.RootTrack);
+            if (model.PoseAuthored)
+                _tracks.Add(actor.RootTrack);
 
             VoxelPreviewMountedEquipment[] equipment =
                 model.MountedEquipment ??
@@ -331,9 +338,10 @@ namespace VoxelStore.Preview.Runtime
                     actor.Attach(
                         child,
                         mounted.ParentSocket,
-                        "Mount");
-                _tracks.Add(
-                    actor.GetAttachmentTrack(binding));
+                        mounted.ChildAnchor);
+                if (mounted.Animation != null)
+                    _tracks.Add(
+                        actor.GetAttachmentTrack(binding));
                 _carriedEquipmentCount++;
             }
 
@@ -350,8 +358,9 @@ namespace VoxelStore.Preview.Runtime
         {
             VoxelRenderInstance instance =
                 Spawn(model, model.Id);
-            _tracks.Add(
-                new VoxelModelAnimationTrack(instance));
+            if (model.PoseAuthored)
+                _tracks.Add(
+                    new VoxelModelAnimationTrack(instance));
             var entry =
                 new Entry(model.Id, instance, null);
             _entries.Add(entry);

@@ -13,9 +13,23 @@ namespace VoxelStore.Preview.Editor
             foreach (BakedPreviewUnit baked in
                      bakedUnits ?? Array.Empty<BakedPreviewUnit>())
             {
-                if (baked?.Unit == null || baked.Animation == null)
+                if (baked?.Unit == null)
                     throw new InvalidOperationException(
-                        "Preview baked animation validation received an incomplete unit.");
+                        "Preview baked validation received an incomplete unit.");
+                if (string.Equals(
+                        baked.Unit.Presentation,
+                        "static",
+                        StringComparison.Ordinal))
+                {
+                    if (baked.Animation != null ||
+                        baked.Unit.RequiredPoses.Length != 0)
+                        throw new InvalidOperationException(
+                            "Static preview unit must not expose baked animation or poses.");
+                    continue;
+                }
+                if (baked.Animation == null)
+                    throw new InvalidOperationException(
+                        "Pose-authored preview unit requires baked animation.");
 
                 var actual = Enumerable
                     .Range(0, baked.Animation.ClipCount)

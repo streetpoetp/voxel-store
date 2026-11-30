@@ -91,6 +91,86 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
+        public void Catalog_ValidatesStaticGeneralModelWithoutAnimationOrPoses()
+        {
+            var model = new VoxelPreviewModel
+            {
+                Id = "model.town-hall-01",
+                Kind = VoxelPreviewModelKind.Model,
+                PoseAuthored = false,
+                Assembly = _assembly,
+                Animation = null,
+                Poses = Array.Empty<VoxelPreviewPose>()
+            };
+            _catalog.Configure("plan-static", new[] { model });
+
+            Assert.DoesNotThrow(_catalog.Validate);
+            Assert.IsTrue(model.SupportsIsolatedContext);
+            Assert.IsFalse(model.SupportsMountedContext);
+        }
+
+        [Test]
+        public void StaticGeneralModel_GridAndFocusRenderWithoutTrack()
+        {
+            _mesh.vertices = new[]
+            {
+                Vector3.zero,
+                Vector3.right,
+                Vector3.up
+            };
+            _mesh.triangles = new[] { 0, 1, 2 };
+            _mesh.RecalculateBounds();
+            var model = new VoxelPreviewModel
+            {
+                Id = "model.town-hall-01",
+                Kind = VoxelPreviewModelKind.Model,
+                PoseAuthored = false,
+                Assembly = _assembly,
+                Animation = null,
+                Poses = Array.Empty<VoxelPreviewPose>()
+            };
+            _catalog.Configure("plan-static", new[] { model });
+            _catalog.Validate();
+
+            var root = new GameObject("static-general-preview-test");
+            try
+            {
+                VoxelRenderWorld world = root.AddComponent<VoxelRenderWorld>();
+                using (var grid = new VoxelPreviewGridPresenter(world, _catalog))
+                {
+                    grid.Load();
+                    Assert.AreEqual(1, grid.RenderInstanceCount);
+                    Assert.AreEqual(0, grid.Tracks.Count);
+                    Assert.AreEqual(1, world.InstanceCount);
+                    Assert.That(
+                        grid.CombinedBounds.size.sqrMagnitude,
+                        Is.GreaterThan(0f));
+                    Assert.IsTrue(float.IsFinite(grid.CombinedBounds.center.x));
+                    Assert.IsTrue(float.IsFinite(grid.CombinedBounds.center.y));
+                    Assert.IsTrue(float.IsFinite(grid.CombinedBounds.center.z));
+                }
+
+                using var focus = new VoxelPreviewFocusPresenter(world);
+                focus.Load(model, VoxelPreviewContext.Isolated);
+                Assert.IsTrue(focus.HasSubject);
+                Assert.IsNull(focus.ActiveTrack);
+                Assert.AreEqual(1, focus.RenderInstanceCount);
+                Assert.DoesNotThrow(() => focus.Advance(1f));
+                Bounds envelope = focus.ComputeMotionEnvelope();
+                Assert.IsTrue(float.IsFinite(envelope.center.x));
+                Assert.IsTrue(float.IsFinite(envelope.center.y));
+                Assert.IsTrue(float.IsFinite(envelope.center.z));
+                Assert.IsTrue(float.IsFinite(envelope.size.x));
+                Assert.IsTrue(float.IsFinite(envelope.size.y));
+                Assert.IsTrue(float.IsFinite(envelope.size.z));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void Catalog_RejectsMissingBakedReferences()
         {
             VoxelPreviewModel model =
@@ -262,6 +342,33 @@ namespace VoxelStore.Preview.Runtime.Tests
             Assert.AreEqual(1, navigation.ModelIndex);
             Assert.AreEqual(0, navigation.PoseIndex);
             Assert.AreEqual(0f, navigation.PoseElapsed);
+        }
+
+        [Test]
+        public void Navigation_StaticModelAllowsZeroPosesAndAutoNextsIndependently()
+        {
+            var navigation = new VoxelPreviewFocusNavigation(
+                new[] { 0, 2 });
+
+            Assert.IsFalse(navigation.HasPoses);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.None,
+                navigation.MovePose(1));
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.None,
+                navigation.AdvanceStatic(1.99f));
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ModelChanged,
+                navigation.AdvanceStatic(0.01f));
+            Assert.AreEqual(1, navigation.ModelIndex);
+            Assert.IsTrue(navigation.HasPoses);
+
+            navigation.SelectModel(0);
+            navigation.AutoNextModel = false;
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.None,
+                navigation.AdvanceStatic(100f));
+            Assert.AreEqual(0, navigation.ModelIndex);
         }
 
         [Test]

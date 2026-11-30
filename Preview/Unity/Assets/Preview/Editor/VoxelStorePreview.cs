@@ -33,11 +33,27 @@ namespace VoxelStore.Preview.Editor
         public string GeneratedVox;
         public string GeneratedAnimation;
         public string PoseProfile;
+        public string Presentation;
+        public string Morphology;
+        public string Form;
+        public string[] Traits = Array.Empty<string>();
+        public PreviewInterfaceContract[] ParentSockets =
+            Array.Empty<PreviewInterfaceContract>();
+        public PreviewInterfaceContract[] ChildAnchors =
+            Array.Empty<PreviewInterfaceContract>();
         public PreviewPoseContract[] RequiredPoses =
             Array.Empty<PreviewPoseContract>();
         public PreviewPoseFamilyContract[] Comparisons =
             Array.Empty<PreviewPoseFamilyContract>();
         public bool Candidate;
+    }
+
+    [Serializable]
+    internal sealed class PreviewInterfaceContract
+    {
+        public string Capability;
+        public string Side;
+        public string Frame;
     }
 
     [Serializable]
@@ -117,6 +133,11 @@ namespace VoxelStore.Preview.Editor
                         "equipment",
                         StringComparison.Ordinal)
                         ? "Equipment"
+                        : string.Equals(
+                            unit.Kind,
+                            "model",
+                            StringComparison.Ordinal)
+                            ? "Models"
                         : throw new InvalidDataException(
                             "Unsupported preview unit kind: " +
                             unit.Kind);
@@ -226,6 +247,14 @@ namespace VoxelStore.Preview.Editor
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (PreviewUnitContract unit in plan.Units)
             {
+                bool poseAuthored = string.Equals(
+                    unit?.Presentation,
+                    "pose-authored",
+                    StringComparison.Ordinal);
+                bool staticModel = string.Equals(
+                    unit?.Presentation,
+                    "static",
+                    StringComparison.Ordinal);
                 if (unit == null ||
                     string.IsNullOrWhiteSpace(unit.Id) ||
                     string.IsNullOrWhiteSpace(unit.Kind) ||
@@ -233,15 +262,20 @@ namespace VoxelStore.Preview.Editor
                     string.IsNullOrWhiteSpace(unit.SourceBase) ||
                     string.IsNullOrWhiteSpace(unit.Palette) ||
                     string.IsNullOrWhiteSpace(unit.GeneratedVox) ||
-                    string.IsNullOrWhiteSpace(unit.PoseProfile) ||
+                    (!poseAuthored && !staticModel) ||
+                    (poseAuthored && string.IsNullOrWhiteSpace(unit.PoseProfile)) ||
+                    (staticModel && !string.IsNullOrWhiteSpace(unit.PoseProfile)) ||
+                    (poseAuthored && string.IsNullOrWhiteSpace(unit.GeneratedAnimation)) ||
                     unit.RequiredPoses == null ||
-                    unit.RequiredPoses.Length == 0 ||
+                    (poseAuthored && unit.RequiredPoses.Length == 0) ||
+                    (staticModel && unit.RequiredPoses.Length != 0) ||
                     unit.RequiredPoses.Any(pose =>
                         pose == null ||
                         string.IsNullOrWhiteSpace(pose.Name)))
                     throw new InvalidDataException("preview-plan contains an incomplete unit.");
                 if (unit.Comparisons == null ||
-                    unit.Comparisons.Length == 0 ||
+                    (poseAuthored && unit.Comparisons.Length == 0) ||
+                    (staticModel && unit.Comparisons.Length != 0) ||
                     unit.Comparisons.Any(comparison =>
                         comparison == null ||
                         string.IsNullOrWhiteSpace(comparison.Family) ||

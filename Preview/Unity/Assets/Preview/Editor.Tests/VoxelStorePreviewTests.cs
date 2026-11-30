@@ -20,7 +20,7 @@ namespace VoxelStore.Preview.Editor.Tests
             "\"SourceBase\":\"Assets/A/Source/A\",\"Palette\":\"Assets/A/Source/A.palette.yaml\"," +
             "\"GeneratedVox\":\"Assets/A/Source/A.generated.vox\"," +
             "\"GeneratedAnimation\":\"Assets/A/Source/A.animation.generated.yaml\"," +
-            "\"PoseProfile\":\"avatar.grounded\",\"RequiredPoses\":[" +
+            "\"PoseProfile\":\"avatar.grounded\",\"Presentation\":\"pose-authored\",\"RequiredPoses\":[" +
             "{\"Name\":\"Idle\",\"Loop\":true},{\"Name\":\"Idle.V1\",\"Loop\":true}," +
             "{\"Name\":\"Idle.V2\",\"Loop\":true},{\"Name\":\"Idle.V3\",\"Loop\":true}]," +
             "\"Comparisons\":[{\"Family\":\"Idle\",\"Loop\":true," +
@@ -191,6 +191,38 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
+        public void ParsePlanAcceptsStaticGeneralModel()
+        {
+            const string json =
+                "{\"Units\":[{\"Id\":\"model.town-hall-01\",\"Kind\":\"model\"," +
+                "\"UnitRef\":\"voxel-store/model/town-hall-01\"," +
+                "\"SourceBase\":\"Assets/Models/TownHall01/Source/TownHall01\"," +
+                "\"Palette\":\"Assets/Models/TownHall01/Source/TownHall01.palette.yaml\"," +
+                "\"GeneratedVox\":\"Assets/Models/TownHall01/Source/TownHall01.generated.vox\"," +
+                "\"GeneratedAnimation\":null,\"PoseProfile\":null,\"Presentation\":\"static\"," +
+                "\"Morphology\":\"structure\",\"Form\":\"building\"," +
+                "\"Traits\":[\"civic\",\"static\"],\"ParentSockets\":[],\"ChildAnchors\":[]," +
+                "\"RequiredPoses\":[],\"Comparisons\":[],\"Candidate\":false}]}";
+
+            PreviewUnitContract unit =
+                PreviewPlanClient.Parse(json).Units.Single();
+            Assert.AreEqual("model", unit.Kind);
+            Assert.AreEqual("static", unit.Presentation);
+            Assert.IsTrue(string.IsNullOrEmpty(unit.PoseProfile));
+            Assert.IsTrue(string.IsNullOrEmpty(unit.GeneratedAnimation));
+            Assert.AreEqual(0, unit.RequiredPoses.Length);
+            Assert.AreEqual(0, unit.Comparisons.Length);
+
+            PreviewBakePaths paths = PreviewBake.CreatePaths(
+                unit,
+                VoxelStorePreviewPaths.StoreRoot);
+            Assert.IsNull(paths.AnimationManifest);
+            Assert.AreEqual(
+                "Assets/__VoxelStorePreview/Baked/Models/TownHall01",
+                paths.OutputDirectory);
+        }
+
+        [Test]
         public void ParsePlanRejectsIncompleteComparisonInventory()
         {
             string invalid =
@@ -265,6 +297,68 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.EndsWith(
                 "Fixture.animation.asset",
                 paths.AnimationAsset);
+        }
+
+        [Test]
+        public void StaticGeneralModelBakesAssemblyWithoutAnimationAsset()
+        {
+            var unit = new PreviewUnitContract
+            {
+                Id = "model.static-bake-fixture-01",
+                Kind = "model",
+                UnitRef = "voxel-store/model/static-bake-fixture-01",
+                SourceBase = "Assets/Models/StaticBakeFixture01/Source/StaticBakeFixture01",
+                Palette = "Assets/Models/StaticBakeFixture01/Source/StaticBakeFixture01.palette.yaml",
+                GeneratedVox = "Assets/Avatars/SkeletonGrunt01/Source/SkeletonGrunt01.generated.vox",
+                GeneratedAnimation = null,
+                PoseProfile = null,
+                Presentation = "static",
+                Morphology = "structure",
+                Form = "building",
+                Traits = new[] { "static" },
+                RequiredPoses = Array.Empty<PreviewPoseContract>(),
+                Comparisons = Array.Empty<PreviewPoseFamilyContract>()
+            };
+            PreviewBakePaths paths = PreviewBake.CreatePaths(
+                unit,
+                VoxelStorePreviewPaths.StoreRoot);
+
+            try
+            {
+                BakedPreviewUnit baked = PreviewBake.BakeUnit(unit);
+                Assert.That(baked.Assembly, Is.Not.Null);
+                Assert.That(baked.Animation, Is.Null);
+                Assert.DoesNotThrow(
+                    () => PreviewVariantCoverage.ValidateAll(
+                        new[] { baked }));
+                var plan = new PreviewPlanContract
+                {
+                    Units = new[] { unit }
+                };
+                VoxelPreviewModel[] models =
+                    VoxelPreviewPreparation.BuildModels(
+                        plan,
+                        new Dictionary<string, BakedPreviewUnit>(
+                            StringComparer.Ordinal)
+                        {
+                            [unit.Id] = baked
+                        });
+                Assert.AreEqual(1, models.Length);
+                Assert.AreEqual(VoxelPreviewModelKind.Model, models[0].Kind);
+                Assert.IsFalse(models[0].PoseAuthored);
+                Assert.IsNull(models[0].Animation);
+                Assert.IsTrue(
+                    AssetDatabase.LoadAssetAtPath<Hero.Voxel.Runtime.Assets.VoxelAssemblyAsset>(
+                        paths.AssemblyAsset) != null);
+                Assert.IsNull(
+                    AssetDatabase.LoadAssetAtPath<Hero.Voxel.Runtime.Assets.VoxelAnimationAsset>(
+                        paths.AnimationAsset));
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(paths.OutputDirectory);
+                AssetDatabase.Refresh();
+            }
         }
 
         [Test]

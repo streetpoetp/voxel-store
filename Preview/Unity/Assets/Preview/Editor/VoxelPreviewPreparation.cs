@@ -145,9 +145,15 @@ namespace VoxelStore.Preview.Editor
                         ? VoxelPreviewModelKind.Avatar
                         : IsKind(unit, "equipment")
                             ? VoxelPreviewModelKind.Equipment
-                            : throw new InvalidOperationException(
-                                "Unsupported runtime reviewer kind: " +
-                                unit.Kind),
+                            : IsKind(unit, "model")
+                                ? VoxelPreviewModelKind.Model
+                                : throw new InvalidOperationException(
+                                    "Unsupported runtime reviewer kind: " +
+                                    unit.Kind),
+                    PoseAuthored = string.Equals(
+                        unit.Presentation,
+                        "pose-authored",
+                        StringComparison.Ordinal),
                     Assembly = baked.Assembly,
                     Animation = baked.Animation,
                     Poses = unit.RequiredPoses
@@ -170,7 +176,9 @@ namespace VoxelStore.Preview.Editor
                             avatarOrder,
                             bakedById);
                 }
-                else if (holderUnit != null)
+                else if (model.Kind ==
+                         VoxelPreviewModelKind.Equipment &&
+                         holderUnit != null)
                 {
                     BakedPreviewUnit holder =
                         bakedById[holderUnit.Id];
@@ -180,9 +188,25 @@ namespace VoxelStore.Preview.Editor
                             Id = holderUnit.Id,
                             ParentSocket =
                                 "Equip.Hand.Right.0",
+                            ChildAnchor = "Mount",
                             Assembly = holder.Assembly,
                             Animation = holder.Animation
                         };
+                }
+                else if (model.Kind == VoxelPreviewModelKind.Model)
+                {
+                    model.MountedEquipment =
+                        BuildGenericAttachments(
+                            unit,
+                            plan.Units,
+                            bakedById);
+                    if (model.MountedEquipment.Length == 0)
+                    {
+                        model.Holder = BuildGenericHolder(
+                            unit,
+                            plan.Units,
+                            bakedById);
+                    }
                 }
 
                 models[i] = model;
@@ -257,10 +281,110 @@ namespace VoxelStore.Preview.Editor
             {
                 Id = unit.Id,
                 ParentSocket = parentSocket,
+                ChildAnchor = "Mount",
                 Assembly = baked.Assembly,
                 Animation = baked.Animation
             };
         }
+
+        private static VoxelPreviewMountedEquipment[] BuildGenericAttachments(
+            PreviewUnitContract parent,
+            IEnumerable<PreviewUnitContract> units,
+            IReadOnlyDictionary<string, BakedPreviewUnit> bakedById)
+        {
+            if (parent?.ParentSockets == null || parent.ParentSockets.Length == 0)
+                return Array.Empty<VoxelPreviewMountedEquipment>();
+            var result = new List<VoxelPreviewMountedEquipment>(2);
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            foreach (PreviewInterfaceContract socket in parent.ParentSockets
+                         .Where(IsValidInterface)
+                         .OrderBy(x => x.Frame, StringComparer.Ordinal))
+            {
+                var match = units
+                    .Where(child =>
+                        child != null &&
+                        !string.Equals(child.Id, parent.Id, StringComparison.Ordinal) &&
+                        !used.Contains(child.Id))
+                    .OrderBy(child => child.Id, StringComparer.Ordinal)
+                    .SelectMany(child =>
+                        (child.ChildAnchors ?? Array.Empty<PreviewInterfaceContract>())
+                        .Where(IsValidInterface)
+                        .Where(anchor => InterfacesMatch(socket, anchor))
+                        .OrderBy(anchor => anchor.Frame, StringComparer.Ordinal)
+                        .Select(anchor => new { Child = child, Anchor = anchor }))
+                    .FirstOrDefault();
+                if (match == null)
+                    continue;
+                BakedPreviewUnit baked = bakedById[match.Child.Id];
+                result.Add(new VoxelPreviewMountedEquipment
+                {
+                    Id = match.Child.Id,
+                    ParentSocket = socket.Frame,
+                    ChildAnchor = match.Anchor.Frame,
+                    Assembly = baked.Assembly,
+                    Animation = baked.Animation
+                });
+                used.Add(match.Child.Id);
+                if (result.Count == 2)
+                    break;
+            }
+            return result.ToArray();
+        }
+
+        private static VoxelPreviewHolder BuildGenericHolder(
+            PreviewUnitContract child,
+            IEnumerable<PreviewUnitContract> units,
+            IReadOnlyDictionary<string, BakedPreviewUnit> bakedById)
+        {
+            if (child?.ChildAnchors == null || child.ChildAnchors.Length == 0)
+                return null;
+            foreach (PreviewUnitContract parent in units
+                         .Where(parent =>
+                             parent != null &&
+                             !string.Equals(parent.Id, child.Id, StringComparison.Ordinal))
+                         .OrderBy(parent => parent.Id, StringComparer.Ordinal))
+            {
+                foreach (PreviewInterfaceContract socket in
+                         (parent.ParentSockets ?? Array.Empty<PreviewInterfaceContract>())
+                         .Where(IsValidInterface)
+                         .OrderBy(x => x.Frame, StringComparer.Ordinal))
+                foreach (PreviewInterfaceContract anchor in child.ChildAnchors
+                         .Where(IsValidInterface)
+                         .OrderBy(x => x.Frame, StringComparer.Ordinal))
+                {
+                    if (!InterfacesMatch(socket, anchor))
+                        continue;
+                    BakedPreviewUnit holder = bakedById[parent.Id];
+                    return new VoxelPreviewHolder
+                    {
+                        Id = parent.Id,
+                        ParentSocket = socket.Frame,
+                        ChildAnchor = anchor.Frame,
+                        Assembly = holder.Assembly,
+                        Animation = holder.Animation
+                    };
+                }
+            }
+            return null;
+        }
+
+        private static bool IsValidInterface(
+            PreviewInterfaceContract item) =>
+            item != null &&
+            !string.IsNullOrWhiteSpace(item.Capability) &&
+            !string.IsNullOrWhiteSpace(item.Side) &&
+            !string.IsNullOrWhiteSpace(item.Frame);
+
+        private static bool InterfacesMatch(
+            PreviewInterfaceContract parent,
+            PreviewInterfaceContract child) =>
+            string.Equals(
+                parent.Capability,
+                child.Capability,
+                StringComparison.Ordinal) &&
+            (string.Equals(parent.Side, "Any", StringComparison.Ordinal) ||
+             string.Equals(child.Side, "Any", StringComparison.Ordinal) ||
+             string.Equals(parent.Side, child.Side, StringComparison.Ordinal));
 
         private static bool IsKind(
             PreviewUnitContract unit,

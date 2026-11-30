@@ -8,7 +8,8 @@ namespace VoxelStore.Preview.Runtime
     public enum VoxelPreviewModelKind : byte
     {
         Avatar = 0,
-        Equipment = 1
+        Equipment = 1,
+        Model = 2
     }
 
     public enum VoxelPreviewContext : byte
@@ -29,6 +30,7 @@ namespace VoxelStore.Preview.Runtime
     {
         public string Id;
         public string ParentSocket;
+        public string ChildAnchor = "Mount";
         public VoxelAssemblyAsset Assembly;
         public VoxelAnimationAsset Animation;
     }
@@ -38,6 +40,7 @@ namespace VoxelStore.Preview.Runtime
     {
         public string Id;
         public string ParentSocket;
+        public string ChildAnchor = "Mount";
         public VoxelAssemblyAsset Assembly;
         public VoxelAnimationAsset Animation;
     }
@@ -47,6 +50,7 @@ namespace VoxelStore.Preview.Runtime
     {
         public string Id;
         public VoxelPreviewModelKind Kind;
+        public bool PoseAuthored = true;
         public VoxelAssemblyAsset Assembly;
         public VoxelAnimationAsset Animation;
         public VoxelPreviewPose[] Poses = Array.Empty<VoxelPreviewPose>();
@@ -55,14 +59,12 @@ namespace VoxelStore.Preview.Runtime
         public VoxelPreviewHolder Holder;
 
         public bool SupportsIsolatedContext =>
-            Kind == VoxelPreviewModelKind.Equipment;
+            Kind != VoxelPreviewModelKind.Avatar;
 
         public bool SupportsMountedContext =>
             Kind == VoxelPreviewModelKind.Avatar ||
-            (Kind == VoxelPreviewModelKind.Equipment &&
-             Holder != null &&
-             Holder.Assembly != null &&
-             Holder.Animation != null);
+            (MountedEquipment != null && MountedEquipment.Length > 0) ||
+            (Holder != null && Holder.Assembly != null);
     }
 
     public sealed class VoxelPreviewCatalog : ScriptableObject
@@ -113,23 +115,33 @@ namespace VoxelStore.Preview.Runtime
                 ValidateAssets(
                     model.Id,
                     model.Assembly,
-                    model.Animation);
-                ValidatePoses(model);
+                    model.Animation,
+                    model.PoseAuthored);
+                if (model.PoseAuthored)
+                    ValidatePoses(model);
+                else if (model.Poses != null && model.Poses.Length != 0)
+                    throw new InvalidOperationException(
+                        "Static runtime reviewer model must not declare poses: " +
+                        model.Id);
 
                 if (model.Kind == VoxelPreviewModelKind.Avatar)
                 {
                     ValidateMountedEquipment(model);
                 }
-                else if (model.Kind == VoxelPreviewModelKind.Equipment)
+                else if (model.Kind == VoxelPreviewModelKind.Equipment ||
+                         model.Kind == VoxelPreviewModelKind.Model)
                 {
                     if (model.Holder != null)
                     {
                         ValidateAssets(
                             model.Holder.Id,
                             model.Holder.Assembly,
-                            model.Holder.Animation);
+                            model.Holder.Animation,
+                            animationRequired: false);
                         if (string.IsNullOrWhiteSpace(
-                                model.Holder.ParentSocket))
+                                model.Holder.ParentSocket) ||
+                            string.IsNullOrWhiteSpace(
+                                model.Holder.ChildAnchor))
                         {
                             throw new InvalidOperationException(
                                 "Mounted equipment holder requires a parent socket.");
@@ -147,15 +159,18 @@ namespace VoxelStore.Preview.Runtime
         private static void ValidateAssets(
             string id,
             VoxelAssemblyAsset assembly,
-            VoxelAnimationAsset animation)
+            VoxelAnimationAsset animation,
+            bool animationRequired)
         {
-            if (assembly == null || animation == null)
+            if (assembly == null ||
+                (animationRequired && animation == null))
             {
                 throw new InvalidOperationException(
-                    "Runtime reviewer model requires baked assembly and animation: " +
+                    "Runtime reviewer model requires baked assembly" +
+                    (animationRequired ? " and animation" : string.Empty) + ": " +
                     id);
             }
-            if (animation.Assembly != assembly)
+            if (animation != null && animation.Assembly != assembly)
             {
                 throw new InvalidOperationException(
                     "Runtime reviewer animation targets a different assembly: " +
@@ -217,7 +232,8 @@ namespace VoxelStore.Preview.Runtime
                         "Runtime reviewer avatar contains null mounted equipment.");
                 if (string.IsNullOrWhiteSpace(binding.Id) ||
                     !ids.Add(binding.Id) ||
-                    string.IsNullOrWhiteSpace(binding.ParentSocket))
+                    string.IsNullOrWhiteSpace(binding.ParentSocket) ||
+                    string.IsNullOrWhiteSpace(binding.ChildAnchor))
                 {
                     throw new InvalidOperationException(
                         "Runtime reviewer mounted equipment identity/socket is invalid: " +
@@ -226,7 +242,8 @@ namespace VoxelStore.Preview.Runtime
                 ValidateAssets(
                     binding.Id,
                     binding.Assembly,
-                    binding.Animation);
+                    binding.Animation,
+                    animationRequired: false);
             }
         }
     }
