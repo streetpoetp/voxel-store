@@ -67,6 +67,33 @@ internal static class PoseApplicatorTests
         Near(CheckAvatar(Fixture(2, 16), 2), small, "equivalent world dimensions with different VPU");
         Near(CheckAvatar(Fixture(2, 8), 2), small * 2, "larger world geometry scales motion");
 
+        var model = new AssetManifest
+        {
+            Id = "model.fixture-humanoid",
+            Kind = "model",
+            Classification = new()
+            {
+                Morphology = "humanoid"
+            }
+        };
+        VoxelSpecDocument modelSpec = Fixture(1, 8);
+        VoxelCompilation modelCompiled =
+            VoxelSpecCompiler.Compile(
+                modelSpec,
+                palette);
+        PoseGeometry modelGeometry =
+            PoseGeometry.Resolve(
+                model,
+                modelCompiled);
+        Near(
+            modelGeometry.TranslationScaleInVoxels,
+            new Vector3(4, 8, 8),
+            "general model width and height scales");
+        Near(
+            modelGeometry.Pivot,
+            new Vector3(2, 1, 1),
+            "general model retains authored Body pivot");
+
         var equipment = new AssetManifest
         {
             Id = "fixture.equipment", Kind = "equipment", Attachment = new() { Anchor = "Mount" }

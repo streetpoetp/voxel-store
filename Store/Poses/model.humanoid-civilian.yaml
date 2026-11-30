@@ -1,0 +1,132 @@
+version: 1
+id: model.humanoid-civilian.base
+revision: 1
+poseProfile: model.humanoid-civilian
+forms: []
+families:
+  Idle:
+    - name: Idle.Breathing
+      duration: 1.8
+      choreography: Quiet centered breathing with a small vertical rise and settle.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.5, value: [0, 0.014, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.5, value: [1.2, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.Attentive
+      duration: 2.1
+      choreography: Slight upright lift and forward attention, then return to neutral.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.35, value: [0, 0.028, 0.012] }
+          - { time: 0.68, value: [0, 0.028, 0.012] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.35, value: [-2.5, 0, 0] }
+          - { time: 0.68, value: [-2.5, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.LookAround
+      duration: 2.4
+      choreography: Calm left-to-right look around without leaving the grounded stance.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [-0.01, 0.004, 0] }
+          - { time: 0.5, value: [0, 0, 0] }
+          - { time: 0.75, value: [0.01, 0.004, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [0, -8, 0] }
+          - { time: 0.5, value: [0, 0, 0] }
+          - { time: 0.75, value: [0, 8, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.WeightShift
+      duration: 2
+      choreography: Ordinary civilian weight transfer left then right with a relaxed return.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [-0.032, 0.004, 0] }
+          - { time: 0.58, value: [0.018, 0.002, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [0, -2, 2.5] }
+          - { time: 0.58, value: [0, 1.5, -1.8] }
+          - { time: 1, value: [0, 0, 0] }
+  WalkForward:
+    - name: WalkForward.Casual
+      duration: 1
+      choreography: Even ordinary walking cadence with mild alternating body sway.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [-0.018, 0.014, 0.018] }
+          - { time: 0.5, value: [0, 0, 0] }
+          - { time: 0.75, value: [0.018, 0.014, 0.018] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [1.5, -3, -1.5] }
+          - { time: 0.5, value: [0, 0, 0] }
+          - { time: 0.75, value: [1.5, 3, 1.5] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: WalkForward.Brisk
+      duration: 0.72
+      choreography: Faster purposeful walk with slightly higher rise and forward bias.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [-0.022, 0.025, 0.03] }
+          - { time: 0.5, value: [0, 0.004, 0] }
+          - { time: 0.75, value: [0.022, 0.025, 0.03] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [-2, -5, -2] }
+          - { time: 0.5, value: [0, 0, 0] }
+          - { time: 0.75, value: [-2, 5, 2] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: WalkForward.Careful
+      duration: 1.25
+      choreography: Short cautious steps with reduced rise and restrained lateral motion.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.3, value: [-0.012, 0.008, 0.012] }
+          - { time: 0.6, value: [0.01, 0.006, 0.016] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.3, value: [2.5, -2, -1] }
+          - { time: 0.6, value: [1.5, 2, 1] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: WalkForward.Tired
+      duration: 1.35
+      choreography: Slower heavy civilian walk with a modest forward stoop and low rise.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [-0.02, 0.008, 0.018] }
+          - { time: 0.58, value: [0.016, 0.004, 0.014] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [5, -3, -1.5] }
+          - { time: 0.58, value: [4, 2.5, 1.5] }
+          - { time: 1, value: [0, 0, 0] }

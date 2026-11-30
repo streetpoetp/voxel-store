@@ -1,0 +1,43 @@
+{
+  "Version": 1,
+  "AssetId": "model.town-doctor-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "Runtime comparison keeps four ordinary civilian idle variants distinct through vertical attention, quiet breathing, head/body yaw, and lateral weight placement without introducing combat posture.",
+      "Individual": {
+        "Idle.Attentive": "PASS",
+        "Idle.Breathing": "PASS",
+        "Idle.LookAround": "PASS",
+        "Idle.WeightShift": "PASS"
+      },
+      "Pairwise": [
+        {"Left":"Idle.Attentive","Right":"Idle.Breathing","Outcome":"PASS","Note":"Attentive holds a visibly lifted forward posture while Breathing stays centered and quieter."},
+        {"Left":"Idle.Attentive","Right":"Idle.LookAround","Outcome":"PASS","Note":"Vertical attention differs from the clear left-right scan orientation."},
+        {"Left":"Idle.Attentive","Right":"Idle.WeightShift","Outcome":"PASS","Note":"Attentive remains centered while WeightShift has visible lateral placement."},
+        {"Left":"Idle.Breathing","Right":"Idle.LookAround","Outcome":"PASS","Note":"Centered breathing differs from the rotational look-around motion."},
+        {"Left":"Idle.Breathing","Right":"Idle.WeightShift","Outcome":"PASS","Note":"Breathing remains centered while WeightShift moves the grounded mass laterally."},
+        {"Left":"Idle.LookAround","Right":"Idle.WeightShift","Outcome":"PASS","Note":"LookAround is dominated by yaw while WeightShift is dominated by lateral body placement."}
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "Brisk, Careful, Casual, and Tired are readable civilian locomotion cadences distinguished by rise, lateral amplitude, forward bias, and stoop; none reads as combat movement.",
+      "Individual": {
+        "WalkForward.Brisk": "PASS",
+        "WalkForward.Careful": "PASS",
+        "WalkForward.Casual": "PASS",
+        "WalkForward.Tired": "PASS"
+      },
+      "Pairwise": [
+        {"Left":"WalkForward.Brisk","Right":"WalkForward.Careful","Outcome":"PASS","Note":"Brisk has higher rise and stronger forward bias while Careful uses shorter restrained steps."},
+        {"Left":"WalkForward.Brisk","Right":"WalkForward.Casual","Outcome":"PASS","Note":"Brisk is quicker and more lifted; Casual keeps a moderate even cadence."},
+        {"Left":"WalkForward.Brisk","Right":"WalkForward.Tired","Outcome":"PASS","Note":"Brisk upright lift contrasts with Tired's slower forward stoop."},
+        {"Left":"WalkForward.Careful","Right":"WalkForward.Casual","Outcome":"PASS","Note":"Careful reduces rise and lateral amplitude compared with the more even Casual walk."},
+        {"Left":"WalkForward.Careful","Right":"WalkForward.Tired","Outcome":"PASS","Note":"Careful is restrained but upright while Tired carries a visible forward stoop."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Tired","Outcome":"PASS","Note":"Casual stays balanced and even while Tired is slower and heavier in posture."}
+      ]
+    }
+  ]
+}

@@ -224,6 +224,75 @@ internal static class ModelFoundation
         manifest.Kind != "model" ||
         !string.IsNullOrWhiteSpace(manifest.PoseProfile);
 
+    internal static void ValidateGeneralRoot(VoxelCompilation compilation)
+    {
+        if (compilation.VoxelsPerUnit <= 0)
+            throw new InvalidDataException(
+                "General model voxelsPerUnit must be positive.");
+        if (compilation.Parts.Count == 0)
+            throw new InvalidDataException(
+                "General model must contain at least one authored part.");
+        if (compilation.AssemblyOrigin == null ||
+            string.IsNullOrWhiteSpace(compilation.AssemblyOrigin.PartName))
+        {
+            throw new InvalidDataException(
+                "General model requires one explicit assemblyOrigin root part.");
+        }
+
+        CompiledPart root = compilation.Parts.SingleOrDefault(
+            part => string.Equals(
+                part.Name,
+                compilation.AssemblyOrigin.PartName,
+                StringComparison.Ordinal))
+            ?? throw new InvalidDataException(
+                "General model assemblyOrigin must reference an authored part.");
+        CompiledPart[] roots = compilation.Parts
+            .Where(part => part.ParentName == null)
+            .ToArray();
+        if (roots.Length != 1 ||
+            !string.Equals(
+                roots[0].Name,
+                root.Name,
+                StringComparison.Ordinal))
+        {
+            throw new InvalidDataException(
+                "General model must have one unambiguous root part matching assemblyOrigin.");
+        }
+        if (root.Transform.Translation != default ||
+            root.Transform.Rotation != default)
+        {
+            throw new InvalidDataException(
+                "General model assemblyOrigin root part must use a neutral authored transform.");
+        }
+        if (root.Voxels.Count == 0)
+            throw new InvalidDataException(
+                "General model assemblyOrigin root part must contain voxel geometry.");
+
+        int minX = root.Voxels.Min(voxel => voxel.X);
+        int maxX = root.Voxels.Max(voxel => voxel.X);
+        int minY = root.Voxels.Min(voxel => voxel.Y);
+        int maxY = root.Voxels.Max(voxel => voxel.Y);
+        int minZ = root.Voxels.Min(voxel => voxel.Z);
+        var expectedPivot = new Float3(
+            (minX + maxX + 1) / 2f,
+            (minY + maxY + 1) / 2f,
+            minZ);
+        if (root.Pivot != expectedPivot)
+        {
+            throw new InvalidDataException(
+                $"General model root pivot must be canonical bottom-center " +
+                $"[{expectedPivot.X}, {expectedPivot.Y}, {expectedPivot.Z}], " +
+                $"actual=[{root.Pivot.X}, {root.Pivot.Y}, {root.Pivot.Z}].");
+        }
+
+        if (compilation.Parts.Count == 1 &&
+            !string.Equals(root.Name, "Body", StringComparison.Ordinal))
+        {
+            throw new InvalidDataException(
+                "Standalone general model must use the canonical root part name 'Body'.");
+        }
+    }
+
     private static void ValidateInterfaces(
         AssetInterfaces? interfaces,
         string path)

@@ -11,6 +11,7 @@ internal sealed record PoseApprovalContext(
 
 internal sealed class PoseApproval
 {
+    internal const int CurrentVersion = 2;
     public int Version { get; set; }
     public string PoseSetId { get; set; } = "";
     public int Revision { get; set; }
@@ -99,7 +100,7 @@ internal sealed class PoseApproval
             string expectedFingerprint =
                 Fingerprint(group.Key.PoseSetSha256, context.AdaptationContract);
 
-            if (approval.Version != 1 ||
+            if (approval.Version != CurrentVersion ||
                 approval.Revision != group.Key.Revision ||
                 approval.PoseSetSha256 != group.Key.PoseSetSha256 ||
                 approval.PoseFingerprintSha256 != expectedFingerprint ||

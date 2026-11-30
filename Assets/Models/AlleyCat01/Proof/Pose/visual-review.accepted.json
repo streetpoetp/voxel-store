@@ -1,0 +1,43 @@
+{
+  "Version": 1,
+  "AssetId": "model.alley-cat-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "Runtime comparison shows four restrained ambient-cat idle motions that remain readable across the normalized-phase sequence: centered breathing, mirrored left/right attention, and a distinctly lower forward stretch.",
+      "Individual": {
+        "Idle.Breathing": "PASS",
+        "Idle.LookLeft": "PASS",
+        "Idle.LookRight": "PASS",
+        "Idle.Stretch": "PASS"
+      },
+      "Pairwise": [
+        {"Left":"Idle.Breathing","Right":"Idle.LookLeft","Outcome":"PASS","Note":"Breathing stays centered with a small lift while LookLeft adds a clear leftward offset and turn."},
+        {"Left":"Idle.Breathing","Right":"Idle.LookRight","Outcome":"PASS","Note":"Breathing stays centered while LookRight mirrors the lateral attention motion to the opposite side."},
+        {"Left":"Idle.Breathing","Right":"Idle.Stretch","Outcome":"PASS","Note":"Quiet vertical breathing contrasts strongly with the lower forward extension of Stretch."},
+        {"Left":"Idle.LookLeft","Right":"Idle.LookRight","Outcome":"PASS","Note":"The two attention takes are visibly mirrored in lateral placement and yaw."},
+        {"Left":"Idle.LookLeft","Right":"Idle.Stretch","Outcome":"PASS","Note":"Leftward attention remains upright while Stretch lowers and extends the body forward."},
+        {"Left":"Idle.LookRight","Right":"Idle.Stretch","Outcome":"PASS","Note":"Rightward attention remains upright while Stretch produces a lower forward silhouette."}
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "The comparison sequence separates four grounded locomotion cadences by vertical height, lateral sweep, forward bias, and timing: moderate Casual, low Creep, broader low Slink, and a higher quicker Trot.",
+      "Individual": {
+        "WalkForward.Casual": "PASS",
+        "WalkForward.Creep": "PASS",
+        "WalkForward.Slink": "PASS",
+        "WalkForward.Trot": "PASS"
+      },
+      "Pairwise": [
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Creep","Outcome":"PASS","Note":"Casual has a moderate alternating rise while Creep stays visibly lower with a cautious forward check."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Casual uses smaller regular sway while Slink follows a broader, lower lateral curve."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Casual is restrained and moderate while Trot reaches a noticeably higher, quicker stride phase."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Creep is compact and cautious while Slink carries a longer lateral sweep at low height."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Low cautious Creep contrasts strongly with Trot's higher vertical energy and faster cadence."},
+        {"Left":"WalkForward.Slink","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Slink remains low with broad lateral motion while Trot is higher and more energetic."}
+      ]
+    }
+  ]
+}

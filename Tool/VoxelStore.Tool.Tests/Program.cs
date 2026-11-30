@@ -31,7 +31,41 @@ static void ExpectFailure(Action action, string contains)
 static void RunPoseProfilePolicyTests(string repositoryRoot)
 {
     var policy = PoseProfilePolicy.Load(repositoryRoot);
-    Require(policy.Profiles.Count == 11, "catalog has all eleven approved motion profiles");
+    string[] legacyProfiles =
+    {
+        "avatar.grounded",
+        "avatar.heavy",
+        "avatar.agile",
+        "avatar.floating",
+        "avatar.winged",
+        "avatar.caster",
+        "equipment.blade",
+        "equipment.heavy",
+        "equipment.polearm",
+        "equipment.ranged",
+        "equipment.magical"
+    };
+    string[] generalModelProfiles =
+    {
+        "model.humanoid-combat",
+        "model.humanoid-civilian",
+        "model.creature-grounded-combat",
+        "model.creature-flying-combat",
+        "model.creature-floating-combat",
+        "model.creature-grounded-ambient",
+        "model.creature-flying-ambient"
+    };
+    Require(
+        legacyProfiles.All(policy.Profiles.ContainsKey),
+        "catalog preserves all eleven legacy motion profiles");
+    Require(
+        generalModelProfiles.All(policy.Profiles.ContainsKey),
+        "catalog exposes all seven general-model motion profiles");
+    Require(
+        policy.Profiles.Count ==
+        legacyProfiles.Length +
+        generalModelProfiles.Length,
+        "catalog contains only the expected legacy and general-model motion profiles");
     foreach (var (id, profile) in policy.Profiles)
     {
         foreach (string? form in profile.Kind == "equipment" ? profile.Forms.Cast<string?>() : new string?[] { null })
@@ -496,13 +530,15 @@ static string EquipmentProfileVoxelSpec()
     builder.AppendLine("    transform:");
     builder.AppendLine("      translate: [2, 2, 48]");
     builder.AppendLine("animations:");
-    foreach (string family in new[] { "Idle", "Attack", "Drop" })
-    for (int variant = 0; variant < 4; variant++)
+    foreach (string family in new[] { "Idle", "Cast", "Drop" })
+    foreach ((string name, int variant) in
+             FixtureTakeNames(family)
+                 .Select((name, index) => (name, index)))
     {
-        string name = variant == 0 ? family : family + ".V" + variant;
         bool loop = family == "Idle";
-        float angle = 4f + variant * 7f + (family == "Attack" ? 18f : family == "Drop" ? 32f : 0f);
+        float angle = 4f + variant * 7f + (family == "Cast" ? 18f : family == "Drop" ? 32f : 0f);
         builder.AppendLine("  - clip: " + name);
+        builder.AppendLine("    family: " + family);
         builder.AppendLine("    duration: 1");
         builder.AppendLine("    loop: " + loop.ToString().ToLowerInvariant());
         if (family == "Drop")
@@ -529,24 +565,55 @@ static string EquipmentProfileVoxelSpec()
     return builder.ToString();
 }
 
+static string[] FixtureTakeNames(string family) =>
+    new[]
+    {
+        family + ".Forward",
+        family + ".Reverse",
+        family + ".Wide",
+        family + ".Heavy"
+    };
+
 static void AcceptFixturePoseReview(
     StoreEngine engine,
     string root,
     string assetId,
-    IEnumerable<string>? clipNames = null)
+    IEnumerable<(string Family, string Name)>? clipIdentities = null,
+    bool approveCandidate = false)
 {
     string capture = Path.Combine(
         root,
         "Capture",
         assetId.Replace('.', '_'));
     Directory.CreateDirectory(capture);
-    string[] clips = (clipNames ??
-        new[] { "Idle", "Idle.V1", "Idle.V2", "Idle.V3", "Attack", "Attack.V1", "Attack.V2", "Attack.V3", "Drop", "Drop.V1", "Drop.V2", "Drop.V3" })
-        .OrderBy(x => x, StringComparer.Ordinal)
+    (string Family, string Name)[] identities =
+        (clipIdentities ??
+         new[] { "Idle", "Cast", "Drop" }
+             .SelectMany(family =>
+                 FixtureTakeNames(family)
+                     .Select(name => (family, name))))
+        .OrderBy(x => x.Name, StringComparer.Ordinal)
+        .ToArray();
+    string[] clips = identities
+        .Select(x => x.Name)
         .ToArray();
     PoseProfilePolicy policy = PoseProfilePolicy.Load(root);
+    Hero.Voxel.Tool.CompiledAnimationClip[] compiledClips =
+        identities
+            .Select(identity =>
+                new Hero.Voxel.Tool.CompiledAnimationClip(
+                    identity.Name,
+                    1f,
+                    policy.LoopFor(identity.Family),
+                    Array.Empty<Hero.Voxel.Tool.CompiledAnimationTrack>())
+                {
+                    Family = identity.Family
+                })
+            .ToArray();
     IReadOnlyList<PreviewPlanPoseFamily> comparisons =
-        StoreEngine.BuildPreviewComparisons(clips, policy);
+        StoreEngine.BuildPreviewComparisons(
+            compiledClips,
+            policy);
     var captures = new List<object>();
     foreach (string clip in clips)
     for (int i = 0; i < 2; i++)
@@ -605,6 +672,22 @@ static void AcceptFixturePoseReview(
     File.WriteAllText(
         visualReview,
         PoseVisualReview.Serialize(review));
+    if (approveCandidate)
+    {
+        engine.ApprovePoses(
+            assetId,
+            report,
+            visualReview);
+        SetFixtureStorePolicyVersion(
+            root,
+            3);
+        engine.ComposePoses(
+            assetId,
+            provisional: false,
+            write: true);
+        engine.Generate(
+            assetId);
+    }
     engine.AcceptPoseReview(assetId, report, visualReview);
 }
 static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string repositoryRoot)
@@ -3504,51 +3587,80 @@ static IReadOnlyList<Hero.Voxel.Tool.CompiledAnimationClip> RequiredSemanticClip
     return clips;
 }
 
-PoseTakeIdentity parsedVariant =
-    PoseTakeName.Parse(
-        "Commit.Left.V2",
-        new[] { "Commit.Left" });
+PoseTakeIdentity descriptiveTake =
+    PoseTakeName.Create(
+        "Fall",
+        "Fall.Backward.Heavy",
+        new[] { "Fall" });
 Require(
-    parsedVariant.Family == "Commit.Left" &&
-    parsedVariant.Variant == "V2",
-    "pose parser must keep the complete dotted family opaque and parse only terminal V<n>");
+    descriptiveTake.Family == "Fall" &&
+    descriptiveTake.Name == "Fall.Backward.Heavy",
+    "pose take identity must preserve explicit family and complete dotted name without parsing");
 Require(
-    PoseTakeName.Parse(
+    PoseTakeName.Create(
         "Commit.Left",
-        new[] { "Commit", "Commit.Left" }).Family ==
-        "Commit.Left",
-    "Left must remain part of the declared pose-family name rather than a side qualifier");
-Require(
-    PoseTakeName.Format(
-        "Commit.Left",
-        "V3") == "Commit.Left.V3",
-    "pose formatter must preserve opaque family names and canonical variants");
+        "Release.Heavy",
+        new[] { "Commit", "Commit.Left" }) ==
+        new PoseTakeIdentity(
+            "Commit.Left",
+            "Release.Heavy"),
+    "explicit family membership must not be inferred from take-name segments");
 
 foreach (string invalidName in new[]
          {
-             "Chop.V0",
-             "Chop.V01",
-             "Chop.V-1",
-             "Commit.Left.Heavy",
-             "Chop.V2.Left",
-             "Unknown.V1"
+             "Attack.V2",
+             "Sweep.V3",
+             "Commit.Left.V1"
          })
 {
     ExpectFailure(
-        () => PoseTakeName.Parse(
+        () => PoseTakeName.Create(
+            "Attack",
             invalidName,
-            new[] { "Chop", "Commit.Left" }),
-        "Pose animation clip");
+            new[] { "Attack" }),
+        "terminal V<n>");
 }
+ExpectFailure(
+    () => PoseTakeName.Create(
+        "Sweep",
+        "Sweep",
+        new[] { "Sweep" }),
+    "separately from family");
+ExpectFailure(
+    () => PoseTakeName.Create(
+        "Unknown",
+        "Fall.Backward",
+        new[] { "Fall" }),
+    "not declared");
 
 IReadOnlyList<PoseFamilyCoverage> projectedCoverage =
     PoseTakeName.BuildCoverage(
         new[]
         {
-            "Commit",
-            "Commit.V2",
-            "Commit.Left",
-            "Commit.Left.V2"
+            new Hero.Voxel.Tool.CompiledAnimationClip(
+                "Commit.Forward",
+                1f,
+                false,
+                Array.Empty<Hero.Voxel.Tool.CompiledAnimationTrack>())
+            {
+                Family = "Commit"
+            },
+            new Hero.Voxel.Tool.CompiledAnimationClip(
+                "Commit.Left",
+                1f,
+                false,
+                Array.Empty<Hero.Voxel.Tool.CompiledAnimationTrack>())
+            {
+                Family = "Commit"
+            },
+            new Hero.Voxel.Tool.CompiledAnimationClip(
+                "Release.Heavy",
+                1f,
+                false,
+                Array.Empty<Hero.Voxel.Tool.CompiledAnimationTrack>())
+            {
+                Family = "Commit.Left"
+            }
         },
         new[] { "Commit", "Commit.Left" });
 Require(
@@ -3559,15 +3671,13 @@ PoseFamilyCoverage projectedCommit =
 PoseFamilyCoverage projectedLeft =
     projectedCoverage.Single(x => x.Family == "Commit.Left");
 Require(
-    projectedCommit.Base &&
-    projectedCommit.Variants.SequenceEqual(
-        new[] { "V2" },
+    projectedCommit.Takes.SequenceEqual(
+        new[] { "Commit.Forward", "Commit.Left" },
         StringComparer.Ordinal) &&
-    projectedLeft.Base &&
-    projectedLeft.Variants.SequenceEqual(
-        new[] { "V2" },
+    projectedLeft.Takes.SequenceEqual(
+        new[] { "Release.Heavy" },
         StringComparer.Ordinal),
-    "pose coverage must project only family/base/variant without side-derived fields");
+    "pose coverage must project exact names under explicit families without parsing dotted segments");
 
 static AssetManifest EquipmentManifest(
     string capability = "Hand",
@@ -4461,6 +4571,18 @@ try
     CopyDirectory(
         Path.Combine(repositoryRoot, "Store"),
         Path.Combine(coldStartRoot, "Store"));
+    DeleteTree(
+        Path.Combine(
+            coldStartRoot,
+            "Store",
+            "Poses",
+            "Approvals"));
+    DeleteTree(
+        Path.Combine(
+            coldStartRoot,
+            "Store",
+            "Poses",
+            "Reviews"));
     SetFixtureStorePolicyVersion(coldStartRoot, 2);
     CopyDirectory(
         Path.Combine(repositoryRoot, "Collections"),
@@ -4512,6 +4634,17 @@ Require(
 
 foreach (AssetRecord asset in assets)
 {
+    coldStartEngine.SealReference(
+        asset.Manifest.Id);
+    if (string.Equals(
+            asset.Manifest.Density,
+            "reference-driven",
+            StringComparison.Ordinal))
+    {
+        coldStartEngine.SelectDensity(
+            asset.Manifest.Id,
+            write: true);
+    }
     bool stripped =
         PoseCompositionSource.StripInlineAnimations(
             asset,
@@ -4523,7 +4656,7 @@ foreach (AssetRecord asset in assets)
     PoseCompositionEvidence composition =
         coldStartEngine.ComposePoses(
             asset.Manifest.Id,
-            provisional: false,
+            provisional: true,
             write: true);
 
     Hero.Voxel.Tool.VoxelSpecDocument spec =
@@ -4539,7 +4672,11 @@ foreach (AssetRecord asset in assets)
         coldStartEngine,
         coldStartRoot,
         asset.Manifest.Id,
-        composition.Selections.Select(x => x.Pose));
+        composition.Selections.Select(
+            x => (
+                Family: x.Family,
+                Name: x.Pose)),
+        approveCandidate: true);
     coldStartEngine.Seal(asset.Manifest.Id);
 }
 SetFixtureStorePolicyVersion(coldStartRoot, 3);
@@ -4573,6 +4710,16 @@ File.WriteAllText(
 
 StoreSnapshot obsoleteCompatibility =
     coldStartEngine.Scan(writeDerived: false, writeCompatibility: false);
+string obsoleteCompatibilitySummary =
+    string.Join(
+        "; ",
+        obsoleteCompatibility.Assets
+            .Where(x =>
+                x.Id == "avatar.foundation-guard-01" ||
+                x.Id == "equipment.sword-02" ||
+                x.Id == "equipment.dagger-02")
+            .Select(x =>
+                $"{x.Id}: published={x.Published}, base={x.BasePublished}, failed={x.FailedGate}"));
 Require(
     obsoleteCompatibility.Assets
         .Where(x =>
@@ -4580,7 +4727,8 @@ Require(
             x.Id == "equipment.sword-02" ||
             x.Id == "equipment.dagger-02")
         .All(x => !x.Published && x.FailedGate == "compatibility"),
-    "retired tracked compatibility evidence must fail the affected publication gate before regeneration");
+    "retired tracked compatibility evidence must fail the affected publication gate before regeneration: " +
+    obsoleteCompatibilitySummary);
 
 // Positive deterministic scan and all-pairs animated composition proof.
 StoreSnapshot first =
@@ -4980,6 +5128,13 @@ try
     {
         CopyFile(repositoryRoot, bootstrapRoot, relative);
     }
+    CopyDirectory(
+        Path.Combine(repositoryRoot, "Store", "Poses"),
+        Path.Combine(bootstrapRoot, "Store", "Poses"));
+    DeleteTree(
+        Path.Combine(bootstrapRoot, "Store", "Poses", "Approvals"));
+    DeleteTree(
+        Path.Combine(bootstrapRoot, "Store", "Poses", "Reviews"));
     SetFixtureStorePolicyVersion(bootstrapRoot, 2);
 
     CopyDirectory(
@@ -5003,25 +5158,28 @@ try
             "Assets",
         "Avatars",
             "FoundationGuard01"));
-    RestoreLegacyFixtureInlineAnimations(
-        Path.Combine(bootstrapRoot, "Assets"));
     StripPoseManagedProof(Path.Combine(bootstrapRoot, "Assets"));
 
     var bootstrapEngine =
         new StoreEngine(bootstrapRoot, resolution.Root);
     AssetRecord bootstrapAvatar =
         bootstrapEngine.DiscoverAssets().Single();
-    Hero.Voxel.Tool.VoxelCompilation bootstrapCompiled =
-        Hero.Voxel.Tool.VoxelSpecCompiler.Compile(
-            Hero.Voxel.Tool.VoxelSpecYaml.LoadSpec(
-                bootstrapAvatar.SourceBase + ".voxel.yaml"),
-            Hero.Voxel.Tool.VoxelSpecYaml.LoadPalette(
-                bootstrapAvatar.PalettePath));
+    bootstrapEngine.SealReference(
+        bootstrapAvatar.Manifest.Id);
+    PoseCompositionEvidence bootstrapComposition =
+        bootstrapEngine.ComposePoses(
+            bootstrapAvatar.Manifest.Id,
+            provisional: true,
+            write: true);
     AcceptFixturePoseReview(
         bootstrapEngine,
         bootstrapRoot,
         bootstrapAvatar.Manifest.Id,
-        bootstrapCompiled.Animations.Select(x => x.Name));
+        bootstrapComposition.Selections.Select(
+            x => (
+                Family: x.Family,
+                Name: x.Pose)),
+        approveCandidate: true);
     bootstrapEngine.Seal(bootstrapAvatar.Manifest.Id);
     StoreSnapshot bootstrap =
         bootstrapEngine.Scan(false, false);
@@ -5053,6 +5211,10 @@ try
     CopyDirectory(
         Path.Combine(repositoryRoot, "Store"),
         Path.Combine(fullCatalogRoot, "Store"));
+    DeleteTree(
+        Path.Combine(fullCatalogRoot, "Store", "Poses", "Approvals"));
+    DeleteTree(
+        Path.Combine(fullCatalogRoot, "Store", "Poses", "Reviews"));
     SetFixtureStorePolicyVersion(fullCatalogRoot, 2);
     CopyDirectory(
         Path.Combine(repositoryRoot, "Collections"),
@@ -5135,25 +5297,37 @@ try
             StringComparison.Ordinal);
         File.WriteAllText(manifestPath, manifest);
     }
-    RestoreLegacyFixtureInlineAnimations(
-        Path.Combine(fullCatalogRoot, "Assets"));
     StripPoseManagedProof(Path.Combine(fullCatalogRoot, "Assets"));
 
     IReadOnlyList<AssetRecord> fullAssets =
         fullEngine.DiscoverAssets();
     foreach (AssetRecord asset in fullAssets)
     {
-        Hero.Voxel.Tool.VoxelCompilation compiled =
-            Hero.Voxel.Tool.VoxelSpecCompiler.Compile(
-                Hero.Voxel.Tool.VoxelSpecYaml.LoadSpec(
-                    asset.SourceBase + ".voxel.yaml"),
-                Hero.Voxel.Tool.VoxelSpecYaml.LoadPalette(
-                    asset.PalettePath));
+        fullEngine.SealReference(
+            asset.Manifest.Id);
+        if (string.Equals(
+                asset.Manifest.Density,
+                "reference-driven",
+                StringComparison.Ordinal))
+        {
+            fullEngine.SelectDensity(
+                asset.Manifest.Id,
+                write: true);
+        }
+        PoseCompositionEvidence composition =
+            fullEngine.ComposePoses(
+                asset.Manifest.Id,
+                provisional: true,
+                write: true);
         AcceptFixturePoseReview(
             fullEngine,
             fullCatalogRoot,
             asset.Manifest.Id,
-            compiled.Animations.Select(x => x.Name));
+            composition.Selections.Select(
+                x => (
+                    Family: x.Family,
+                    Name: x.Pose)),
+            approveCandidate: true);
         fullEngine.Seal(asset.Manifest.Id);
     }
 
@@ -5161,22 +5335,28 @@ try
         fullEngine.Scan(false, true);
     AssetRecord fullAvatar =
         fullAssets.Single(x => x.Manifest.Kind == "avatar");
+    PoseProfilePolicy fullPosePolicy =
+        PoseProfilePolicy.Load(fullCatalogRoot);
+    var fullPoseWorkflow =
+        new PoseWorkflow(
+            fullCatalogRoot,
+            new HeroVoxelProvider(
+                fullCatalogRoot,
+                resolution.Root));
     Hero.Voxel.Tool.VoxelCompilation fullAvatarCompilation =
-        Hero.Voxel.Tool.VoxelSpecCompiler.Compile(
-            Hero.Voxel.Tool.VoxelSpecYaml.LoadSpec(
-                fullAvatar.SourceBase + ".voxel.yaml"),
-            Hero.Voxel.Tool.VoxelSpecYaml.LoadPalette(
-                fullAvatar.PalettePath));
+        fullPoseWorkflow.Validate(
+            fullAvatar,
+            fullPosePolicy,
+            allowProvisional: false).Compilation;
     int expectedFullCompatibility =
         fullAssets.Where(x => x.Manifest.Kind == "equipment")
             .Sum(asset =>
             {
                 Hero.Voxel.Tool.VoxelCompilation equipmentCompilation =
-                    Hero.Voxel.Tool.VoxelSpecCompiler.Compile(
-                        Hero.Voxel.Tool.VoxelSpecYaml.LoadSpec(
-                            asset.SourceBase + ".voxel.yaml"),
-                        Hero.Voxel.Tool.VoxelSpecYaml.LoadPalette(
-                            asset.PalettePath));
+                    fullPoseWorkflow.Validate(
+                        asset,
+                        fullPosePolicy,
+                        allowProvisional: false).Compilation;
                 return StoreEngine.BuildCompatibilitySamples(
                     fullAvatarCompilation,
                     equipmentCompilation).Count * 2;
@@ -5415,6 +5595,7 @@ PoseLibraryTests.Run(repositoryRoot);
 PoseVisualReviewTests.Run();
 PoseWorkflowIntegrationTests.Run(repositoryRoot);
 GeneralModelFoundationTests.Run(repositoryRoot);
+FocusedMaintenanceTests.Run(repositoryRoot);
 
 Console.WriteLine(
     $"PASS: {coldStartAssetCount} cold-start assets, healthy={coldStartHealthy}, " +

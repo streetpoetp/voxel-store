@@ -6,7 +6,7 @@ poseProfile: equipment.magical
 forms: [staff]
 families:
   Idle:
-    - name: Idle
+    - name: Idle.Sway
       duration: 2.5
       choreography: Staff ritual sway around the socket.
       position:
@@ -21,7 +21,7 @@ families:
           - { time: 0.3, value: [4, -8, 5] }
           - { time: 0.62, value: [-2, 7, -4] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V1
+    - name: Idle.SideShift
       duration: 3
       choreography: Hold the staff outward as if maintaining a ward.
       position:
@@ -36,7 +36,7 @@ families:
           - { time: 0.3, value: [0, -16, -8] }
           - { time: 0.68, value: [0, -16, -8] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V2
+    - name: Idle.Scan
       duration: 3.3
       choreography: Trace a slow left-right ritual arc.
       position:
@@ -50,7 +50,7 @@ families:
           - { time: 0.52, value: [0, 5, 0] }
           - { time: 0.78, value: [0, 25, -6] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V3
+    - name: Idle.ReadyLift
       duration: 2
       choreography: Lift the staff in a short channeling pulse and settle.
       position:
@@ -66,8 +66,8 @@ families:
           - { time: 0.2, value: [-14, 0, 0] }
           - { time: 0.7, value: [6, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-  Attack:
-    - name: Attack
+  Cast:
+    - name: Cast.Forward
       duration: 0.78
       choreography: Drive the staff forward in a focused casting thrust.
       position:
@@ -83,7 +83,7 @@ families:
           - { time: 0.2, value: [-12, 0, 0] }
           - { time: 0.48, value: [22, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V1
+    - name: Cast.LateralArc
       duration: 0.92
       choreography: Sweep the staff across a broad casting arc.
       position:
@@ -99,7 +99,7 @@ families:
           - { time: 0.24, value: [-8, -55, 12] }
           - { time: 0.52, value: [16, 70, -14] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V2
+    - name: Cast.Vertical
       duration: 1
       choreography: Raise the staff overhead and snap a vertical cast downward.
       position:
@@ -115,7 +115,7 @@ families:
           - { time: 0.24, value: [-50, 0, 0] }
           - { time: 0.52, value: [48, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V3
+    - name: Cast.Orbit
       duration: 1.14
       choreography: Orbit the staff around the caster then finish with a diagonal release.
       position:
@@ -135,7 +135,7 @@ families:
           - { time: 0.82, value: [20, 330, 0] }
           - { time: 1, value: [0, 360, 0] }
   Drop:
-    - name: Drop
+    - name: Drop.ForwardTip
       duration: 0.918
       choreography: Staff release, tip forward, then settle relative to Mount.
       terminalIntent: relative-settle
@@ -157,7 +157,7 @@ families:
           - { time: 0.18, value: 0.75 }
           - { time: 0.55, value: 0.25 }
           - { time: 1, value: 0 }
-    - name: Drop.V1
+    - name: Drop.SideTumble
       duration: 1.08
       choreography: Staff release sideways, tumble once, and settle on another face.
       terminalIntent: relative-settle
@@ -179,7 +179,7 @@ families:
           - { time: 0.2, value: 0.7 }
           - { time: 0.6, value: 0.18 }
           - { time: 1, value: 0 }
-    - name: Drop.V2
+    - name: Drop.FlatSettle
       duration: 0.7776000000000001
       choreography: Staff short vertical release with a fast flat-side settle.
       terminalIntent: relative-settle
@@ -201,7 +201,7 @@ families:
           - { time: 0.14, value: 0.55 }
           - { time: 0.48, value: 0.1 }
           - { time: 1, value: 0 }
-    - name: Drop.V3
+    - name: Drop.EndOverEnd
       duration: 1.296
       choreography: Staff release with a slow end-over-end spin before settling.
       terminalIntent: relative-settle

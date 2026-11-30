@@ -75,6 +75,9 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains(
                 "\"name\": \"pose-gallery\"",
                 json);
+            StringAssert.Contains(
+                "\"name\": \"model-reviewer\"",
+                json);
             StringAssert.DoesNotContain(
                 "mutable-streamed-actor-" + "gallery",
                 json);
@@ -220,6 +223,89 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.AreEqual(
                 "Assets/__VoxelStorePreview/Baked/Models/TownHall01",
                 paths.OutputDirectory);
+        }
+
+        [Test]
+        public void GeneralModelRootUsesModelsCatalogAndDoesNotRequireHolder()
+        {
+            var unit = new PreviewUnitContract
+            {
+                Id = "model.bone-sentinel-01",
+                Kind = "model",
+                SourceBase =
+                    "Assets/Models/BoneSentinel01/Source/BoneSentinel01",
+                ParentSockets = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Hand",
+                        Side = "Right",
+                        Frame = "Equip.Hand.Right.0"
+                    }
+                },
+                ChildAnchors =
+                    Array.Empty<PreviewInterfaceContract>()
+            };
+
+            Assert.AreEqual(
+                "Models",
+                VoxelPreviewPreparation.CatalogForKind(unit));
+            Assert.IsTrue(
+                VoxelPreviewPreparation.IsRootSubject(unit));
+            Assert.IsFalse(
+                VoxelPreviewPreparation.IsAttachedSubject(unit));
+        }
+
+        [Test]
+        public void GenericAttachmentBindingUsesCompatiblePlannedInterfaces()
+        {
+            var holder = new PreviewUnitContract
+            {
+                Id = "model.holder",
+                Kind = "model",
+                ParentSockets = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Hand",
+                        Side = "Right",
+                        Frame = "Hand.Right"
+                    }
+                },
+                ChildAnchors =
+                    Array.Empty<PreviewInterfaceContract>()
+            };
+            var child = new PreviewUnitContract
+            {
+                Id = "model.child",
+                Kind = "model",
+                ParentSockets =
+                    Array.Empty<PreviewInterfaceContract>(),
+                ChildAnchors = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Hand",
+                        Side = "Any",
+                        Frame = "Mount"
+                    }
+                }
+            };
+
+            Assert.IsTrue(
+                VoxelPreviewPreparation.IsAttachedSubject(child));
+            Assert.IsTrue(
+                VoxelPreviewPreparation.TryResolveAttachmentBinding(
+                    child,
+                    new[] { child, holder },
+                    out PreviewAttachmentBinding binding));
+            Assert.AreSame(holder, binding.Holder);
+            Assert.AreEqual(
+                "Hand.Right",
+                binding.ParentSocket);
+            Assert.AreEqual(
+                "Mount",
+                binding.ChildAnchor);
         }
 
         [Test]
@@ -568,11 +654,19 @@ namespace VoxelStore.Preview.Editor.Tests
                     equipment,
                     "Equip.Hand.Right.0",
                     "Mount");
-                actor.RootTrack.Select(new[] { "Idle" });
+                VoxelActorResolvedClip bodyPose =
+                    actor.RootTrack.ResolveRequired(
+                        new[] { "Idle.ReadyLift" });
+                Assert.AreEqual("Idle", bodyPose.Clip.Family);
+                actor.RootTrack.Play(bodyPose, true);
                 actor.RootTrack.SampleNormalized(0.5f);
                 VoxelModelAnimationTrack equipmentTrack =
                     actor.GetAttachmentTrack(binding);
-                equipmentTrack.Select(new[] { "Idle" });
+                VoxelActorResolvedClip equipmentPose =
+                    equipmentTrack.ResolveRequired(
+                        new[] { "Idle.Sway" });
+                Assert.AreEqual("Idle", equipmentPose.Clip.Family);
+                equipmentTrack.Play(equipmentPose, true);
                 equipmentTrack.SampleNormalized(0.5f);
                 actor.Refresh();
 

@@ -14,11 +14,11 @@ internal static class PoseProfileResolutionTests
             Kind = "avatar",
             Required =
             {
-                "Idle",
-                "WalkForward",
-                "Attack",
-                "Hit",
-                "Death"
+                 "Idle",
+                 "WalkForward",
+                 "Commit",
+                 "Recoil",
+                 "Collapse"
             }
         };
         PoseProfileResolution avatar =
@@ -32,7 +32,7 @@ internal static class PoseProfileResolutionTests
         Require(avatarCandidates.Contains("avatar.grounded") &&
                 avatarCandidates.Contains("avatar.heavy") &&
                 avatarCandidates.Contains("avatar.agile") &&
-                avatarCandidates.Contains("avatar.caster"),
+                !avatarCandidates.Contains("avatar.caster"),
             "structurally compatible avatar profiles are enumerated without auto-selection");
 
         PoseProfileResolution heavy =
@@ -49,7 +49,7 @@ internal static class PoseProfileResolutionTests
         {
             Kind = "equipment",
             Form = "club",
-            Required = { "Idle", "Attack", "Drop" }
+            Required = { "Idle", "Swing", "Drop" }
         };
         PoseProfileResolution equipment =
             resolver.Analyze(equipmentIntent);
@@ -77,7 +77,7 @@ internal static class PoseProfileResolutionTests
         var unknownFamily = new PoseProfileIntent
         {
             Kind = "avatar",
-            Required = { "Idle", "Attack", "Bite" }
+            Required = { "Idle", "Commit", "Bite" }
         };
         PoseProfileResolution familyBlock =
             resolver.Analyze(unknownFamily);
@@ -95,7 +95,7 @@ internal static class PoseProfileResolutionTests
         var newProfileIntent = new PoseProfileIntent
         {
             Kind = "avatar",
-            Required = { "Idle", "Attack", "Hit", "Death" },
+            Required = { "Idle", "Commit", "Recoil", "Collapse" },
             ProposedProfile = "avatar.crawling"
         };
         PoseProfileResolution create =
@@ -111,8 +111,8 @@ internal static class PoseProfileResolutionTests
             () => resolver.Resolve(
                 new PoseProfileIntent
                 {
-                    Kind = "avatar",
-                    Required = { "Idle", "Attack", "Hit", "Death" },
+                     Kind = "avatar",
+                     Required = { "Idle", "Commit", "Recoil", "Collapse" },
                     ProposedProfile = "bad id"
                 },
                 "create-profile"),
@@ -277,9 +277,9 @@ internal static class PoseProfileResolutionTests
                     Profile = "equipment.flexible",
                     Kind = "equipment",
                     Forms = { "chain" },
-                    Required = { "Idle", "Attack", "Drop" },
+                    Required = { "Idle", "Swing", "Drop" },
                     Brief =
-                        "Flexible-weight anticipation, attack path and release."
+                        "Flexible-weight anticipation, swing path and release."
                 };
             PoseProfileMutationResult created =
                 editor.CreateProfile(
@@ -370,7 +370,7 @@ internal static class PoseProfileResolutionTests
                         Profile = "avatar.bad-forms",
                         Kind = "avatar",
                         Forms = { "spider" },
-                        Required = { "Idle", "Attack" },
+                        Required = { "Idle", "Commit" },
                         Brief = "Invalid avatar form fixture."
                     },
                     Array.Empty<AssetManifest>(),
@@ -382,7 +382,7 @@ internal static class PoseProfileResolutionTests
                     {
                         Profile = "equipment.no-form",
                         Kind = "equipment",
-                        Required = { "Idle", "Attack", "Drop" },
+                        Required = { "Idle", "Swing", "Drop" },
                         Brief = "Missing form fixture."
                     },
                     Array.Empty<AssetManifest>(),
@@ -394,7 +394,7 @@ internal static class PoseProfileResolutionTests
                     {
                         Profile = "avatar.no-brief",
                         Kind = "avatar",
-                        Required = { "Idle", "Attack" }
+                        Required = { "Idle", "Commit" }
                     },
                     Array.Empty<AssetManifest>(),
                     write: true),
@@ -477,7 +477,7 @@ internal static class PoseProfileResolutionTests
             })
             .Select(group => new PoseApproval
             {
-                Version = 1,
+                Version = PoseApproval.CurrentVersion,
                 PoseSetId = group.Key.Id,
                 Revision = group.Key.Revision,
                 PoseSetSha256 = group.Key.PoseSetSha256,

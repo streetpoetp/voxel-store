@@ -5,145 +5,145 @@
   "Families": [
     {
       "Family": "Idle",
-      "Summary": "Axe idle takes show heavy pendulum sway, outside hold, guarded scan, and readiness lift.",
+      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Axe idle takes show heavy pendulum sway, outside hold, guarded scan, and readiness lift.",
       "Individual": {
-        "Idle": "PASS",
-        "Idle.V1": "PASS",
-        "Idle.V2": "PASS",
-        "Idle.V3": "PASS"
+        "Idle.Sway": "PASS",
+        "Idle.SideShift": "PASS",
+        "Idle.Scan": "PASS",
+        "Idle.ReadyLift": "PASS"
       },
       "Pairwise": [
         {
-          "Left": "Idle",
-          "Right": "Idle.V1",
+          "Left": "Idle.Sway",
+          "Right": "Idle.SideShift",
           "Outcome": "PASS",
-          "Note": "small socket-relative sway versus held side lean; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. small socket-relative sway versus held side lean; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Idle",
-          "Right": "Idle.V2",
+          "Left": "Idle.Sway",
+          "Right": "Idle.Scan",
           "Outcome": "PASS",
-          "Note": "small socket-relative sway versus slow yaw/aim scan; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. small socket-relative sway versus slow yaw/aim scan; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Idle",
-          "Right": "Idle.V3",
+          "Left": "Idle.Sway",
+          "Right": "Idle.ReadyLift",
           "Outcome": "PASS",
-          "Note": "small socket-relative sway versus brief readiness lift; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. small socket-relative sway versus brief readiness lift; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Idle.V1",
-          "Right": "Idle.V2",
+          "Left": "Idle.SideShift",
+          "Right": "Idle.Scan",
           "Outcome": "PASS",
-          "Note": "held side lean versus slow yaw/aim scan; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. held side lean versus slow yaw/aim scan; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Idle.V1",
-          "Right": "Idle.V3",
+          "Left": "Idle.SideShift",
+          "Right": "Idle.ReadyLift",
           "Outcome": "PASS",
-          "Note": "held side lean versus brief readiness lift; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. held side lean versus brief readiness lift; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Idle.V2",
-          "Right": "Idle.V3",
+          "Left": "Idle.Scan",
+          "Right": "Idle.ReadyLift",
           "Outcome": "PASS",
-          "Note": "slow yaw/aim scan versus brief readiness lift; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. slow yaw/aim scan versus brief readiness lift; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         }
       ]
     },
     {
-      "Family": "Attack",
-      "Summary": "Axe attacks separate chop, lateral sweep, rising strike, and the detached throw/return trajectory; V3 is visibly away from the moving holder at mid-phase and returns late.",
+      "Family": "Swing",
+      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Axe attacks separate chop, lateral sweep, rising strike, and the detached throw/return trajectory; V3 is visibly away from the moving holder at mid-phase and returns late.",
       "Individual": {
-        "Attack": "PASS",
-        "Attack.V1": "PASS",
-        "Attack.V2": "PASS",
-        "Attack.V3": "PASS"
+        "Chop.Downward": "PASS",
+        "Sweep.Horizontal": "PASS",
+        "Strike.Rising": "PASS",
+        "Throw.Return": "PASS"
       },
       "Pairwise": [
         {
-          "Left": "Attack",
-          "Right": "Attack.V1",
+          "Left": "Chop.Downward",
+          "Right": "Sweep.Horizontal",
           "Outcome": "PASS",
-          "Note": "straight forward/down chop versus wide left-to-right sweep; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. straight forward/down chop versus wide left-to-right sweep; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Attack",
-          "Right": "Attack.V2",
+          "Left": "Chop.Downward",
+          "Right": "Strike.Rising",
           "Outcome": "PASS",
-          "Note": "straight forward/down chop versus low-to-high rising strike; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. straight forward/down chop versus low-to-high rising strike; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Attack",
-          "Right": "Attack.V3",
+          "Left": "Chop.Downward",
+          "Right": "Throw.Return",
           "Outcome": "PASS",
-          "Note": "straight forward/down chop versus detached fly-to-target arc and return to socket; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. straight forward/down chop versus detached fly-to-target arc and return to socket; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Attack.V1",
-          "Right": "Attack.V2",
+          "Left": "Sweep.Horizontal",
+          "Right": "Strike.Rising",
           "Outcome": "PASS",
-          "Note": "wide left-to-right sweep versus low-to-high rising strike; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. wide left-to-right sweep versus low-to-high rising strike; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Attack.V1",
-          "Right": "Attack.V3",
+          "Left": "Sweep.Horizontal",
+          "Right": "Throw.Return",
           "Outcome": "PASS",
-          "Note": "wide left-to-right sweep versus detached fly-to-target arc and return to socket; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. wide left-to-right sweep versus detached fly-to-target arc and return to socket; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Attack.V2",
-          "Right": "Attack.V3",
+          "Left": "Strike.Rising",
+          "Right": "Throw.Return",
           "Outcome": "PASS",
-          "Note": "low-to-high rising strike versus detached fly-to-target arc and return to socket; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. low-to-high rising strike versus detached fly-to-target arc and return to socket; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         }
       ]
     },
     {
       "Family": "Drop",
-      "Summary": "Axe drops visibly separate forward tip, side tumble, fast flat settle, and slow end-over-end settle.",
+      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Axe drops visibly separate forward tip, side tumble, fast flat settle, and slow end-over-end settle.",
       "Individual": {
-        "Drop": "PASS",
-        "Drop.V1": "PASS",
-        "Drop.V2": "PASS",
-        "Drop.V3": "PASS"
+        "Drop.ForwardTip": "PASS",
+        "Drop.SideTumble": "PASS",
+        "Drop.FlatSettle": "PASS",
+        "Drop.EndOverEnd": "PASS"
       },
       "Pairwise": [
         {
-          "Left": "Drop",
-          "Right": "Drop.V1",
+          "Left": "Drop.ForwardTip",
+          "Right": "Drop.SideTumble",
           "Outcome": "PASS",
-          "Note": "forward tip and settle versus sideways tumble and settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. forward tip and settle versus sideways tumble and settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Drop",
-          "Right": "Drop.V2",
+          "Left": "Drop.ForwardTip",
+          "Right": "Drop.FlatSettle",
           "Outcome": "PASS",
-          "Note": "forward tip and settle versus fast vertical release to a flat settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. forward tip and settle versus fast vertical release to a flat settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Drop",
-          "Right": "Drop.V3",
+          "Left": "Drop.ForwardTip",
+          "Right": "Drop.EndOverEnd",
           "Outcome": "PASS",
-          "Note": "forward tip and settle versus slow end-over-end spin before settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. forward tip and settle versus slow end-over-end spin before settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Drop.V1",
-          "Right": "Drop.V2",
+          "Left": "Drop.SideTumble",
+          "Right": "Drop.FlatSettle",
           "Outcome": "PASS",
-          "Note": "sideways tumble and settle versus fast vertical release to a flat settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. sideways tumble and settle versus fast vertical release to a flat settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Drop.V1",
-          "Right": "Drop.V3",
+          "Left": "Drop.SideTumble",
+          "Right": "Drop.EndOverEnd",
           "Outcome": "PASS",
-          "Note": "sideways tumble and settle versus slow end-over-end spin before settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. sideways tumble and settle versus slow end-over-end spin before settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Drop.V2",
-          "Right": "Drop.V3",
+          "Left": "Drop.FlatSettle",
+          "Right": "Drop.EndOverEnd",
           "Outcome": "PASS",
-          "Note": "fast vertical release to a flat settle versus slow end-over-end spin before settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. fast vertical release to a flat settle versus slow end-over-end spin before settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         }
       ]
     }

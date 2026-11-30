@@ -6,7 +6,7 @@ poseProfile: equipment.heavy
 forms: [hammer, mace, war-pick]
 families:
   Idle:
-    - name: Idle
+    - name: Idle.Sway
       duration: 2.4
       choreography: Heavy weapon small grip-relative breathing sway.
       position:
@@ -21,7 +21,7 @@ families:
           - { time: 0.3, value: [2, -4, 3] }
           - { time: 0.65, value: [-1, 3, -2] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V1
+    - name: Idle.SideShift
       duration: 3
       choreography: Heavy weapon held side lean and return.
       position:
@@ -36,7 +36,7 @@ families:
           - { time: 0.28, value: [0, -7, -6] }
           - { time: 0.65, value: [0, -7, -6] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V2
+    - name: Idle.Scan
       duration: 3.36
       choreography: Heavy weapon slow aim-like yaw scan.
       position:
@@ -50,7 +50,7 @@ families:
           - { time: 0.55, value: [0, 8, 0] }
           - { time: 0.78, value: [0, 14, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V3
+    - name: Idle.ReadyLift
       duration: 2.04
       choreography: Heavy weapon brief alert lift and settle.
       position:
@@ -66,8 +66,8 @@ families:
           - { time: 0.2, value: [-5, 0, 0] }
           - { time: 0.68, value: [3, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-  Attack:
-    - name: Attack
+  Swing:
+    - name: Smash.Overhead
       duration: 0.9
       choreography: Weighty overhead smash with a long anticipation.
       position:
@@ -84,7 +84,7 @@ families:
           - { time: 0.58, value: [58, 0, 0] }
           - { time: 0.78, value: [22, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V1
+    - name: Smash.Side
       duration: 1
       choreography: Loaded side smash through a broad arc.
       position:
@@ -101,7 +101,7 @@ families:
           - { time: 0.58, value: [18, 62, -18] }
           - { time: 0.8, value: [6, 25, -6] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V2
+    - name: Strike.Rising
       duration: 1.05
       choreography: Low dip into a heavy rising strike.
       position:
@@ -118,7 +118,7 @@ families:
           - { time: 0.52, value: [-42, -10, 18] }
           - { time: 0.72, value: [-16, -4, 7] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V3
+    - name: Swing.DoubleDrive
       duration: 1.25
       choreography: Two-stage heavy swing with a paused recovery and second drive.
       position:
@@ -140,7 +140,7 @@ families:
           - { time: 0.86, value: [32, 16, -6] }
           - { time: 1, value: [0, 0, 0] }
   Drop:
-    - name: Drop
+    - name: Drop.ForwardTip
       duration: 1.003
       choreography: Heavy weapon release, tip forward, then settle relative to Mount.
       terminalIntent: relative-settle
@@ -162,7 +162,7 @@ families:
           - { time: 0.18, value: 0.75 }
           - { time: 0.55, value: 0.25 }
           - { time: 1, value: 0 }
-    - name: Drop.V1
+    - name: Drop.SideTumble
       duration: 1.18
       choreography: Heavy weapon release sideways, tumble once, and settle on another face.
       terminalIntent: relative-settle
@@ -184,7 +184,7 @@ families:
           - { time: 0.2, value: 0.7 }
           - { time: 0.6, value: 0.18 }
           - { time: 1, value: 0 }
-    - name: Drop.V2
+    - name: Drop.FlatSettle
       duration: 0.8495999999999999
       choreography: Heavy weapon short vertical release with a fast flat-side settle.
       terminalIntent: relative-settle
@@ -206,7 +206,7 @@ families:
           - { time: 0.14, value: 0.55 }
           - { time: 0.48, value: 0.1 }
           - { time: 1, value: 0 }
-    - name: Drop.V3
+    - name: Drop.EndOverEnd
       duration: 1.416
       choreography: Heavy weapon release with a slow end-over-end spin before settling.
       terminalIntent: relative-settle

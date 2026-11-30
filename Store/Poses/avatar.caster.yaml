@@ -5,7 +5,7 @@ revision: 1
 poseProfile: avatar.caster
 families:
   Idle:
-    - name: Idle
+    - name: Idle.Sway
       duration: 2.8
       choreography: Ritual breathing with a slow forward-back sway.
       position:
@@ -20,7 +20,7 @@ families:
           - { time: 0.3, value: [3, -5, 0] }
           - { time: 0.62, value: [-2, 6, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V1
+    - name: Idle.SideShift
       duration: 3.4
       choreography: Hold a sideward ritual lean before returning to center.
       position:
@@ -35,7 +35,7 @@ families:
           - { time: 0.28, value: [0, -12, -6] }
           - { time: 0.66, value: [0, -12, -6] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V2
+    - name: Idle.Scan
       duration: 3.7
       choreography: Measured left-right arc as if surveying a ritual circle.
       position:
@@ -49,7 +49,7 @@ families:
           - { time: 0.52, value: [0, 4, 0] }
           - { time: 0.76, value: [0, 22, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V3
+    - name: Idle.ReadyLift
       duration: 2.2
       choreography: Brief channeling rise followed by a controlled settle.
       position:
@@ -66,7 +66,7 @@ families:
           - { time: 0.68, value: [4, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
   WalkForward:
-    - name: WalkForward
+    - name: WalkForward.Bounce
       duration: 1.05
       choreography: Measured robe-like glide-step with small alternating sway.
       position:
@@ -82,7 +82,7 @@ families:
           - { time: 0.25, value: [3, -4, 3] }
           - { time: 0.75, value: [3, 4, -3] }
           - { time: 1, value: [1, 0, 0] }
-    - name: WalkForward.V1
+    - name: WalkForward.LongStride
       duration: 1.28
       choreography: Long controlled step with a calm forward lean.
       position:
@@ -98,7 +98,7 @@ families:
           - { time: 0.2, value: [-4, 0, 0] }
           - { time: 0.48, value: [7, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: WalkForward.V2
+    - name: WalkForward.QuickShuffle
       duration: 0.88
       choreography: Quick double ritual step without breaking posture.
       position:
@@ -115,7 +115,7 @@ families:
           - { time: 0.16, value: [3, -6, 2] }
           - { time: 0.54, value: [3, 6, -2] }
           - { time: 1, value: [2, 0, 0] }
-    - name: WalkForward.V3
+    - name: WalkForward.Cautious
       duration: 1.46
       choreography: Cautious diagonal step with two deliberate balance pauses.
       position:
@@ -133,8 +133,8 @@ families:
           - { time: 0.42, value: [4, -4, 2] }
           - { time: 0.66, value: [0, 7, -4] }
           - { time: 1, value: [0, 0, 0] }
-  Attack:
-    - name: Attack
+  Cast:
+    - name: Cast.Forward
       duration: 0.9
       choreography: Gather energy backward then drive a focused cast forward.
       position:
@@ -151,7 +151,7 @@ families:
           - { time: 0.48, value: [-5, 0, 0] }
           - { time: 0.68, value: [22, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V1
+    - name: Cast.LateralArc
       duration: 1.02
       choreography: Trace a broad lateral casting arc and release across the body.
       position:
@@ -167,7 +167,7 @@ families:
           - { time: 0.28, value: [-5, -42, 8] }
           - { time: 0.56, value: [10, 52, -8] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V2
+    - name: Cast.Vertical
       duration: 1.14
       choreography: Lift into a vertical channel and release downward.
       position:
@@ -185,7 +185,7 @@ families:
           - { time: 0.48, value: [-22, 0, 0] }
           - { time: 0.66, value: [30, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V3
+    - name: Cast.DoublePulse
       duration: 1.28
       choreography: Feint one cast, rotate to the other side, then release a second pulse.
       position:
@@ -204,8 +204,8 @@ families:
           - { time: 0.52, value: [-5, 28, 0] }
           - { time: 0.72, value: [24, -8, 0] }
           - { time: 1, value: [0, 0, 0] }
-  Hit:
-    - name: Hit
+  Recoil:
+    - name: Recoil.Backward
       duration: 0.46
       choreography: Controlled backward recoil while keeping ritual posture.
       position:
@@ -219,7 +219,7 @@ families:
           - { time: 0, value: [0, 0, 0] }
           - { time: 0.18, value: [-17, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Hit.V1
+    - name: Recoil.Side
       duration: 0.62
       choreography: Side displacement with a measured correction.
       position:
@@ -233,7 +233,7 @@ families:
           - { time: 0, value: [0, 0, 0] }
           - { time: 0.18, value: [0, 6, -20] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Hit.V2
+    - name: Recoil.Compress
       duration: 0.54
       choreography: Fold into the hit then rise into a guarded stance.
       position:
@@ -248,7 +248,7 @@ families:
           - { time: 0.18, value: [24, 0, 0] }
           - { time: 0.5, value: [-8, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Hit.V3
+    - name: Recoil.Twist
       duration: 0.78
       choreography: Twist away while holding a delayed recovery beat.
       position:
@@ -264,8 +264,8 @@ families:
           - { time: 0.16, value: [-10, 34, 9] }
           - { time: 0.42, value: [-5, 48, 4] }
           - { time: 1, value: [0, 0, 0] }
-  Death:
-    - name: Death
+  Collapse:
+    - name: Collapse.Backward
       duration: 1.1
       choreography: Ritual stance breaks into a backward collapse.
       terminalIntent: grounded-rest
@@ -283,7 +283,7 @@ families:
           - { time: 0.5, value: [-42, 0, 0] }
           - { time: 0.8, value: [-90, 0, 0] }
           - { time: 1, value: [-90, 0, 0] }
-    - name: Death.V1
+    - name: Collapse.Forward
       duration: 1
       choreography: Reach forward, lose balance, and settle face-first.
       terminalIntent: grounded-rest
@@ -301,7 +301,7 @@ families:
           - { time: 0.46, value: [44, 0, -7] }
           - { time: 0.76, value: [90, 0, 0] }
           - { time: 1, value: [90, 0, 0] }
-    - name: Death.V2
+    - name: Collapse.Side
       duration: 1.2
       choreography: Turn through a failed ritual arc and fall sideways.
       terminalIntent: grounded-rest
@@ -319,7 +319,7 @@ families:
           - { time: 0.46, value: [0, 30, -58] }
           - { time: 0.78, value: [0, 28, -90] }
           - { time: 1, value: [0, 28, -90] }
-    - name: Death.V3
+    - name: Collapse.Diagonal
       duration: 1.45
       choreography: Stagger between two casting stances, twist, then collapse diagonally.
       terminalIntent: grounded-rest

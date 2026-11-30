@@ -6,12 +6,19 @@ internal static class GeneralModelFoundationTests
     internal static void Run(string repositoryRoot)
     {
         TestIdentityAndStaticPresentation();
+        TestCanonicalGeneralRoot();
         TestGeneralPoseProfile();
+        TestGeneralModelPoseProfiles(repositoryRoot);
+        TestStaticProofContract();
         TestSelectorsAndCoverage();
+        TestInactiveTargetCollectionPlanning(repositoryRoot);
+        TestDungeonCityTargetCollection(repositoryRoot);
         TestStyleSelectors(repositoryRoot);
+        TestLegacyStyleV4DigestPreservation(repositoryRoot);
+        TestGeneralModelStyleScopes(repositoryRoot);
         TestGenericInterfaces(repositoryRoot);
         Console.WriteLine(
-            "PASS: general model identity, static presentation, selectors, quantitative coverage, style scopes and interfaces");
+            "PASS: general model identity, canonical roots, static presentation, selectors, target planning, quantitative coverage, style scopes and interfaces");
     }
 
     private static void TestIdentityAndStaticPresentation()
@@ -55,6 +62,26 @@ internal static class GeneralModelFoundationTests
             Require(
                 !ModelFoundation.IsPoseAuthored(asset.Manifest),
                 "v4 model without poseProfile must be static");
+            Require(
+                string.IsNullOrWhiteSpace(
+                    asset.Manifest.Density),
+                "general-model campaign content must treat density as N/A when omitted");
+            try
+            {
+                engine.SelectDensity(
+                    asset.Manifest.Id,
+                    write: false);
+                throw new InvalidOperationException(
+                    "General model unexpectedly entered equipment density selection.");
+            }
+            catch (InvalidOperationException ex) when (
+                ex.Message.Contains(
+                    "only to equipment",
+                    StringComparison.Ordinal))
+            {
+                // Expected: model.* uses ordinary authored VPU unless a future
+                // change explicitly generalizes reference-driven density.
+            }
 
             asset.Manifest.PoseProfile = "model.fixture";
             Require(
@@ -128,6 +155,296 @@ internal static class GeneralModelFoundationTests
         ExpectInvalid(
             () => policy.Resolve(model),
             "incompatible with kind/form");
+    }
+
+    private static void TestStaticProofContract()
+    {
+        AssetManifest staticModel =
+            Model("model.fixture-static-01", "structure", null, "static");
+        Require(
+            !StoreEngine.RequiresPoseCompositionProof(
+                staticModel,
+                storePolicyVersion: 3,
+                compositionExists: false),
+            "static v4 models must not require pose composition under store policy v3");
+        Require(
+            !StoreEngine.RequiresPoseCompositionProof(
+                staticModel,
+                storePolicyVersion: 3,
+                compositionExists: true),
+            "stale pose-composition files must not become proof authority for static v4 models");
+
+        AssetManifest animatedModel =
+            Model("model.fixture-animated-01", "creature", null, "grounded");
+        animatedModel.PoseProfile = "model.fixture";
+        Require(
+            StoreEngine.RequiresPoseCompositionProof(
+                animatedModel,
+                storePolicyVersion: 3,
+                compositionExists: false),
+            "pose-authored v4 models must require pose composition under store policy v3");
+
+        var legacy = new AssetManifest
+        {
+            Version = 3,
+            Kind = "avatar",
+            Id = "avatar.fixture",
+            UnitRef = "voxel-store/avatar/fixture"
+        };
+        Require(
+            StoreEngine.RequiresPoseCompositionProof(
+                legacy,
+                storePolicyVersion: 3,
+                compositionExists: false),
+            "legacy v3 assets must retain pose-composition proof requirements");
+    }
+
+    private static void TestGeneralModelPoseProfiles(
+        string repositoryRoot)
+    {
+        PoseProfilePolicy policy =
+            PoseProfilePolicy.Load(repositoryRoot);
+        (string Id, string[] Required)[] cases =
+        {
+            (
+                "model.humanoid-combat",
+                new[]
+                {
+                    "Idle",
+                    "WalkForward",
+                    "Commit",
+                    "Recoil",
+                    "Collapse"
+                }),
+            (
+                "model.humanoid-civilian",
+                new[]
+                {
+                    "Idle",
+                    "WalkForward"
+                }),
+            (
+                "model.creature-grounded-combat",
+                new[]
+                {
+                    "Idle",
+                    "WalkForward",
+                    "Commit",
+                    "Recoil",
+                    "Collapse"
+                }),
+            (
+                "model.creature-flying-combat",
+                new[]
+                {
+                    "Idle",
+                    "Fly",
+                    "Commit",
+                    "Recoil",
+                    "Collapse"
+                }),
+            (
+                "model.creature-floating-combat",
+                new[]
+                {
+                    "Idle",
+                    "Glide",
+                    "Commit",
+                    "Recoil",
+                    "Fade"
+                }),
+            (
+                "model.creature-grounded-ambient",
+                new[]
+                {
+                    "Idle",
+                    "WalkForward"
+                }),
+            (
+                "model.creature-flying-ambient",
+                new[]
+                {
+                    "Idle",
+                    "Fly"
+                })
+        };
+
+        foreach ((string id, string[] required) in cases)
+        {
+            Require(
+                policy.Profiles.TryGetValue(
+                    id,
+                    out PoseProfileDefinition? profile) &&
+                profile.Kind == "model" &&
+                profile.Forms.Count == 0 &&
+                profile.Optional.Count == 0 &&
+                profile.Required.SequenceEqual(
+                    required,
+                    StringComparer.Ordinal),
+                $"general-model pose profile '{id}' must expose only its meaningful required families");
+
+            string morphology =
+                id.StartsWith(
+                    "model.humanoid-",
+                    StringComparison.Ordinal)
+                    ? "humanoid"
+                    : "creature";
+            AssetManifest model = Model(
+                "model.profile-" +
+                id.Substring("model.".Length),
+                morphology,
+                null,
+                "fixture");
+            model.PoseProfile = id;
+            Require(
+                ReferenceEquals(
+                    policy.Resolve(model),
+                    profile),
+                $"general-model pose profile '{id}' must resolve for a form-neutral model");
+        }
+
+        AssetManifest authorityModel = Model(
+            "model.profile-authority",
+            "humanoid",
+            null,
+            "fixture");
+        authorityModel.PoseProfile =
+            "model.humanoid-combat";
+        string authorityBefore =
+            policy.AuthoritySha256(
+                authorityModel);
+        policy.Profiles["model.unrelated-profile"] =
+            new PoseProfileDefinition
+            {
+                Kind = "model",
+                Required = new List<string>
+                {
+                    "Idle"
+                },
+                Brief = "Unrelated profile for authority isolation proof."
+            };
+        Require(
+            policy.AuthoritySha256(
+                authorityModel) ==
+            authorityBefore,
+            "selected-profile authority must ignore unrelated profile additions");
+        policy.Families["Idle"].Loop = false;
+        Require(
+            policy.AuthoritySha256(
+                authorityModel) !=
+            authorityBefore,
+            "selected-profile authority must change when an applicable family loop rule changes");
+
+        AssetManifest staticStructure = Model(
+            "model.static-structure",
+            "structure",
+            "building",
+            "static");
+        Require(
+            !ModelFoundation.IsPoseAuthored(
+                staticStructure),
+            "static general models must remain animation-free when poseProfile is omitted");
+    }
+
+    private static void TestCanonicalGeneralRoot()
+    {
+        var palette = new PaletteSpec
+        {
+            Version = 1,
+            Colors = new Dictionary<string, string>
+            {
+                ["stone"] = "#778899"
+            }
+        };
+
+        VoxelCompilation Compile(
+            string rootName,
+            float[] pivot,
+            bool multipart)
+        {
+            var spec = new VoxelSpecDocument
+            {
+                Name = "GeneralRootFixture",
+                VoxelsPerUnit = 8,
+                AssemblyOrigin = new AssemblyOriginSpec
+                {
+                    Part = rootName
+                },
+                Parts = new()
+                {
+                    new PartSpec
+                    {
+                        Part = rootName,
+                        Pivot = pivot,
+                        Voxels = new()
+                        {
+                            new PrimitiveSpec
+                            {
+                                Box = new BoxSpec
+                                {
+                                    Min = new[] { 0, 0, 0 },
+                                    Size = new[] { 4, 2, 8 },
+                                    Color = "stone"
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            if (multipart)
+            {
+                spec.Parts.Add(
+                    new PartSpec
+                    {
+                        Part = "Door",
+                        Parent = rootName,
+                        Pivot = new float[] { 1, 1, 0 },
+                        Transform = new TransformSpec
+                        {
+                            Translate = new[] { 1, 0, 2 }
+                        },
+                        Voxels = new()
+                        {
+                            new PrimitiveSpec
+                            {
+                                Box = new BoxSpec
+                                {
+                                    Min = new[] { 0, 0, 0 },
+                                    Size = new[] { 2, 2, 4 },
+                                    Color = "stone"
+                                }
+                            }
+                        }
+                    });
+            }
+            return VoxelSpecCompiler.Compile(spec, palette);
+        }
+
+        ModelFoundation.ValidateGeneralRoot(
+            Compile(
+                "Body",
+                new float[] { 2, 1, 0 },
+                multipart: false));
+        ModelFoundation.ValidateGeneralRoot(
+            Compile(
+                "Base",
+                new float[] { 2, 1, 0 },
+                multipart: true));
+
+        ExpectInvalid(
+            () => ModelFoundation.ValidateGeneralRoot(
+                Compile(
+                    "Body",
+                    new float[] { 0, 0, 0 },
+                    multipart: false)),
+            "canonical bottom-center");
+        ExpectInvalid(
+            () => ModelFoundation.ValidateGeneralRoot(
+                Compile(
+                    "Base",
+                    new float[] { 2, 1, 0 },
+                    multipart: false)),
+            "canonical root part name 'Body'");
     }
 
     private static void TestSelectorsAndCoverage()
@@ -320,6 +637,309 @@ internal static class GeneralModelFoundationTests
         {
             Directory.Delete(temp, recursive: true);
         }
+    }
+
+    private static void TestLegacyStyleV4DigestPreservation(
+        string repositoryRoot)
+    {
+        var engine = new StoreEngine(repositoryRoot);
+        IReadOnlyList<AssetRecord> assets =
+            engine.DiscoverAssets();
+        AssetRecord avatar = assets.Single(
+            asset => asset.Manifest.Id ==
+                     "avatar.skeleton-grunt-01");
+        AssetRecord equipment = assets.Single(
+            asset => asset.Manifest.Id ==
+                     "equipment.sword-02");
+
+        ReferenceStyleAuthority avatarSource =
+            engine.ResolveReferenceStyle(
+                "low-resolution-voxel.v1",
+                avatar.Manifest);
+        ReferenceStyleAuthority avatarTarget =
+            engine.ResolveReferenceStyle(
+                "low-resolution-voxel.v1",
+                avatar.Manifest,
+                targetAuthority: true);
+        ReferenceStyleAuthority equipmentSource =
+            engine.ResolveReferenceStyle(
+                "low-resolution-voxel.v1",
+                equipment.Manifest);
+        ReferenceStyleAuthority equipmentTarget =
+            engine.ResolveReferenceStyle(
+                "low-resolution-voxel.v1",
+                equipment.Manifest,
+                targetAuthority: true);
+
+        Require(
+            engine.ReferenceStyleAuthoritySha256(
+                avatarSource) ==
+            "d74fbf5a0f61c72a4a640d26459e1db85e1bc0c0211287779f7d053401e8d316",
+            "style v4 migration must preserve legacy avatar source authority digest");
+        Require(
+            engine.ReferenceStyleAuthoritySha256(
+                avatarTarget) ==
+            "b13fe94bf14094a2faf4642dd6fabf3d2dbacb211d0ac603750d4a1bb2e861b0",
+            "style v4 migration must preserve legacy avatar target authority digest");
+        Require(
+            engine.ReferenceStyleAuthoritySha256(
+                equipmentSource) ==
+            "12deb554a4030c6ea4bbe6062b05400af0fb65089832b3cb5ff5148b2141c279",
+            "style v4 migration must preserve legacy equipment source authority digest");
+        Require(
+            engine.ReferenceStyleAuthoritySha256(
+                equipmentTarget) ==
+            "05a631dabf06bf2320983696cb89500815add996c04f6bd191e49574b3da5a4d",
+            "style v4 migration must preserve legacy equipment target authority digest");
+    }
+
+    private static void TestGeneralModelStyleScopes(
+        string repositoryRoot)
+    {
+        var engine = new StoreEngine(repositoryRoot);
+        (string Morphology, string File, string Trait)[] cases =
+        {
+            (
+                "humanoid",
+                "model-humanoid-reference.png",
+                "readable articulated humanoid massing"),
+            (
+                "creature",
+                "model-creature-reference.png",
+                "strong creature silhouette through body and limb massing"),
+            (
+                "structure",
+                "model-structure-reference.png",
+                "modular architectural massing with readable openings and supports"),
+            (
+                "prop",
+                "model-prop-reference.png",
+                "compact single-purpose object construction")
+        };
+
+        foreach ((string morphology, string file, string trait) in cases)
+        {
+            AssetManifest model = Model(
+                "model.style-" + morphology,
+                morphology,
+                null,
+                "fixture");
+            model.Style.Family =
+                "low-resolution-voxel.v1";
+
+            ReferenceStyleAuthority source =
+                engine.ResolveReferenceStyle(
+                    "low-resolution-voxel.v1",
+                    model);
+            ReferenceStyleAuthority target =
+                engine.ResolveReferenceStyle(
+                    "low-resolution-voxel.v1",
+                    model,
+                    targetAuthority: true);
+
+            Require(
+                source.KindReferencePaths.Count == 1 &&
+                source.KindReferencePaths[0].EndsWith(
+                    file,
+                    StringComparison.OrdinalIgnoreCase) &&
+                source.Traits.Contains(
+                    trait,
+                    StringComparer.Ordinal),
+                $"model style source scope must resolve {morphology} board/traits");
+            Require(
+                target.CommonReferencePaths.Count == 1 &&
+                target.KindReferencePaths.Count == 1 &&
+                target.KindReferencePaths[0].EndsWith(
+                    file,
+                    StringComparison.OrdinalIgnoreCase),
+                $"model style target scope must resolve common plus {morphology} board");
+        }
+    }
+
+    private static void TestInactiveTargetCollectionPlanning(
+        string repositoryRoot)
+    {
+        string temp = NewTemp("target-collection");
+        try
+        {
+            Directory.CreateDirectory(
+                Path.Combine(temp, "Store"));
+            Directory.CreateDirectory(
+                Path.Combine(temp, "Collections"));
+            Directory.CreateDirectory(
+                Path.Combine(temp, "toolchain"));
+            File.Copy(
+                Path.Combine(
+                    repositoryRoot,
+                    "Store",
+                    "pose-profiles.yaml"),
+                Path.Combine(
+                    temp,
+                    "Store",
+                    "pose-profiles.yaml"));
+            File.Copy(
+                Path.Combine(
+                    repositoryRoot,
+                    "toolchain",
+                    "hero-voxel.lock.yaml"),
+                Path.Combine(
+                    temp,
+                    "toolchain",
+                    "hero-voxel.lock.yaml"));
+            string policyPath =
+                Path.Combine(temp, "Store", "policy.yaml");
+            File.WriteAllText(
+                policyPath,
+                """
+                version: 3
+                name: fixture-store
+                collection: selected.v1
+                defaultStyle: fixture-style.v1
+                allowOptionalExpansion: false
+                budget:
+                  maxVoxelsPerAsset: 65536
+                  maxPartsPerAsset: 16
+                """);
+            File.WriteAllText(
+                Path.Combine(
+                    temp,
+                    "Collections",
+                    "selected.v1.yaml"),
+                """
+                version: 1
+                id: selected.v1
+                requirements:
+                  - id: selected.avatar
+                    kind: avatar
+                    required: true
+                """);
+            File.WriteAllText(
+                Path.Combine(
+                    temp,
+                    "Collections",
+                    "target.v1.yaml"),
+                """
+                version: 2
+                id: target.v1
+                requirements:
+                  - id: target.model.humanoid
+                    selector:
+                      kind: model
+                      morphology: humanoid
+                    minimum: 3
+                    required: true
+                """);
+
+            string before = File.ReadAllText(policyPath);
+            var engine = new StoreEngine(
+                temp,
+                Path.Combine(
+                    repositoryRoot,
+                    "Dependencies",
+                    "hero-studio"));
+            StoreSnapshot target =
+                engine.ScanForCollection("target.v1");
+            string after = File.ReadAllText(policyPath);
+
+            Require(
+                target.Collection == "target.v1" &&
+                target.Coverage.Single().Deficit == 3 &&
+                target.NextJob?.Kind == "design" &&
+                target.NextJob.Target == "target.model.humanoid",
+                "inactive target planning must use target Collection coverage");
+            Require(
+                string.Equals(before, after, StringComparison.Ordinal),
+                "inactive target planning must not mutate selected policy");
+
+            try
+            {
+                engine.ScanForCollection("missing.v1");
+                throw new InvalidOperationException(
+                    "Unknown target Collection must fail closed.");
+            }
+            catch (FileNotFoundException)
+            {
+            }
+        }
+        finally
+        {
+            Directory.Delete(temp, recursive: true);
+        }
+    }
+
+    private static void TestDungeonCityTargetCollection(
+        string repositoryRoot)
+    {
+        StorePolicy selectedPolicy =
+            ContractYaml.Load<StorePolicy>(
+                Path.Combine(
+                    repositoryRoot,
+                    "Store",
+                    "policy.yaml"));
+        Require(
+            selectedPolicy.Collection ==
+            "combat-foundation.v1",
+            "population setup must keep combat-foundation selected");
+
+        var engine =
+            new StoreEngine(
+                repositoryRoot);
+        StoreSnapshot target =
+            engine.ScanForCollection(
+                "dungeon-city-foundation.v1");
+        Dictionary<string, CoverageStatus> coverage =
+            target.Coverage.ToDictionary(
+                item => item.Id,
+                StringComparer.Ordinal);
+
+        Require(
+            target.Collection ==
+            "dungeon-city-foundation.v1" &&
+            coverage.Count == 6,
+            "dungeon-city target must expose six disjoint coverage requirements");
+        Require(
+            coverage["legacy.avatar"].MatchedCount == 11 &&
+            coverage["legacy.avatar"].Deficit == 0 &&
+            coverage["legacy.equipment"].MatchedCount == 14 &&
+            coverage["legacy.equipment"].Deficit == 0,
+            "existing 25 assets must fully satisfy legacy target requirements");
+        Require(
+            coverage["model.humanoid"].Minimum == 88 &&
+            coverage["model.creature"].Minimum == 72 &&
+            coverage["model.structure"].Minimum == 80 &&
+            coverage["model.prop"].Minimum == 71 &&
+            coverage.Values.Sum(item => item.Minimum) == 336,
+            "dungeon-city target minimums must total exactly 336");
+        CoverageStatus[] generalModelCoverage = coverage
+            .Where(pair =>
+                pair.Key.StartsWith(
+                    "model.",
+                    StringComparison.Ordinal))
+            .Select(pair => pair.Value)
+            .ToArray();
+        int publishedGeneralModels =
+            generalModelCoverage.Sum(item => item.MatchedCount);
+        Require(
+            generalModelCoverage.Sum(item => item.Minimum) == 311 &&
+            generalModelCoverage.Sum(item => item.Deficit) ==
+            311 - publishedGeneralModels,
+            "general-model target deficit must decrease exactly with healthy published campaign models");
+        Require(
+            target.NextJob?.Kind == "design" &&
+            target.NextJob.Target ==
+            "model.humanoid",
+            "inactive target planning must choose the first bounded model deficit");
+
+        StorePolicy after =
+            ContractYaml.Load<StorePolicy>(
+                Path.Combine(
+                    repositoryRoot,
+                    "Store",
+                    "policy.yaml"));
+        Require(
+            after.Collection ==
+            "combat-foundation.v1",
+            "target scan must not activate dungeon-city collection");
     }
 
     private static void TestGenericInterfaces(string repositoryRoot)

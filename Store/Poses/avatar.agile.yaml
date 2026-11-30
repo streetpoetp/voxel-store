@@ -5,7 +5,7 @@ revision: 1
 poseProfile: avatar.agile
 families:
   Idle:
-    - name: Idle
+    - name: Idle.Sway
       duration: 1.5
       choreography: Quick breathing with a restless toe-to-toe bounce.
       position:
@@ -22,7 +22,7 @@ families:
           - { time: 0.5, value: [-1, 3, -2] }
           - { time: 0.75, value: [2, 5, -2] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V1
+    - name: Idle.SideShift
       duration: 1.8
       choreography: Snap weight left, check right, return.
       position:
@@ -38,7 +38,7 @@ families:
           - { time: 0.18, value: [0, -9, 7] }
           - { time: 0.48, value: [0, 8, -6] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V2
+    - name: Idle.Scan
       duration: 2.1
       choreography: Fast two-direction scan with a small crouch.
       position:
@@ -54,7 +54,7 @@ families:
           - { time: 0.45, value: [0, 16, 0] }
           - { time: 0.7, value: [4, -8, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V3
+    - name: Idle.ReadyLift
       duration: 1.35
       choreography: Short alert hop and immediate reset.
       position:
@@ -70,7 +70,7 @@ families:
           - { time: 0.45, value: [4, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
   WalkForward:
-    - name: WalkForward
+    - name: WalkForward.Bounce
       duration: 0.62
       choreography: Fast alternating hop-step.
       position:
@@ -87,7 +87,7 @@ families:
           - { time: 0.5, value: [5, 0, 0] }
           - { time: 0.7, value: [8, 6, -5] }
           - { time: 1, value: [5, 0, 0] }
-    - name: WalkForward.V1
+    - name: WalkForward.LongStride
       duration: 0.72
       choreography: Long springing bound and quick landing.
       position:
@@ -104,7 +104,7 @@ families:
           - { time: 0.42, value: [12, 0, 0] }
           - { time: 0.68, value: [6, 0, 0] }
           - { time: 1, value: [2, 0, 0] }
-    - name: WalkForward.V2
+    - name: WalkForward.QuickShuffle
       duration: 0.52
       choreography: Rapid double shuffle with asymmetric feet-like body rhythm.
       position:
@@ -121,7 +121,7 @@ families:
           - { time: 0.13, value: [9, -8, 4] }
           - { time: 0.47, value: [10, 8, -5] }
           - { time: 1, value: [6, 0, 0] }
-    - name: WalkForward.V3
+    - name: WalkForward.Cautious
       duration: 0.84
       choreography: Zig-zag cautious advance with a late hop.
       position:
@@ -139,8 +139,8 @@ families:
           - { time: 0.4, value: [8, 7, -4] }
           - { time: 0.62, value: [2, 9, -7] }
           - { time: 1, value: [2, 0, 0] }
-  Attack:
-    - name: Attack
+  Commit:
+    - name: Commit.Dash
       duration: 0.52
       choreography: Explosive low dash into a forward strike.
       position:
@@ -156,7 +156,7 @@ families:
           - { time: 0.16, value: [-12, 0, 0] }
           - { time: 0.38, value: [25, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V1
+    - name: Commit.SpinSlash
       duration: 0.66
       choreography: Fast spin-through lateral slash.
       position:
@@ -173,7 +173,7 @@ families:
           - { time: 0.42, value: [14, 80, -9] }
           - { time: 0.7, value: [4, 35, -3] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V2
+    - name: Commit.LeapStrike
       duration: 0.74
       choreography: Leap high then snap down through the target.
       position:
@@ -191,7 +191,7 @@ families:
           - { time: 0.38, value: [-18, 0, 0] }
           - { time: 0.55, value: [34, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V3
+    - name: Commit.FeintLunge
       duration: 0.82
       choreography: Quick feint left, recoil, then diagonal second lunge.
       position:
@@ -211,8 +211,8 @@ families:
           - { time: 0.46, value: [-10, 16, 0] }
           - { time: 0.64, value: [28, -6, 0] }
           - { time: 1, value: [0, 0, 0] }
-  Hit:
-    - name: Hit
+  Recoil:
+    - name: Recoil.Backward
       duration: 0.3
       choreography: Sharp rearward snap and reset.
       position:
@@ -227,7 +227,7 @@ families:
           - { time: 0.15, value: [-24, 0, 0] }
           - { time: 0.4, value: [-6, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Hit.V1
+    - name: Recoil.Side
       duration: 0.42
       choreography: Skid sideways then spring back.
       position:
@@ -244,7 +244,7 @@ families:
           - { time: 0.4, value: [0, 0, -9] }
           - { time: 0.68, value: [0, -3, 6] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Hit.V2
+    - name: Recoil.Compress
       duration: 0.36
       choreography: Duck hard under the blow and pop upright.
       position:
@@ -259,7 +259,7 @@ families:
           - { time: 0.15, value: [34, 0, 0] }
           - { time: 0.42, value: [-12, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Hit.V3
+    - name: Recoil.Twist
       duration: 0.5
       choreography: Spin partly away then recover on a delayed beat.
       position:
@@ -276,8 +276,8 @@ families:
           - { time: 0.34, value: [-8, 58, 5] }
           - { time: 0.62, value: [3, -8, 0] }
           - { time: 1, value: [0, 0, 0] }
-  Death:
-    - name: Death
+  Collapse:
+    - name: Collapse.Backward
       duration: 0.72
       choreography: Snap backward into a fast grounded collapse.
       terminalIntent: grounded-rest
@@ -295,7 +295,7 @@ families:
           - { time: 0.4, value: [-48, 0, 0] }
           - { time: 0.7, value: [-92, 0, 0] }
           - { time: 1, value: [-92, 0, 0] }
-    - name: Death.V1
+    - name: Collapse.Forward
       duration: 0.68
       choreography: Trip forward off a quick step and slide into rest.
       terminalIntent: grounded-rest
@@ -313,7 +313,7 @@ families:
           - { time: 0.36, value: [48, 0, -10] }
           - { time: 0.65, value: [92, 0, 0] }
           - { time: 1, value: [92, 0, 0] }
-    - name: Death.V2
+    - name: Collapse.Side
       duration: 0.8
       choreography: Spin to one side and collapse laterally.
       terminalIntent: grounded-rest
@@ -331,7 +331,7 @@ families:
           - { time: 0.36, value: [0, 35, -58] }
           - { time: 0.68, value: [0, 28, -92] }
           - { time: 1, value: [0, 28, -92] }
-    - name: Death.V3
+    - name: Collapse.Diagonal
       duration: 1
       choreography: Two-step stagger becomes a diagonal tumbling collapse.
       terminalIntent: grounded-rest

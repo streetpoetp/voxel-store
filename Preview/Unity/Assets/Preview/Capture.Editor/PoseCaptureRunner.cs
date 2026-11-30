@@ -168,7 +168,6 @@ namespace VoxelStore.Preview.Capture.Editor
                         string.Empty);
                 PreviewPlanContract plan =
                     PreviewPlanClient.Parse(planJson);
-                scene = ProofScene.Create(plan);
                 HashSet<string> reviewIds =
                     SessionState.GetString(
                             ReviewAssetIdsKey,
@@ -182,13 +181,19 @@ namespace VoxelStore.Preview.Capture.Editor
                             ? plan.Units
                             : plan.Units.Where(
                                 unit => reviewIds.Contains(unit.Id)))
+                    .Where(unit =>
+                        unit.RequiredPoses != null &&
+                        unit.RequiredPoses.Length > 0)
                     .OrderBy(
                         unit => unit.Id,
                         StringComparer.Ordinal)
                     .ToArray();
                 if (reviewUnits.Length == 0)
                     throw new InvalidOperationException(
-                        "Pose proof contains no explicitly selected review units.");
+                        "Pose proof contains no selected pose-authored review units.");
+                scene = ProofScene.Create(
+                    plan,
+                    reviewUnits);
 
                 bool posePlanProofCaptured = false;
                 foreach (PreviewUnitContract unit in reviewUnits)
@@ -454,8 +459,14 @@ namespace VoxelStore.Preview.Capture.Editor
             public Camera Camera => _camera;
 
             public static ProofScene Create(
-                PreviewPlanContract plan)
+                PreviewPlanContract plan,
+                IReadOnlyList<PreviewUnitContract> reviewUnits)
             {
+                if (plan == null)
+                    throw new ArgumentNullException(nameof(plan));
+                if (reviewUnits == null)
+                    throw new ArgumentNullException(nameof(reviewUnits));
+
                 PreviewCatalogModel[] discovered =
                     PreviewCatalogDiscovery.Discover();
                 var byIdentity = discovered.ToDictionary(
@@ -464,27 +475,6 @@ namespace VoxelStore.Preview.Capture.Editor
                         "/" +
                         model.Name,
                     StringComparer.OrdinalIgnoreCase);
-                PreviewUnitContract[] avatarUnits =
-                    plan.Units
-                        .Where(x =>
-                            string.Equals(
-                                x.Kind,
-                                "avatar",
-                                StringComparison.Ordinal))
-                        .OrderBy(
-                            x => x.Id,
-                            StringComparer.Ordinal)
-                        .ToArray();
-                if (plan.Units.Any(x =>
-                        string.Equals(
-                            x.Kind,
-                            "equipment",
-                            StringComparison.Ordinal)) &&
-                    avatarUnits.Length == 0)
-                {
-                    throw new InvalidOperationException(
-                        "Equipment pose proof requires an explicitly planned avatar peer.");
-                }
 
                 var root =
                     new GameObject(
@@ -498,27 +488,8 @@ namespace VoxelStore.Preview.Capture.Editor
                 var subjects =
                     new Dictionary<string, ProofSubject>(
                         StringComparer.Ordinal);
-                PreviewUnitContract holderUnit =
-                    avatarUnits.Length == 0
-                        ? null
-                        : avatarUnits[0];
-                PreviewCatalogModel holderModel =
-                    holderUnit == null
-                        ? null
-                        : RequireModel(
-                            holderUnit,
-                            byIdentity);
-                string holderPose =
-                    holderUnit == null
-                        ? null
-                        : holderUnit.RequiredPoses
-                            .OrderBy(
-                                pose => pose.Name,
-                                StringComparer.Ordinal)
-                            .Select(pose => pose.Name)
-                            .FirstOrDefault();
                 foreach (PreviewUnitContract unit in
-                         plan.Units.OrderBy(
+                         reviewUnits.OrderBy(
                              x => x.Id,
                              StringComparer.Ordinal))
                 {
@@ -526,21 +497,52 @@ namespace VoxelStore.Preview.Capture.Editor
                         RequireModel(
                             unit,
                             byIdentity);
-                    ProofSubject subject =
-                        string.Equals(
-                            unit.Kind,
-                            "avatar",
-                            StringComparison.Ordinal)
-                            ? CreateAvatarSubject(
-                                world,
+                    ProofSubject subject;
+                    if (VoxelPreviewPreparation.IsRootSubject(unit))
+                    {
+                        subject = CreateAvatarSubject(
+                            world,
+                            unit,
+                            model);
+                    }
+                    else if (VoxelPreviewPreparation.IsAttachedSubject(unit))
+                    {
+                        if (!VoxelPreviewPreparation.TryResolveAttachmentBinding(
                                 unit,
-                                model)
-                            : CreateEquipmentSubject(
-                                world,
-                                unit,
-                                model,
-                                holderModel,
-                                holderPose);
+                                plan.Units,
+                                out PreviewAttachmentBinding binding))
+                        {
+                            throw new InvalidOperationException(
+                                "Attached-model pose proof requires a compatible planned holder: " +
+                                unit.Id);
+                        }
+                        PreviewCatalogModel holderModel =
+                            RequireModel(
+                                binding.Holder,
+                                byIdentity);
+                        string holderPose =
+                            binding.Holder.RequiredPoses
+                                .OrderBy(
+                                    pose => pose.Name,
+                                    StringComparer.Ordinal)
+                                .Select(pose => pose.Name)
+                                .FirstOrDefault();
+                        subject = CreateEquipmentSubject(
+                            world,
+                            unit,
+                            model,
+                            holderModel,
+                            holderPose,
+                            binding.ParentSocket,
+                            binding.ChildAnchor);
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException(
+                            "Unsupported pose proof subject: " +
+                            unit.Id);
+                    }
+
                     subject.SetVisible(false);
                     subjects.Add(unit.Id, subject);
                 }
@@ -558,12 +560,7 @@ namespace VoxelStore.Preview.Capture.Editor
                 IReadOnlyDictionary<string, PreviewCatalogModel> byIdentity)
             {
                 string catalog =
-                    string.Equals(
-                        unit.Kind,
-                        "avatar",
-                        StringComparison.Ordinal)
-                        ? "Avatars"
-                        : "Equipment";
+                    VoxelPreviewPreparation.CatalogForKind(unit);
                 string modelName =
                     Path.GetFileName(
                         unit.SourceBase
@@ -608,11 +605,17 @@ namespace VoxelStore.Preview.Capture.Editor
                 PreviewUnitContract unit,
                 PreviewCatalogModel model,
                 PreviewCatalogModel holderModel,
-                string holderPose)
+                string holderPose,
+                string parentSocket,
+                string childAnchor)
             {
                 if (holderModel == null)
                     throw new InvalidOperationException(
                         "Attached-model pose proof holder is missing.");
+                if (string.IsNullOrWhiteSpace(parentSocket) ||
+                    string.IsNullOrWhiteSpace(childAnchor))
+                    throw new InvalidOperationException(
+                        "Attached-model pose proof requires planned attachment frames.");
 
                 VoxelAssemblyAsset holderAssembly =
                     PreviewCatalogDiscovery.LoadAssembly(
@@ -642,8 +645,8 @@ namespace VoxelStore.Preview.Capture.Editor
                 VoxelActorBindingId binding =
                     holder.Attach(
                         attached,
-                        "Equip.Hand.Right.0",
-                        "Mount");
+                        parentSocket,
+                        childAnchor);
 
                 VoxelRenderInstance standalone =
                     world.Spawn(

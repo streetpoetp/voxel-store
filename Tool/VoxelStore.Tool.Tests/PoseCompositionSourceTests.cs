@@ -85,7 +85,7 @@ internal static class PoseCompositionSourceTests
                 root);
             var take = new PoseTake
             {
-                Name = "Attack",
+                Name = "Commit.Forward",
                 Duration = 0.5f,
                 Choreography = "composition fixture",
                 Position = new()
@@ -115,7 +115,7 @@ internal static class PoseCompositionSourceTests
                 new ResolvedPose(
                     "fixture",
                     1,
-                    "Attack",
+                    "Commit",
                     false,
                     "fixture",
                     take)
@@ -252,7 +252,8 @@ internal static class PoseCompositionSourceTests
                     poseSetSha256: fixture
                     rationale: Adjust impact timing for this model.
                     pose:
-                      clip: Attack
+                      clip: Commit.Forward
+                      family: Commit
                       duration: 0.9
                       loop: false
                       tracks:

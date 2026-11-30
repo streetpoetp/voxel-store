@@ -119,6 +119,16 @@ public sealed class StoreSnapshot
     public MaintenanceJob? NextJob { get; set; }
     public bool Healthy => Assets.All(x => x.Published) && CoverageGaps.All(x => !x.Required);
 }
+public sealed class AssetStatusSnapshot
+{
+    public string Store { get; set; } = string.Empty;
+    public string SelectedCollection { get; set; } = string.Empty;
+    public string EvaluatedCollection { get; set; } = string.Empty;
+    public required AssetHealth Asset { get; init; }
+    public List<CompatibilityResult> Compatibility { get; set; } = new();
+    public List<string> EvaluatedAssetIds { get; set; } = new();
+    public List<string> CoverageRequirementIds { get; set; } = new();
+}
 public sealed record PreviewPlanPose(string Name, bool Loop);
 public sealed record PreviewPlanPoseFamily(
     string Family,
@@ -355,22 +365,278 @@ public sealed class StoreEngine
     }
 
     private CollectionManifest LoadCollection(StorePolicy policy)
+        => LoadCollection(policy.Collection);
+
+    private CollectionManifest LoadCollection(string collectionId)
     {
         string collectionRoot = Path.Combine(_root, "Collections");
         string collectionPath = ResolveContained(
             collectionRoot,
-            policy.Collection + ".yaml",
+            collectionId + ".yaml",
             "Collection manifest");
         CollectionManifest collection = ContractYaml.Load<CollectionManifest>(collectionPath);
         ValidateCollection(collection);
-        if (!string.Equals(collection.Id, policy.Collection, StringComparison.Ordinal))
+        if (!string.Equals(collection.Id, collectionId, StringComparison.Ordinal))
             throw new InvalidDataException(
-                $"Selected collection '{policy.Collection}' does not match manifest id '{collection.Id}'.");
+                $"Requested collection '{collectionId}' does not match manifest id '{collection.Id}'.");
         return collection;
     }
 
     public StoreSnapshot Scan(bool writeDerived, bool writeCompatibility)
-        => Scan(DiscoverAssets(), writeDerived, writeCompatibility);
+        => Scan(
+            DiscoverAssets(),
+            writeDerived,
+            writeCompatibility,
+            collectionId: null);
+
+    public StoreSnapshot ScanForCollection(string collectionId)
+    {
+        if (string.IsNullOrWhiteSpace(collectionId))
+            throw new ArgumentException(
+                "Target collection id is required.",
+                nameof(collectionId));
+        return Scan(
+            DiscoverAssets(),
+            writeDerived: false,
+            writeCompatibility: false,
+            collectionId.Trim());
+    }
+
+    public AssetStatusSnapshot AssetStatus(
+        string assetId,
+        string? collectionId = null)
+    {
+        if (string.IsNullOrWhiteSpace(assetId))
+            throw new ArgumentException(
+                "Asset id is required.",
+                nameof(assetId));
+
+        IReadOnlyList<AssetRecord> assets =
+            DiscoverAssets();
+        AssetRecord target = assets.SingleOrDefault(
+            asset => string.Equals(
+                asset.Manifest.Id,
+                assetId,
+                StringComparison.Ordinal))
+            ?? throw new InvalidOperationException(
+                $"Unknown asset id '{assetId}'.");
+        StorePolicy policy = LoadStorePolicy();
+        PoseProfilePolicy poseProfiles =
+            PoseProfilePolicy.Load(_root);
+
+        var healthById =
+            new Dictionary<string, AssetHealth>(
+                StringComparer.Ordinal);
+        AssetHealth targetHealth =
+            EvaluateBaseHealth(
+                target,
+                policy,
+                poseProfiles);
+        healthById.Add(
+            target.Manifest.Id,
+            targetHealth);
+        var evaluatedIds = new HashSet<string>(
+            StringComparer.Ordinal)
+        {
+            target.Manifest.Id
+        };
+        var relatedAssets = new List<AssetRecord>
+        {
+            target
+        };
+
+        if (targetHealth.BasePublished)
+        {
+            foreach (AssetRecord candidate in assets
+                         .Where(candidate =>
+                             !string.Equals(
+                                 candidate.Manifest.Id,
+                                 target.Manifest.Id,
+                                 StringComparison.Ordinal) &&
+                             MayDirectlyRelate(
+                                 targetHealth,
+                                 candidate.Manifest))
+                         .OrderBy(
+                             candidate => candidate.Manifest.Id,
+                             StringComparer.Ordinal))
+            {
+                AssetHealth candidateHealth =
+                    EvaluateBaseHealth(
+                        candidate,
+                        policy,
+                        poseProfiles);
+                relatedAssets.Add(candidate);
+                healthById.Add(
+                    candidate.Manifest.Id,
+                    candidateHealth);
+                evaluatedIds.Add(
+                    candidate.Manifest.Id);
+            }
+        }
+
+        List<CompatibilityResult> compatibility =
+            targetHealth.BasePublished
+                ? EvaluateCompatibility(
+                        relatedAssets,
+                        healthById,
+                        write: false,
+                        onlyAssetId: target.Manifest.Id)
+                    .Where(row =>
+                        string.Equals(
+                            row.Avatar,
+                            target.Manifest.Id,
+                            StringComparison.Ordinal) ||
+                        string.Equals(
+                            row.Equipment,
+                            target.Manifest.Id,
+                            StringComparison.Ordinal))
+                    .ToList()
+                : new List<CompatibilityResult>();
+
+        bool compatibilityPassed =
+            compatibility.All(row => row.Passed);
+        targetHealth.Published =
+            targetHealth.BasePublished &&
+            compatibilityPassed;
+        if (targetHealth.BasePublished &&
+            !compatibilityPassed)
+            targetHealth.FailedGate = "compatibility";
+
+        string evaluatedCollectionId =
+            string.IsNullOrWhiteSpace(collectionId)
+                ? policy.Collection
+                : collectionId.Trim();
+        CollectionManifest collection =
+            LoadCollection(evaluatedCollectionId);
+        List<CoverageStatus> contribution =
+            EvaluateCoverage(
+                collection,
+                new[] { target },
+                new Dictionary<string, AssetHealth>(
+                    StringComparer.Ordinal)
+                {
+                    [target.Manifest.Id] =
+                        targetHealth
+                });
+
+        return new AssetStatusSnapshot
+        {
+            Store = policy.Name,
+            SelectedCollection =
+                policy.Collection,
+            EvaluatedCollection =
+                collection.Id,
+            Asset = targetHealth,
+            Compatibility =
+                compatibility
+                    .OrderBy(
+                        row => row.Avatar,
+                        StringComparer.Ordinal)
+                    .ThenBy(
+                        row => row.Equipment,
+                        StringComparer.Ordinal)
+                    .ThenBy(
+                        row => row.Socket,
+                        StringComparer.Ordinal)
+                    .ThenBy(row => row.Motion, StringComparer.Ordinal)
+                    .ThenBy(row => row.Phase)
+                    .ToList(),
+            EvaluatedAssetIds =
+                evaluatedIds
+                    .OrderBy(
+                        id => id,
+                        StringComparer.Ordinal)
+                    .ToList(),
+            CoverageRequirementIds =
+                contribution
+                    .Where(status =>
+                        status.MatchedIds.Contains(
+                            target.Manifest.Id,
+                            StringComparer.Ordinal))
+                    .Select(status => status.Id)
+                    .OrderBy(
+                        id => id,
+                        StringComparer.Ordinal)
+                    .ToList()
+        };
+    }
+
+    private static bool MayDirectlyRelate(
+        AssetHealth target,
+        AssetManifest candidate)
+    {
+        IEnumerable<(string Capability, string Side)>
+            CandidateChildAnchors()
+        {
+            if (candidate.Kind == "equipment" &&
+                candidate.Attachment != null)
+            {
+                yield return (
+                    candidate.Attachment.Capability,
+                    candidate.Attachment.Side);
+            }
+            if (candidate.Kind == "model" &&
+                candidate.Interfaces != null)
+            {
+                foreach (AssetInterface anchor in
+                         candidate.Interfaces.Anchors)
+                    yield return (
+                        anchor.Capability,
+                        anchor.Side);
+            }
+        }
+
+        IEnumerable<(string Capability, string Side)>
+            CandidateParentSockets()
+        {
+            if (candidate.Kind == "avatar")
+            {
+                foreach (AssetInterfaceProjection anchor in
+                         target.ChildAnchors)
+                    yield return (
+                        anchor.Capability,
+                        "Any");
+                yield break;
+            }
+            if (candidate.Kind == "model" &&
+                candidate.Interfaces != null)
+            {
+                foreach (AssetInterface socket in
+                         candidate.Interfaces.Sockets)
+                    yield return (
+                        socket.Capability,
+                        socket.Side);
+            }
+        }
+
+        bool targetAsParent =
+            (from socket in target.ParentSockets
+             from anchor in CandidateChildAnchors()
+             where string.Equals(
+                       socket.Capability,
+                       anchor.Capability,
+                       StringComparison.Ordinal) &&
+                   ModelFoundation.InterfaceSidesCompatible(
+                       socket.Side,
+                       anchor.Side)
+             select socket)
+            .Any();
+        if (targetAsParent)
+            return true;
+
+        return
+            (from anchor in target.ChildAnchors
+             from socket in CandidateParentSockets()
+             where string.Equals(
+                       anchor.Capability,
+                       socket.Capability,
+                       StringComparison.Ordinal) &&
+                   ModelFoundation.InterfaceSidesCompatible(
+                       anchor.Side,
+                       socket.Side)
+             select anchor)
+            .Any();
+    }
 
     public PoseProfileResolution ResolvePoseProfile(
         PoseProfileIntent intent,
@@ -434,11 +700,14 @@ public sealed class StoreEngine
     private StoreSnapshot Scan(
         IReadOnlyList<AssetRecord> assets,
         bool writeDerived,
-        bool writeCompatibility)
+        bool writeCompatibility,
+        string? collectionId = null)
     {
         StorePolicy policy = LoadStorePolicy();
         PoseProfilePolicy poseProfiles = PoseProfilePolicy.Load(_root);
-        CollectionManifest collection = LoadCollection(policy);
+        CollectionManifest collection = string.IsNullOrWhiteSpace(collectionId)
+            ? LoadCollection(policy)
+            : LoadCollection(collectionId);
         var healthById = new Dictionary<string, AssetHealth>(StringComparer.Ordinal);
 
         foreach (AssetRecord asset in assets)
@@ -587,18 +856,16 @@ public sealed class StoreEngine
                         asset.SourceBase + GeneratedAnimationManifestWriter.Suffix;
                     PreviewPlanPose[] requiredPoses = x.PoseProfile == null
                         ? Array.Empty<PreviewPlanPose>()
-                        : x.RequiredPoses
-                            .Select(name =>
-                            {
-                                PoseTakeIdentity identity =
-                                    PoseTakeName.Parse(
+                        : x.PoseCoverage
+                            .SelectMany(family =>
+                                family.Takes.Select(name =>
+                                    new PreviewPlanPose(
                                         name,
-                                        poseProfiles.Families.Keys);
-                                return new PreviewPlanPose(
-                                    name,
-                                    poseProfiles.LoopFor(
-                                        identity.Family));
-                            })
+                                        poseProfiles.LoopFor(
+                                            family.Family))))
+                            .OrderBy(
+                                pose => pose.Name,
+                                StringComparer.Ordinal)
                             .ToArray();
                     return new PreviewPlanUnit(
                         x.Id,
@@ -615,7 +882,7 @@ public sealed class StoreEngine
                         x.PoseProfile == null
                             ? Array.Empty<PreviewPlanPoseFamily>()
                             : BuildPreviewComparisons(
-                                x.RequiredPoses,
+                                x.PoseCoverage,
                                 poseProfiles),
                         candidateIds.Contains(x.Id) &&
                         !x.Published,
@@ -631,38 +898,46 @@ public sealed class StoreEngine
     }
 
     internal static IReadOnlyList<PreviewPlanPoseFamily> BuildPreviewComparisons(
-        IEnumerable<string> clipNames,
+        IEnumerable<CompiledAnimationClip> clips,
         PoseProfilePolicy poseProfiles)
     {
-        return clipNames.Select(name =>
-            {
-                PoseTakeIdentity identity =
-                    PoseTakeName.Parse(
-                        name,
-                        poseProfiles.Families.Keys);
-                return new { Name = name, Identity = identity };
-            })
-            .GroupBy(
-                x => x.Identity.Family,
-                x => x.Name,
+        return BuildPreviewComparisons(
+            PoseTakeName.BuildCoverage(
+                clips,
+                poseProfiles.Families.Keys),
+            poseProfiles);
+    }
+
+    internal static IReadOnlyList<PreviewPlanPoseFamily> BuildPreviewComparisons(
+        IEnumerable<PoseFamilyCoverage> coverage,
+        PoseProfilePolicy poseProfiles)
+    {
+        return coverage
+            .OrderBy(
+                family => family.Family,
                 StringComparer.Ordinal)
-            .OrderBy(group => group.Key, StringComparer.Ordinal)
-            .Select(group =>
+            .Select(familyCoverage =>
             {
-                string family = group.Key;
-                string[] takes =
+                string family = familyCoverage.Family;
+                PoseTakeName.RequireFamily(family);
+                string[] takes = familyCoverage.Takes
+                    .OrderBy(
+                        name => name,
+                        StringComparer.Ordinal)
+                    .ToArray();
+                if (takes.Length <
+                    PoseProfileCoverage.MinimumTakesPerFamily)
                 {
-                    family,
-                    family + ".V1",
-                    family + ".V2",
-                    family + ".V3"
-                };
-                string[] actual = group.OrderBy(x => x, StringComparer.Ordinal).ToArray();
-                if (!actual.SequenceEqual(
-                        takes.OrderBy(x => x, StringComparer.Ordinal),
-                        StringComparer.Ordinal))
                     throw new InvalidDataException(
-                        $"Preview family '{family}' does not contain exact base/V1/V2/V3 takes.");
+                        $"Preview family '{family}' requires at least {PoseProfileCoverage.MinimumTakesPerFamily} descriptive takes.");
+                }
+                foreach (string take in takes)
+                {
+                    PoseTakeName.Create(
+                        family,
+                        take,
+                        poseProfiles.Families.Keys);
+                }
                 bool loop = poseProfiles.LoopFor(family);
                 return new PreviewPlanPoseFamily(
                     family,
@@ -813,7 +1088,9 @@ public sealed class StoreEngine
             .Select(x => x.Name)
             .ToArray();
         IReadOnlyList<PreviewPlanPoseFamily> comparisons =
-            BuildPreviewComparisons(clips, policy);
+            BuildPreviewComparisons(
+                compiled.Compilation.Animations,
+                policy);
         PoseVisualReviewValidation review =
             PoseVisualReview.Validate(
                 asset.Manifest.Id,
@@ -1002,7 +1279,9 @@ public sealed class StoreEngine
                 throw new InvalidDataException(
                     "Pose-managed pose review requires explicit visual-review JSON.");
             IReadOnlyList<PreviewPlanPoseFamily> comparisons =
-                BuildPreviewComparisons(clips, policy);
+                BuildPreviewComparisons(
+                    compiled.Compilation.Animations,
+                    policy);
             visualReview =
                 PoseVisualReview.Validate(
                     asset.Manifest.Id,
@@ -1027,7 +1306,7 @@ public sealed class StoreEngine
                 "Pose review requires generated animation output.");
         var evidence = new PoseReviewEvidence
         {
-            Version = 1,
+            Version = 2,
             Outcome = "pass",
             PoseProfile = asset.Manifest.PoseProfile ?? string.Empty,
             ManifestSha256 = EvidenceHash.HashFile(asset.ManifestPath),
@@ -1037,11 +1316,9 @@ public sealed class StoreEngine
                 asset.PalettePath),
             GeneratedAnimationSha256 =
                 EvidenceHash.HashFile(generatedAnimation),
-            PoseProfilesSha256 = EvidenceHash.HashFile(
-                Path.Combine(
-                    _root,
-                    "Store",
-                    "pose-profiles.yaml")),
+            PoseProfilesSha256 =
+                policy.AuthoritySha256(
+                    asset.Manifest),
             HeroStudioRevision = provider.Lock.HeroStudioRevision,
             HeroVoxelWorkflowSha256 = provider.Lock.WorkflowSha256,
             CaptureReportSha256 =
@@ -1278,9 +1555,13 @@ public sealed class StoreEngine
                     compiled.Compilation,
                     asset.Manifest.Attachment ?? throw new InvalidDataException("Equipment attachment metadata is missing."));
             else
+            {
+                ModelFoundation.ValidateGeneralRoot(
+                    compiled.Compilation);
                 _ = ModelFoundation.ResolveInterfaces(
                     asset.Manifest,
                     compiled.Compilation);
+            }
 
             PopulateInterfaceProjection(
                 health,
@@ -1892,13 +2173,13 @@ public sealed class StoreEngine
                 JsonOptions)
             ?? throw new InvalidDataException(
                 "Pose review evidence is invalid.");
-        if (evidence.Version != 1 ||
+        if (evidence.Version is not (1 or 2) ||
             !string.Equals(
                 evidence.Outcome,
                 "pass",
                 StringComparison.Ordinal))
             throw new InvalidDataException(
-                "Pose review evidence is not an accepted v1 review.");
+                "Pose review evidence is not an accepted review version.");
         string profile =
             asset.Manifest.PoseProfile
             ?? throw new InvalidDataException(
@@ -1944,10 +2225,17 @@ public sealed class StoreEngine
         {
             (evidence.ManifestSha256, EvidenceHash.HashFile(asset.ManifestPath), "manifest"),
             (evidence.PaletteSha256, EvidenceHash.HashFile(asset.PalettePath), "palette"),
-            (evidence.GeneratedAnimationSha256, EvidenceHash.HashFile(generatedAnimation), "generated animation"),
-            (evidence.PoseProfilesSha256, EvidenceHash.HashFile(
-                Path.Combine(_root, "Store", "pose-profiles.yaml")), "pose profile policy")
+            (evidence.GeneratedAnimationSha256, EvidenceHash.HashFile(generatedAnimation), "generated animation")
         };
+        if (evidence.Version >= 2)
+        {
+            expectedHashes.Add(
+                (
+                    evidence.PoseProfilesSha256,
+                    poseProfiles.AuthoritySha256(
+                        asset.Manifest),
+                    "selected pose profile authority"));
+        }
         if (!poseManaged)
             expectedHashes.Add(
                 (evidence.SourceSha256,
@@ -2002,7 +2290,7 @@ public sealed class StoreEngine
         {
             IReadOnlyList<PreviewPlanPoseFamily> comparisons =
                 BuildPreviewComparisons(
-                    expectedClips,
+                    compiled.Compilation.Animations,
                     poseProfiles);
             if (evidence.PoseFamilyComparisonCheckpoints == null ||
                 evidence.PoseFamilyComparisonCheckpoints.Count !=
@@ -2072,7 +2360,17 @@ public sealed class StoreEngine
             asset.RootDirectory,
             audit,
             "proof",
-            EnumerateProofInputs(asset));
+            EnumerateProofInputs(asset),
+            new[]
+            {
+                Path.GetRelativePath(
+                        asset.RootDirectory,
+                        Path.Combine(
+                            _root,
+                            "Store",
+                            "pose-profiles.yaml"))
+                    .Replace('\\', '/')
+            });
         return audit;
     }
 
@@ -2091,8 +2389,14 @@ public sealed class StoreEngine
         VoxelCompilation avatar,
         VoxelCompilation equipment)
     {
-        CompiledAnimationClip bodyIdle = RequireExactClip(avatar, "Idle");
-        CompiledAnimationClip equipmentIdle = RequireExactClip(equipment, "Idle");
+        CompiledAnimationClip bodyIdle =
+            RequireFamilyClip(
+                avatar,
+                "Idle");
+        CompiledAnimationClip equipmentIdle =
+            RequireFamilyClip(
+                equipment,
+                "Idle");
         var samples = new List<CompatibilitySample>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         void Add(
@@ -2201,6 +2505,22 @@ public sealed class StoreEngine
         ?? throw new InvalidDataException(
             $"Required exact animation clip '{name}' is unavailable.");
 
+    private static CompiledAnimationClip RequireFamilyClip(
+        VoxelCompilation compilation,
+        string family) =>
+        compilation.Animations
+            .Where(x =>
+                string.Equals(
+                    x.Family,
+                    family,
+                    StringComparison.Ordinal))
+            .OrderBy(
+                x => x.Name,
+                StringComparer.Ordinal)
+            .FirstOrDefault()
+        ?? throw new InvalidDataException(
+            $"Required animation family '{family}' is unavailable.");
+
     private static string BuildPoseAuthoritySha256(
         PoseProfilePolicy policy,
         AssetManifest manifest)
@@ -2240,7 +2560,8 @@ public sealed class StoreEngine
     private List<CompatibilityResult> EvaluateCompatibility(
         IReadOnlyList<AssetRecord> assets,
         IReadOnlyDictionary<string, AssetHealth> health,
-        bool write)
+        bool write,
+        string? onlyAssetId = null)
     {
         var result = new List<CompatibilityResult>();
         PoseProfilePolicy poseProfiles = PoseProfilePolicy.Load(_root);
@@ -2250,35 +2571,63 @@ public sealed class StoreEngine
             .Where(x => x.Manifest.Kind == "equipment" && health[x.Manifest.Id].BasePublished)
             .OrderBy(x => x.Manifest.Id, StringComparer.Ordinal)
             .ToArray();
+        var compilations =
+            new Dictionary<string, VoxelCompilation>(
+                StringComparer.Ordinal);
+        VoxelCompilation Compile(AssetRecord asset)
+        {
+            if (compilations.TryGetValue(
+                    asset.Manifest.Id,
+                    out VoxelCompilation? cached))
+                return cached;
+            VoxelCompilation compiled = CompileEffective(
+                    asset,
+                    writeGenerated: false,
+                    allowProvisional: false)
+                .Compilation;
+            compilations.Add(
+                asset.Manifest.Id,
+                compiled);
+            return compiled;
+        }
+        var validatedEquipmentIds =
+            new HashSet<string>(StringComparer.Ordinal);
 
         foreach (AssetRecord avatar in assets
                      .Where(x => x.Manifest.Kind == "avatar" && health[x.Manifest.Id].BasePublished)
                      .OrderBy(x => x.Manifest.Id, StringComparer.Ordinal))
         {
             VoxelCompilation avatarCompilation =
-                CompileEffective(
-                    avatar,
-                    writeGenerated: false,
-                    allowProvisional: false)
-                .Compilation;
+                Compile(avatar);
             ValidateRigidBodyAvatar(avatarCompilation);
             poseProfiles.Resolve(avatar.Manifest);
 
             foreach (AssetRecord equipment in equipmentAssets)
             {
+                if (onlyAssetId is not null &&
+                    !string.Equals(
+                        avatar.Manifest.Id,
+                        onlyAssetId,
+                        StringComparison.Ordinal) &&
+                    !string.Equals(
+                        equipment.Manifest.Id,
+                        onlyAssetId,
+                        StringComparison.Ordinal))
+                    continue;
+
                 VoxelCompilation equipmentCompilation =
-                    CompileEffective(
-                        equipment,
-                        writeGenerated: false,
-                        allowProvisional: false)
-                    .Compilation;
+                    Compile(equipment);
                 AssetAttachment attachment =
                     equipment.Manifest.Attachment
                     ?? throw new InvalidDataException("Equipment attachment metadata is missing.");
-                ValidateEquipmentCompositionFrame(
-                    equipmentCompilation,
-                    attachment);
-                poseProfiles.Resolve(equipment.Manifest);
+                if (validatedEquipmentIds.Add(
+                        equipment.Manifest.Id))
+                {
+                    ValidateEquipmentCompositionFrame(
+                        equipmentCompilation,
+                        attachment);
+                    poseProfiles.Resolve(equipment.Manifest);
+                }
                 IReadOnlyList<CompatibilitySample> compatibilitySamples =
                     BuildCompatibilitySamples(
                         avatarCompilation,
@@ -2492,13 +2841,25 @@ public sealed class StoreEngine
                 }            }
         }
 
-        EvaluateGeneralCompatibility(
-            assets,
-            health,
-            write,
-            poseProfiles,
-            providerResolution,
-            result);
+        bool evaluateGeneralCompatibility =
+            onlyAssetId is null ||
+            assets.Any(asset =>
+                string.Equals(
+                    asset.Manifest.Id,
+                    onlyAssetId,
+                    StringComparison.Ordinal) &&
+                asset.Manifest.Kind == "model");
+        if (evaluateGeneralCompatibility)
+        {
+            EvaluateGeneralCompatibility(
+                assets,
+                health,
+                write,
+                poseProfiles,
+                providerResolution,
+                result,
+                onlyAssetId);
+        }
         return result;
     }
 
@@ -2508,7 +2869,8 @@ public sealed class StoreEngine
         bool write,
         PoseProfilePolicy poseProfiles,
         HeroVoxelProvider.Resolution providerResolution,
-        List<CompatibilityResult> result)
+        List<CompatibilityResult> result,
+        string? onlyAssetId = null)
     {
         AssetRecord[] candidates = assets
             .Where(asset => health[asset.Manifest.Id].BasePublished)
@@ -2540,6 +2902,16 @@ public sealed class StoreEngine
 
             foreach (AssetRecord child in candidates)
             {
+                if (onlyAssetId is not null &&
+                    !string.Equals(
+                        parent.Manifest.Id,
+                        onlyAssetId,
+                        StringComparison.Ordinal) &&
+                    !string.Equals(
+                        child.Manifest.Id,
+                        onlyAssetId,
+                        StringComparison.Ordinal))
+                    continue;
                 if (parent.Manifest.Kind == "avatar" &&
                     child.Manifest.Kind == "equipment")
                     continue;
@@ -3085,14 +3457,9 @@ public sealed class StoreEngine
         health.DuplicatePoseTakes.Clear();
         health.PoseProfile = health.PoseProfile?.Trim();
 
-        string[] clipNames = compilation.Animations
-            .Select(x => x.Name)
-            .OrderBy(x => x, StringComparer.Ordinal)
-            .ToArray();
-
         IReadOnlyList<PoseFamilyCoverage> poseCoverage =
             PoseTakeName.BuildCoverage(
-                clipNames,
+                compilation.Animations,
                 poseProfiles.Families.Keys);
         health.PoseCoverage.AddRange(poseCoverage);
         health.RequiredPoses.AddRange(
@@ -3626,13 +3993,6 @@ public sealed class StoreEngine
         yield return asset.ManifestPath;
         yield return asset.SourceBase + ".voxel.yaml";
         yield return asset.PalettePath;
-        if (ModelFoundation.IsPoseAuthored(asset.Manifest))
-        {
-            yield return Path.Combine(
-                _root,
-                "Store",
-                "pose-profiles.yaml");
-        }
         yield return asset.SourceBase + ".generated.vox";
         string animation = asset.SourceBase + GeneratedAnimationManifestWriter.Suffix;
         if (File.Exists(animation))
@@ -3649,8 +4009,10 @@ public sealed class StoreEngine
             "visual-review.accepted.json");
         if (File.Exists(visualReview))
             yield return visualReview;
-        if (LoadStorePolicy().Version == 3 ||
-            File.Exists(PoseCompositionProvenance.PathFor(asset)))
+        if (RequiresPoseCompositionProof(
+                asset.Manifest,
+                LoadStorePolicy().Version,
+                File.Exists(PoseCompositionProvenance.PathFor(asset))))
         {
             yield return PoseCompositionProvenance.PathFor(asset);
             string overrides = PoseOverrides.PathFor(asset);
@@ -3669,11 +4031,19 @@ public sealed class StoreEngine
                 yield return file;
     }
 
+    internal static bool RequiresPoseCompositionProof(
+        AssetManifest manifest,
+        int storePolicyVersion,
+        bool compositionExists) =>
+        ModelFoundation.IsPoseAuthored(manifest) &&
+        (storePolicyVersion == 3 || compositionExists);
+
     private static void VerifyAudit(
         string baseDirectory,
         string auditPath,
         string expectedKind,
-        IEnumerable<string> expectedFiles)
+        IEnumerable<string> expectedFiles,
+        IReadOnlyCollection<string>? ignoredLegacyKeys = null)
     {
         AuditEvidence audit = JsonSerializer.Deserialize<AuditEvidence>(File.ReadAllText(auditPath), JsonOptions)
                               ?? throw new InvalidDataException("Audit evidence is invalid.");
@@ -3685,7 +4055,15 @@ public sealed class StoreEngine
             .Select(path => Path.GetRelativePath(baseDirectory, path).Replace('\\', '/'))
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToArray();
+        var ignored =
+            ignoredLegacyKeys == null
+                ? new HashSet<string>(
+                    StringComparer.Ordinal)
+                : new HashSet<string>(
+                    ignoredLegacyKeys,
+                    StringComparer.Ordinal);
         string[] actualKeys = audit.Sha256.Keys
+            .Where(key => !ignored.Contains(key))
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToArray();
         if (!expectedKeys.SequenceEqual(actualKeys, StringComparer.Ordinal))
@@ -3693,6 +4071,8 @@ public sealed class StoreEngine
                 "Audit evidence does not cover the exact required input set.");
         foreach ((string relative, string expected) in audit.Sha256)
         {
+            if (ignored.Contains(relative))
+                continue;
             string path = Path.Combine(baseDirectory, relative.Replace('/', Path.DirectorySeparatorChar));
             if (!File.Exists(path))
                 throw new InvalidDataException($"Audited file is missing: {relative}");

@@ -1,0 +1,26 @@
+version: 4
+id: model.bone-sentinel-01
+kind: model
+poseProfile: model.humanoid-combat
+unitRef: voxel-store/model/bone-sentinel-01
+classification:
+  morphology: humanoid
+  traits:
+    - armored
+    - bone-exposed
+    - dark-metal
+    - grounded
+interfaces:
+  sockets:
+    - capability: Hand
+      side: Left
+      frame: Equip.Hand.Left.0
+    - capability: Hand
+      side: Right
+      frame: Equip.Hand.Right.0
+  anchors: []
+source:
+  base: ./Source/BoneSentinel01
+  palette: ./Source/BoneSentinel01.palette.yaml
+style:
+  family: low-resolution-voxel.v1

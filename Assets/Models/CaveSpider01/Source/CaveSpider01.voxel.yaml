@@ -1,0 +1,51 @@
+name: CaveSpider01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [12, 9, 0]
+    voxels:
+      # Low, broad abdomen establishes the cave-spider mass behind the thorax.
+      - box: { min: [7, 10, 4], size: [10, 8, 5], color: abdomen.mid }
+      - box: { min: [8, 12, 8], size: [8, 5, 2], color: abdomen.light }
+      - box: { min: [10, 16, 5], size: [4, 2, 3], color: chitin.dark }
+
+      # Thorax and forward head. Semantic front is source -Y.
+      - box: { min: [8, 5, 3], size: [8, 7, 5], color: chitin.mid }
+      - box: { min: [9, 2, 3], size: [6, 5, 4], color: chitin.light }
+      - box: { min: [10, 1, 3], size: [4, 2, 3], color: chitin.dark }
+
+      # Eight eyes read as a compact luminous front cluster.
+      - box: { min: [10, 1, 5], size: [1, 1, 1], color: eye }
+      - box: { min: [13, 1, 5], size: [1, 1, 1], color: eye }
+      - box: { min: [11, 1, 6], size: [1, 1, 1], color: eye.glow }
+      - box: { min: [12, 1, 6], size: [1, 1, 1], color: eye.glow }
+
+      # Short paired fangs stay inside the forward silhouette.
+      - box: { min: [10, 0, 2], size: [1, 2, 2], color: fang }
+      - box: { min: [13, 0, 2], size: [1, 2, 2], color: fang }
+
+      # Front leg pair: forward-swept with grounded outer tips.
+      - box: { min: [4, 3, 3], size: [5, 2, 2], color: chitin.mid }
+      - box: { min: [1, 1, 1], size: [4, 2, 2], color: joint }
+      - box: { min: [15, 3, 3], size: [5, 2, 2], color: chitin.mid }
+      - box: { min: [19, 1, 1], size: [4, 2, 2], color: joint }
+
+      # Second leg pair: widest stance around the thorax.
+      - box: { min: [3, 6, 3], size: [6, 2, 2], color: chitin.light }
+      - box: { min: [0, 6, 0], size: [4, 2, 3], color: joint }
+      - box: { min: [15, 6, 3], size: [6, 2, 2], color: chitin.light }
+      - box: { min: [20, 6, 0], size: [4, 2, 3], color: joint }
+
+      # Third leg pair: slightly rear-swept.
+      - box: { min: [3, 10, 3], size: [6, 2, 2], color: chitin.mid }
+      - box: { min: [0, 11, 0], size: [4, 2, 3], color: joint }
+      - box: { min: [15, 10, 3], size: [6, 2, 2], color: chitin.mid }
+      - box: { min: [20, 11, 0], size: [4, 2, 3], color: joint }
+
+      # Rear leg pair: backward-swept to frame the abdomen.
+      - box: { min: [4, 14, 3], size: [5, 2, 2], color: chitin.light }
+      - box: { min: [1, 16, 1], size: [4, 2, 2], color: joint }
+      - box: { min: [15, 14, 3], size: [5, 2, 2], color: chitin.light }
+      - box: { min: [19, 16, 1], size: [4, 2, 2], color: joint }

@@ -8,6 +8,7 @@ internal sealed record PoseTakeRequirement(
 
 internal sealed class PoseProfileCoverage
 {
+    internal const int MinimumTakesPerFamily = 4;
     internal List<PoseTakeRequirement> RequiredClips { get; } = new();
     internal List<string> MissingClips { get; } = new();
     internal List<string> InvalidClips { get; } = new();
@@ -37,9 +38,10 @@ internal sealed class PoseProfileCoverage
         PoseProfileDefinition profile = policy.Resolve(asset);
         var result = new PoseProfileCoverage();
         var names = new HashSet<string>(StringComparer.Ordinal);
-        var families =
-            new SortedSet<string>(
-                profile.Required,
+        var familyCounts =
+            profile.Required.ToDictionary(
+                family => family,
+                _ => 0,
                 StringComparer.Ordinal);
 
         foreach (CompiledAnimationClip clip in
@@ -56,7 +58,8 @@ internal sealed class PoseProfileCoverage
             try
             {
                 identity =
-                    PoseTakeName.Parse(
+                    PoseTakeName.Create(
+                        clip.Family ?? string.Empty,
                         clip.Name,
                         policy.Families.Keys);
             }
@@ -73,8 +76,17 @@ internal sealed class PoseProfileCoverage
                 continue;
             }
 
-            families.Add(identity.Family);
+            familyCounts[identity.Family] =
+                familyCounts.TryGetValue(
+                    identity.Family,
+                    out int count)
+                    ? count + 1
+                    : 1;
             bool loop = policy.LoopFor(identity.Family);
+            result.RequiredClips.Add(
+                new PoseTakeRequirement(
+                    identity.Name,
+                    loop));
             if (clip.Loop != loop)
             {
                 result.InvalidClips.Add(
@@ -89,24 +101,28 @@ internal sealed class PoseProfileCoverage
             }
         }
 
-        // A present optional family activates its complete default + V1/V2/V3
-        // set. Family names are opaque; no dotted token receives special meaning.
-        foreach (string family in families)
+        // Required families are always active. An optional family becomes active
+        // when at least one explicitly-associated take is present. The quality bar
+        // remains four visually distinct takes per active family, but take identity
+        // is descriptive data rather than synthesized ordinal aliases.
+        foreach ((string family, int count) in
+                 familyCounts.OrderBy(
+                     pair => pair.Key,
+                     StringComparer.Ordinal))
         {
-            bool loop = policy.LoopFor(family);
-            for (int variant = 0; variant <= 3; variant++)
+            if (count < MinimumTakesPerFamily)
             {
-                string name =
-                    variant == 0
-                        ? family
-                        : family + ".V" + variant;
-                result.RequiredClips.Add(
-                    new PoseTakeRequirement(name, loop));
-                if (!names.Contains(name))
-                    result.MissingClips.Add(name);
+                result.MissingClips.Add(
+                    $"{family}: requires at least {MinimumTakesPerFamily} descriptive takes, found {count}");
             }
         }
 
+        result.RequiredClips.Sort(
+            (left, right) =>
+                string.Compare(
+                    left.Name,
+                    right.Name,
+                    StringComparison.Ordinal));
         return result;
     }
 }

@@ -1,0 +1,316 @@
+# Provisional reusable rigid-humanoid presentation seed.
+# BoneSentinel01 is the exact first candidate; this file is not production-approved
+# until comparative runtime capture and visual review pass.
+version: 1
+id: model.humanoid-combat.base
+revision: 1
+poseProfile: model.humanoid-combat
+forms: []
+families:
+  Idle:
+    - name: Idle.Breathing
+      duration: 1.7
+      choreography: Quiet armored breathing with a small vertical settle and return.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.5, value: [0, 0.012, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.5, value: [1.5, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.GuardShift
+      duration: 2.1
+      choreography: Shift weight left, center, then right while maintaining a guarded stance.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [-0.025, -0.006, 0] }
+          - { time: 0.5, value: [0, 0, 0] }
+          - { time: 0.75, value: [0.025, -0.006, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [0, -4, 2] }
+          - { time: 0.5, value: [0, 0, 0] }
+          - { time: 0.75, value: [0, 4, -2] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.Scan
+      duration: 2.5
+      choreography: Slow sentinel scan to one side, through center, to the other side and back.
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [0, -12, 0] }
+          - { time: 0.5, value: [0, 0, 0] }
+          - { time: 0.78, value: [0, 12, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.ArmorSettle
+      duration: 1.45
+      choreography: Brief heavy-body settle downward and slightly back before returning upright.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.45, value: [0, -0.018, -0.012] }
+          - { time: 0.72, value: [0, -0.006, 0.006] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.45, value: [-2, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+
+  WalkForward:
+    - name: WalkForward.Stride
+      duration: 0.82
+      choreography: Even guarded stride with vertical bob and alternating body roll.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [0.018, 0.018, 0.015] }
+          - { time: 0.5, value: [0, 0, 0] }
+          - { time: 0.75, value: [-0.018, 0.018, -0.015] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [2, -2, -3] }
+          - { time: 0.5, value: [0, 0, 0] }
+          - { time: 0.75, value: [2, 2, 3] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: WalkForward.Heavy
+      duration: 1.02
+      choreography: Heavy armored step rhythm with deeper compression and slower recovery.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [0.012, -0.022, 0.012] }
+          - { time: 0.5, value: [0, 0.018, 0] }
+          - { time: 0.8, value: [-0.012, -0.022, -0.012] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [-3, -3, 2] }
+          - { time: 0.5, value: [2, 0, 0] }
+          - { time: 0.8, value: [-3, 3, -2] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: WalkForward.Guard
+      duration: 0.9
+      choreography: Guarded locomotion with restrained lateral sway and forward chest bias.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.33, value: [-0.012, 0.012, 0.02] }
+          - { time: 0.66, value: [0.012, 0.012, 0.02] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.33, value: [4, -3, 1] }
+          - { time: 0.66, value: [4, 3, -1] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: WalkForward.Cautious
+      duration: 1.18
+      choreography: Small cautious stepping cycle with a low stance and brief forward checks.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [0.01, -0.012, 0.028] }
+          - { time: 0.5, value: [0, -0.02, 0] }
+          - { time: 0.75, value: [-0.01, -0.012, 0.028] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [6, -2, 0] }
+          - { time: 0.5, value: [3, 0, 0] }
+          - { time: 0.75, value: [6, 2, 0] }
+          - { time: 1, value: [0, 0, 0] }
+
+  Commit:
+    - name: Commit.Forward
+      duration: 0.48
+      choreography: Direct committed body drive forward with a short brace at extension.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [0, -0.012, 0.12] }
+          - { time: 0.68, value: [0, 0.01, 0.24] }
+          - { time: 1, value: [0, 0, 0.18] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.68, value: [14, 0, 0] }
+          - { time: 1, value: [7, 0, 0] }
+    - name: Commit.Left
+      duration: 0.54
+      choreography: Drive forward-left with the left shoulder leading and torso committed into the motion.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.35, value: [-0.08, -0.01, 0.10] }
+          - { time: 0.72, value: [-0.15, 0.01, 0.20] }
+          - { time: 1, value: [-0.10, 0, 0.15] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.72, value: [10, -18, 5] }
+          - { time: 1, value: [5, -10, 2] }
+    - name: Commit.Right
+      duration: 0.56
+      choreography: Drive forward-right with the right shoulder leading and torso committed into the motion.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.35, value: [0.08, -0.01, 0.10] }
+          - { time: 0.72, value: [0.15, 0.01, 0.20] }
+          - { time: 1, value: [0.10, 0, 0.15] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.72, value: [10, 18, -5] }
+          - { time: 1, value: [5, 10, -2] }
+    - name: Commit.Heavy
+      duration: 0.68
+      choreography: Compress low, rotate through the core, then release into a heavy forward commitment.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.24, value: [0, -0.045, -0.025] }
+          - { time: 0.58, value: [0.03, 0.01, 0.16] }
+          - { time: 1, value: [0.02, -0.01, 0.20] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.24, value: [-8, -12, 0] }
+          - { time: 0.58, value: [16, 20, -4] }
+          - { time: 1, value: [8, 8, 0] }
+
+  Recoil:
+    - name: Recoil.Backward
+      duration: 0.42
+      choreography: Sharp center hit knocks the torso backward before a partial recovery.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.26, value: [0, 0.018, -0.13] }
+          - { time: 0.7, value: [0, -0.008, -0.06] }
+          - { time: 1, value: [0, 0, -0.025] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.26, value: [-18, 0, 0] }
+          - { time: 1, value: [-3, 0, 0] }
+    - name: Recoil.Left
+      duration: 0.45
+      choreography: Impact from the right throws the body left with a twisting recovery.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [-0.12, 0.012, -0.035] }
+          - { time: 0.75, value: [-0.04, 0, -0.012] }
+          - { time: 1, value: [-0.015, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [-5, -18, 14] }
+          - { time: 1, value: [0, -3, 2] }
+    - name: Recoil.Right
+      duration: 0.46
+      choreography: Impact from the left throws the body right with a twisting recovery.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [0.12, 0.012, -0.035] }
+          - { time: 0.75, value: [0.04, 0, -0.012] }
+          - { time: 1, value: [0.015, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [-5, 18, -14] }
+          - { time: 1, value: [0, 3, -2] }
+    - name: Recoil.Compress
+      duration: 0.5
+      choreography: Heavy downward impact compresses the stance, then rebounds short of full rest.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [0, -0.08, -0.015] }
+          - { time: 0.62, value: [0, 0.018, 0.012] }
+          - { time: 1, value: [0, -0.012, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [10, 0, 0] }
+          - { time: 0.62, value: [-4, 0, 0] }
+          - { time: 1, value: [2, 0, 0] }
+
+  Collapse:
+    - name: Collapse.Backward
+      duration: 0.92
+      choreography: Lose support backward, rotate through the heels and settle flat behind the starting point.
+      terminalIntent: grounded-rest
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [0, 0.02, -0.05] }
+          - { time: 0.6, value: [0, 0.05, -0.24] }
+          - { time: 1, value: [0, 0, -0.34] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [-15, 0, 0] }
+          - { time: 0.6, value: [-58, 0, 0] }
+          - { time: 1, value: [-90, 0, 0] }
+    - name: Collapse.Forward
+      duration: 0.86
+      choreography: Pitch forward from the torso, fall past balance and settle ahead of the starting point.
+      terminalIntent: grounded-rest
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [0, 0.015, 0.08] }
+          - { time: 0.65, value: [0.02, 0.04, 0.26] }
+          - { time: 1, value: [0.02, 0, 0.36] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [18, 0, 0] }
+          - { time: 0.65, value: [62, 0, 3] }
+          - { time: 1, value: [90, 0, 3] }
+    - name: Collapse.Left
+      duration: 1.0
+      choreography: Buckle left, roll over the side and settle with a small forward twist.
+      terminalIntent: grounded-rest
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.18, value: [-0.08, -0.01, 0] }
+          - { time: 0.58, value: [-0.28, 0.03, 0.05] }
+          - { time: 1, value: [-0.38, 0, 0.08] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.18, value: [0, -8, 18] }
+          - { time: 0.58, value: [10, -20, 65] }
+          - { time: 1, value: [12, -25, 90] }
+    - name: Collapse.Kneel
+      duration: 1.12
+      choreography: Drop heavily into a forward kneel, pause low, then tip into a grounded resting angle.
+      terminalIntent: grounded-rest
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.32, value: [0, -0.12, 0.05] }
+          - { time: 0.62, value: [0.03, -0.18, 0.12] }
+          - { time: 1, value: [0.06, 0, 0.24] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.32, value: [12, 0, 0] }
+          - { time: 0.62, value: [35, 8, -5] }
+          - { time: 1, value: [72, 12, -8] }

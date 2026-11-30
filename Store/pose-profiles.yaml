@@ -4,9 +4,13 @@ families:
   WalkForward: { loop: true }
   Glide: { loop: true }
   Fly: { loop: true }
-  Attack: { loop: false }
-  Hit: { loop: false }
-  Death: { loop: false }
+  Commit: { loop: false }
+  Recoil: { loop: false }
+  Collapse: { loop: false }
+  Fade: { loop: false }
+  Strike: { loop: false }
+  Swing: { loop: false }
+  Release: { loop: false }
   Drop: { loop: false }
   Aim: { loop: true }
   Reload: { loop: false }
@@ -14,52 +18,79 @@ families:
 profiles:
   avatar.grounded:
     kind: avatar
-    required: [Idle, WalkForward, Attack, Hit, Death]
+    required: [Idle, WalkForward, Commit, Recoil, Collapse]
     brief: Compact weight shifts, readable grounded hop, directional recoil and collapse.
   avatar.heavy:
     kind: avatar
-    required: [Idle, WalkForward, Attack, Hit, Death]
+    required: [Idle, WalkForward, Commit, Recoil, Collapse]
     brief: Weighted breathing, slow anticipation, heavy impact and grounded collapse.
   avatar.agile:
     kind: avatar
-    required: [Idle, WalkForward, Attack, Hit, Death]
+    required: [Idle, WalkForward, Commit, Recoil, Collapse]
     brief: Quick irregular hops, lunges, sharp stagger and collapse.
   avatar.floating:
     kind: avatar
-    required: [Idle, Glide, Attack, Hit, Death]
+    required: [Idle, Glide, Commit, Recoil, Fade]
     brief: Hover, glide, spectral recoil and finite contraction or ascent.
   avatar.winged:
     kind: avatar
-    required: [Idle, Fly, Attack, Hit, Death]
+    required: [Idle, Fly, Commit, Recoil, Collapse]
     brief: Lift, banking, dive, aerial recoil and fall with rigid silhouette.
   avatar.caster:
     kind: avatar
-    required: [Idle, WalkForward, Attack, Hit, Death]
+    required: [Idle, WalkForward, Cast, Recoil, Collapse]
     brief: Ritual sway, controlled movement, casting gesture and collapse.
   equipment.blade:
     kind: equipment
     forms: [sword, dagger, kukri]
-    required: [Idle, Attack, Drop]
+    required: [Idle, Strike, Drop]
     brief: Grip-relative sway, slash, thrust, rising cut and release/settle.
   equipment.heavy:
     kind: equipment
     forms: [axe, hammer, mace, war-pick]
-    required: [Idle, Attack, Drop]
+    required: [Idle, Swing, Drop]
     brief: Weighty anticipation, chop, smash, sweep, release and settle.
   equipment.polearm:
     kind: equipment
     forms: [spear, halberd, scythe]
-    required: [Idle, Attack, Drop]
+    required: [Idle, Strike, Drop]
     brief: Long reach, thrust, sweeping arc and tip-aware drop.
   equipment.ranged:
     kind: equipment
     forms: [bow, crossbow, rifle]
-    required: [Idle, Attack, Drop]
+    required: [Idle, Release, Drop]
     optional: [Aim, Reload]
     brief: Form-specific aim/release/recoil and shape-aware drop; optional motions only if visually expressible.
   equipment.magical:
     kind: equipment
     forms: [staff]
-    required: [Idle, Attack, Drop]
-    optional: [Cast]
+    required: [Idle, Cast, Drop]
     brief: Ritual sway, cast arcs, release and settle.
+  model.humanoid-combat:
+    kind: model
+    required: [Idle, WalkForward, Commit, Recoil, Collapse]
+    brief: Grounded combat humanoid presentation with locomotion, committed motion, impact response and finite collapse.
+  model.humanoid-civilian:
+    kind: model
+    required: [Idle, WalkForward]
+    brief: Grounded civilian presentation with readable idle variation and ordinary locomotion only.
+  model.creature-grounded-combat:
+    kind: model
+    required: [Idle, WalkForward, Commit, Recoil, Collapse]
+    brief: Grounded combat creature presentation with locomotion, committed motion, impact response and finite collapse.
+  model.creature-flying-combat:
+    kind: model
+    required: [Idle, Fly, Commit, Recoil, Collapse]
+    brief: Flying combat creature presentation with aerial locomotion, committed motion, impact response and finite fall or collapse.
+  model.creature-floating-combat:
+    kind: model
+    required: [Idle, Glide, Commit, Recoil, Fade]
+    brief: Floating combat creature presentation with hover locomotion, committed motion, spectral recoil and finite fade.
+  model.creature-grounded-ambient:
+    kind: model
+    required: [Idle, WalkForward]
+    brief: Grounded ambient creature presentation with idle variation and ordinary locomotion only.
+  model.creature-flying-ambient:
+    kind: model
+    required: [Idle, Fly]
+    brief: Flying ambient creature presentation with idle variation and ordinary aerial locomotion only.

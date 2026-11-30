@@ -58,7 +58,7 @@ internal static class PoseCompositionSource
         var overrides = PoseOverrides.Load(asset, geometry, ordered);
         var clips = ordered.Select(t => overrides.TryGetValue(t.Take.Name, out var item)
             ? item.Pose : PoseApplicator.Materialize(geometry, source, palette, t)).ToList();
-        var selections = ordered.Select(t => new PoseSelection(t.Take.Name, t.Id,
+        var selections = ordered.Select(t => new PoseSelection(t.Take.Name, t.Family, t.Id,
             t.Revision, t.PoseSetSha256, overrides.TryGetValue(t.Take.Name, out var item)
                 ? PoseOverrides.Hash(item) : null)).ToArray();
         var effective = new VoxelSpecDocument
@@ -76,9 +76,12 @@ internal static class PoseCompositionSource
                 .SequenceEqual(MagicaVoxelWriter.WriteToBytes(after)))
             throw new InvalidDataException(
                 $"Pose composition changed non-animation geometry for '{asset.Manifest.Id}'.");
-        if (!after.Animations.Select(clip => clip.Name).SequenceEqual(clips.Select(clip => clip.Clip), StringComparer.Ordinal))
+        if (!after.Animations
+                .Select(clip => (clip.Name, clip.Family))
+                .SequenceEqual(
+                    clips.Select(clip => (clip.Clip ?? string.Empty, clip.Family))))
             throw new InvalidDataException(
-                $"Composed pose inventory did not round-trip for '{asset.Manifest.Id}'.");
+                $"Composed pose name/family inventory did not round-trip for '{asset.Manifest.Id}'.");
         return new(
             path,
             original,

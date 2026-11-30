@@ -2,15 +2,15 @@
 
 Poses are Store-owned, authoring-only presentation data. `Store/pose-profiles.yaml` is the sole pose-family, loop-policy, and profile authority. Pose-profile resolution happens at Intent: Tool enumerates structurally compatible reuse or physical-form-extension candidates, while choreography remains an explicit agent/human choice. Reuse an existing choreography archetype first; create a new pose profile only when none fits, and treat `new-family-required` as an explicit design stop rather than auto-creating a family.
 
-A pose set selects one `poseProfile` and optionally explicit physical forms. An exact form/family mapping takes precedence over a shared mapping; ambiguity is rejected. Pose-family names are opaque except for a terminal canonical `.V<n>` take suffix. Dotted families such as `Commit.Left` are valid when explicitly declared. Each currently declared family requires its baseline plus V1, V2, and V3. Pose-managed model `*.voxel.yaml` stays geometry-only; Tool composes reusable pose data into an effective in-memory VoxelSpec for the pinned Hero.Voxel compiler. Do not use another model as geometry or Product Target authority.
+A pose set selects one `poseProfile` and optionally explicit physical forms. An exact form/family mapping takes precedence over a shared mapping; ambiguity is rejected. Family membership comes only from the enclosing explicit family key; take names are unique descriptive model-local runtime addresses and are otherwise opaque. A take such as `Sweep.Horizontal` may belong to family `Strike`; Tool does not parse dotted segments to derive family, side, variant, gameplay, hierarchy, or fallback meaning. Each currently declared family requires at least four meaningfully distinct descriptive takes. Pose-managed model `*.voxel.yaml` stays geometry-only; Tool composes reusable pose data into an effective in-memory VoxelSpec for the pinned Hero.Voxel compiler. Do not use another model as geometry or Product Target authority.
 
 ## Format
 
 Each YAML file contains one pose set with `version: 1`, stable lowercase `id`, positive `revision`, `poseProfile`, optional `forms`, and `families`. Each take has `name`, positive duration in seconds, a short `choreography` description, and at least one transform channel. Position, rotation, and scale keys have exactly three finite numbers. Every channel has strictly increasing normalized phases from 0 to 1 and uses linear or smoothstep interpolation (default smoothstep). There are no executable expressions or implicit variant generators.
 
 ```yaml
-# One take excerpt, not a complete family.
-- name: Death
+# One take excerpt under families: Collapse, not a complete family.
+- name: Fall.Backward
   duration: 0.85
   choreography: Recoil backward, lose support, fall and settle.
   terminalIntent: grounded-rest
@@ -32,12 +32,12 @@ Voxel Store owns Pose terminology:
 ```text
 PoseProfile
   -> PoseFamily
-      -> Pose / Pose.V<n>
+      -> descriptive named Pose takes
           -> reusable pose curves
               -> Hero.Voxel AnimationClipSpec
 ```
 
-Hero.Voxel retains technical animation terminology below that boundary: `AnimationClipSpec`, animation assets, tracks, sampling, and Actor playback. Consumers map gameplay intent to explicit per-target PosePlans; Store never infers another model's pose from a pose name.
+Hero.Voxel retains technical animation terminology below that boundary: `AnimationClipSpec`, animation assets, tracks, sampling, and Actor playback. Generated/baked clips preserve the exact take `Name` and explicit `Family`. Consumers map gameplay intent to explicit per-target PosePlans, resolve ordered pose-name candidates to provider clip handles during actor/loadout setup, and play those resolved handles on hot paths; Store never infers another model's pose from a pose name, and body/attachments do not need matching pose names.
 
 ## Semantic frame and channels
 

@@ -284,98 +284,98 @@ Reusable equipment SHALL author exactly one Hero.Voxel socket whose name matches
 - **THEN** publication fails rather than assuming the equipment root/pivot is the attachment point
 
 ### Requirement: Reusable models publish named pose authority
-A reusable model that declares `poseProfile` SHALL publish current named pose authority from that Store profile. A reusable model that intentionally omits `poseProfile` SHALL be treated as static and SHALL NOT be required to fabricate animation, pose families, variants, or pose-review evidence solely to publish.
+A reusable model that declares `poseProfile` SHALL publish current pose authority as explicit pose-family membership plus unique descriptive take names. A reusable model that intentionally omits `poseProfile` SHALL remain static and SHALL NOT fabricate animation or pose evidence solely to publish.
 
 #### Scenario: Pose profile coverage is complete
-- **WHEN** a model publishes every pose family and required take declared by its selected pose profile with valid loop policy and distinct choreography
-- **THEN** publication accepts the pose-profile coverage
+- **WHEN** a model publishes every required pose family and explicitly associated named take declared by its selected pose profile with valid loop policy and distinct choreography
+- **THEN** publication accepts the pose-profile coverage without deriving family membership from the take name
 
 #### Scenario: Required pose is missing
-- **WHEN** a model declares a pose profile but a required family, baseline take, required variant, or profile applicability is missing or invalid
+- **WHEN** a model declares a pose profile but a required family, named take, or profile applicability is missing or invalid
 - **THEN** publication fails with the specific missing or invalid pose authority
 
 #### Scenario: Equipment and body use unrelated pose families
-- **WHEN** a body publishes Commit.Left and attached equipment publishes Chop
-- **THEN** publication treats those as independent model-local pose families and does not require matching names or cross-model semantics
+- **WHEN** a body publishes family `Commit` take `Commit.Left` and attached equipment publishes family `Sweep` take `Sweep.Horizontal`
+- **THEN** publication treats those as independent model-local pose addresses and does not require matching names or cross-model semantics
 
 #### Scenario: Gameplay meaning resembles a pose name
-- **WHEN** a consumer interprets a model pose such as Attack, Fire, or Reload as part of gameplay
-- **THEN** that gameplay meaning remains consumer-owned and does not change the Store pose-profile contract
+- **WHEN** a consumer maps a gameplay action such as Attack to one or more Store-authored named poses
+- **THEN** that gameplay mapping remains consumer-owned and does not change Store pose identity or family membership
 
 #### Scenario: Static model omits pose profile
 - **WHEN** a reusable building, prop, environment piece, or other intentionally static model declares no pose profile and its generated geometry is otherwise current
-- **THEN** publication does not require animation generation, pose-family coverage, pose variants, pose comparison, or pose-review evidence for that model
+- **THEN** publication does not require animation generation, pose-family coverage, pose takes, pose comparison, or pose-review evidence for that model
 
 ### Requirement: Generated catalog projects attachment and pose coverage
-Generated catalog/health output SHALL project gameplay-neutral classification, physical interfaces, static/pose-authored state, resolved pose profile when present, and structured pose coverage when applicable. Legacy avatar/equipment slot/attachment projections SHALL remain available, while static models SHALL not fabricate pose or attachment fields.
+Generated catalog/health output SHALL project gameplay-neutral classification, physical interfaces, static/pose-authored state, resolved pose profile when present, and explicit pose-family-to-named-take coverage when applicable. Legacy avatar/equipment slot/attachment projections SHALL remain available, while static models SHALL not fabricate pose or attachment fields. Catalog projection SHALL not infer family membership by parsing take names.
 
 #### Scenario: Equipment is cataloged with pose coverage
 - **WHEN** a conforming equipment asset publishes
-- **THEN** generated catalog state reports its form, attachment capability, Mount anchor, pose families, and model-local variant coverage without becoming their authority
+- **THEN** generated catalog state reports its attachment capability, anchor, explicit pose families, and named takes without becoming their authority
 
 #### Scenario: Avatar is cataloged with pose coverage
 - **WHEN** a conforming avatar publishes
-- **THEN** generated catalog state reports equipment slot capability separately from structured pose-family coverage for the avatar's authored poses
+- **THEN** generated catalog state reports equipment slot capability separately from explicit pose-family and take coverage
 
 #### Scenario: Dotted pose family is projected
-- **WHEN** a model declares pose family `Commit.Left` and publishes `Commit.Left`, `Commit.Left.V1`, and `Commit.Left.V2`
-- **THEN** generated catalog state reports one pose family named `Commit.Left` with V1 and V2 takes and does not decompose `Left` into an animation-side semantic
+- **WHEN** a model publishes family `Sweep` with takes `Sweep.Horizontal` and `Sweep.Reverse`
+- **THEN** generated catalog state reports both exact take names under explicit family `Sweep` without parsing dotted name segments
 
 #### Scenario: Static general model is cataloged
 - **WHEN** a published general model has classification but no pose profile or physical interfaces
 - **THEN** generated catalog/health state reports its classification and static state without empty fabricated pose, slot, anchor, or mounted-context authority
 
 ### Requirement: Animation variants inherit pose-family loop policy
-Every authored take SHALL follow the loop policy of its declared pose family. Loop behavior SHALL come from profile policy rather than from hard-coded interpretation of pose names such as Idle, Attack, Hit, Death, Drop, or locomotion names.
+Every authored named take SHALL follow the loop policy of its explicitly declared pose family. Loop behavior SHALL come from profile policy rather than from hard-coded interpretation of the take name.
 
 #### Scenario: Looping pose-family variant is valid
-- **WHEN** a declared pose family has loop policy true and its `.V2` take is authored as looping
-- **THEN** publication accepts that loop policy regardless of the pose family's name
+- **WHEN** family `Idle` has loop policy true and take `Idle.Breathing` is authored as looping
+- **THEN** publication accepts that loop policy because the take explicitly belongs to `Idle`
 
 #### Scenario: Non-looping pose-family variant has wrong loop policy
-- **WHEN** a declared pose family has loop policy false and one of its variant takes is authored as looping
+- **WHEN** a family has loop policy false and one explicitly associated named take is authored as looping
 - **THEN** source validation fails
 
-### Requirement: Named pose families may publish model-local animation variants
-Every required or authored pose family SHALL publish its default take and the profile-required distinct variant takes. Additional takes MAY use canonical positive `V<n>` suffixes and SHALL remain local to their owning pose family and model.
+### Requirement: Named pose takes declare explicit family membership
+Every authored pose take SHALL have one unique descriptive name and one explicit owning pose family. Take names SHALL be treated as opaque model-local runtime identities; family membership MUST NOT be derived from suffixes, dotted segments, ordinal numbering, or gameplay wording.
 
-#### Scenario: Pose family publishes multiple authored takes
-- **WHEN** a model declares pose family `Chop` and authors `Chop`, `Chop.V1`, `Chop.V2`, and `Chop.V3`
-- **THEN** publication projects one `Chop` pose family with three authored variants
+#### Scenario: Descriptive take belongs to explicit family
+- **WHEN** take `Thrust.Forward` explicitly declares family `Thrust`
+- **THEN** publication records that family relationship exactly and exposes `Thrust.Forward` as the baked pose name
 
-#### Scenario: Dotted pose family publishes variants
-- **WHEN** a model declares pose family `Commit.Left` and authors `Commit.Left` plus `Commit.Left.V1` through `Commit.Left.V3`
-- **THEN** publication treats `Commit.Left` as the complete family name and the `V<n>` suffixes as that family's variants
+#### Scenario: Dotted take name does not imply hierarchy
+- **WHEN** take `Fall.Backward.Heavy` explicitly declares family `Fall`
+- **THEN** publication preserves the complete take name and does not infer extra family, side, variant, or gameplay fields from its dotted segments
 
-#### Scenario: Variant identifier is malformed
-- **WHEN** a take suffix does not match canonical `V<n>` with n greater than zero
-- **THEN** publication rejects the variant identity
+#### Scenario: Duplicate take name is declared
+- **WHEN** two takes in one model attempt to publish the same exact runtime pose name
+- **THEN** publication fails even if the takes declare different families
 
-### Requirement: Pose family names are opaque except for canonical variant suffixes
-Publication SHALL treat the declared pose-family name as an opaque model-local address. Dotted segments such as `Left`, `Right`, `Forward`, `Fire`, or other words MUST NOT acquire global side, gameplay, or fallback semantics; only a terminal canonical `.V<n>` suffix is interpreted as a variant take.
+### Requirement: Named pose take identity is local to one model
+A named pose take SHALL identify motion only within its owning model. Equal names on different models SHALL NOT imply shared choreography, synchronized phase, gameplay meaning, or automatic cross-model orchestration.
 
-#### Scenario: Left is part of a pose-family name
-- **WHEN** a profile declares `Commit.Left` and the model publishes `Commit.Left.V2`
-- **THEN** publication records family `Commit.Left` variant V2 without creating a separate physical-side field for that animation
+#### Scenario: Body and equipment share a take name
+- **WHEN** a body and attached equipment both publish a take named `Recoil.Short`
+- **THEN** publication treats them as independent motions owned by their respective models
 
-#### Scenario: Similar names are independent pose families
-- **WHEN** one model declares both `Commit` and `Commit.Left`
-- **THEN** publication treats them as two independent pose families unless profile policy explicitly requires both
+#### Scenario: Models publish different take sets for one family
+- **WHEN** two models both expose family `Idle` but publish different descriptive take names
+- **THEN** both may publish when each satisfies its own selected pose-profile requirements
 
-#### Scenario: Existing semantic-looking name remains valid
-- **WHEN** an equipment profile continues to declare pose family `Attack`
-- **THEN** `Attack` remains a valid opaque pose-family name without becoming a privileged runtime event
+### Requirement: General model root authority is canonical
+Every newly populated general model SHALL publish a stable assembly origin and root pivot derived from its authored occupied geometry and declared root part so placement does not depend on consumer corrective offsets.
 
-### Requirement: Animation variant identity is local to one model
-Variant identifiers SHALL be interpreted only within the animation catalog of the model that owns them and SHALL NOT imply shared choreography, personality, combat meaning, or aligned numbering across different models.
+#### Scenario: Standalone grounded model publishes
+- **WHEN** a standalone general model uses one canonical root part and has occupied geometry
+- **THEN** its root pivot is horizontally centered on occupied bounds and grounded at the minimum authored vertical extent according to the canonical voxel-axis mapping
 
-#### Scenario: Body and equipment both publish V2
-- **WHEN** an avatar and an attached equipment model each publish an `Attack.V2` clip
-- **THEN** publication treats the two V2 identifiers as independent authored takes owned by their respective models
+#### Scenario: Consumer corrective root offset would be required
+- **WHEN** a model can only stand or align correctly after a consumer-specific root translation
+- **THEN** publication fails until the authoritative model root/pivot is corrected
 
-#### Scenario: Models publish different variant sets
-- **WHEN** one model publishes `Idle.V1` through `Idle.V3` and another publishes only `Idle.V1`
-- **THEN** both models may publish without requiring global variant-set alignment
+#### Scenario: Legitimate multipart model is authored
+- **WHEN** a reusable model requires multiple authored parts for generic composition or motion
+- **THEN** publication still requires one explicit assembly origin/root authority and does not require collapsing valid multipart structure into one rigid part
 
 ### Requirement: Sealed evidence is checkout-portable for repository text
 Reference and proof evidence SHALL preserve content identity across Git checkout line-ending representation for repository text files while retaining byte-exact identity for binary files. Seal generation and verification SHALL use the same canonical evidence-hash rules.

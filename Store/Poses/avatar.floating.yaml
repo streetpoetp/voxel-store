@@ -5,7 +5,7 @@ revision: 1
 poseProfile: avatar.floating
 families:
   Idle:
-    - name: Idle
+    - name: Idle.Sway
       duration: 2.4
       choreography: Slow spectral hover with a soft vertical pulse.
       position:
@@ -21,7 +21,7 @@ families:
           - { time: 0.25, value: [0, -4, 2] }
           - { time: 0.75, value: [0, 4, -2] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V1
+    - name: Idle.SideShift
       duration: 2.9
       choreography: Drift right, hang, and float back to center.
       position:
@@ -36,7 +36,7 @@ families:
           - { time: 0.3, value: [0, -8, -4] }
           - { time: 0.62, value: [0, -8, -4] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V2
+    - name: Idle.Scan
       duration: 3.2
       choreography: Orbit-like yaw scan with a shallow rise and fall.
       position:
@@ -53,7 +53,7 @@ families:
           - { time: 0.5, value: [0, 5, 0] }
           - { time: 0.75, value: [0, 20, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V3
+    - name: Idle.ReadyLift
       duration: 1.9
       choreography: Brief spectral flare upward then settle.
       position:
@@ -70,7 +70,7 @@ families:
           - { time: 0.65, value: [4, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
   Glide:
-    - name: Glide
+    - name: Glide.Steady
       duration: 1.25
       choreography: Smooth forward-hover cadence with alternating side drift.
       position:
@@ -86,7 +86,7 @@ families:
           - { time: 0.25, value: [2, -7, 5] }
           - { time: 0.75, value: [2, 7, -5] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Glide.V1
+    - name: Glide.Long
       duration: 1.55
       choreography: Long rising glide and slow sink back to hover.
       position:
@@ -102,7 +102,7 @@ families:
           - { time: 0.22, value: [-4, 0, 0] }
           - { time: 0.5, value: [9, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Glide.V2
+    - name: Glide.Zigzag
       duration: 0.96
       choreography: Quick spectral zig-zag glide.
       position:
@@ -119,7 +119,7 @@ families:
           - { time: 0.42, value: [1, 13, -6] }
           - { time: 0.66, value: [4, -6, 3] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Glide.V3
+    - name: Glide.Cautious
       duration: 1.7
       choreography: Cautious low drift with two hovering pauses.
       position:
@@ -136,8 +136,8 @@ families:
           - { time: 0.18, value: [0, 8, -5] }
           - { time: 0.62, value: [0, -7, 4] }
           - { time: 1, value: [0, 0, 0] }
-  Attack:
-    - name: Attack
+  Commit:
+    - name: Commit.Surge
       duration: 0.72
       choreography: Spectral surge forward from a hover.
       position:
@@ -153,7 +153,7 @@ families:
           - { time: 0.18, value: [-10, 0, 0] }
           - { time: 0.42, value: [20, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V1
+    - name: Commit.SideSweep
       duration: 0.88
       choreography: Wide sideways spectral sweep through the target.
       position:
@@ -169,7 +169,7 @@ families:
           - { time: 0.22, value: [-4, -48, 8] }
           - { time: 0.48, value: [10, 60, -8] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V2
+    - name: Commit.Vertical
       duration: 0.94
       choreography: Ascend sharply then descend through a vertical strike.
       position:
@@ -187,7 +187,7 @@ families:
           - { time: 0.4, value: [-18, 0, 0] }
           - { time: 0.6, value: [28, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V3
+    - name: Commit.PhaseLunge
       duration: 1.02
       choreography: Phase backward, reappear offset, then surge diagonally.
       position:
@@ -205,8 +205,8 @@ families:
           - { time: 0.34, value: [5, 22, -4] }
           - { time: 0.7, value: [24, -8, 0] }
           - { time: 1, value: [0, 0, 0] }
-  Hit:
-    - name: Hit
+  Recoil:
+    - name: Recoil.Backward
       duration: 0.42
       choreography: Spectral recoil backward with a small upward drift.
       position:
@@ -220,7 +220,7 @@ families:
           - { time: 0, value: [0, 0, 0] }
           - { time: 0.18, value: [-18, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Hit.V1
+    - name: Recoil.Side
       duration: 0.58
       choreography: Sideways ghostly displacement and return.
       position:
@@ -234,7 +234,7 @@ families:
           - { time: 0, value: [0, 0, 0] }
           - { time: 0.16, value: [0, 8, -22] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Hit.V2
+    - name: Recoil.Compress
       duration: 0.5
       choreography: Contract downward then rebound above the hover line.
       position:
@@ -249,7 +249,7 @@ families:
           - { time: 0.18, value: [24, 0, 0] }
           - { time: 0.48, value: [-10, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Hit.V3
+    - name: Recoil.Twist
       duration: 0.7
       choreography: Twist and spiral away before drifting back.
       position:
@@ -265,8 +265,8 @@ families:
           - { time: 0.14, value: [-12, 42, 12] }
           - { time: 0.4, value: [-5, 65, 5] }
           - { time: 1, value: [0, 0, 0] }
-  Death:
-    - name: Death
+  Fade:
+    - name: Fade.Descend
       duration: 1.15
       choreography: Fade downward and contract into a dim spectral remnant.
       terminalIntent: spectral
@@ -286,7 +286,7 @@ families:
           - { time: 0, value: [1, 1, 1] }
           - { time: 0.6, value: [0.82, 0.82, 0.82] }
           - { time: 1, value: [0.58, 0.58, 0.58] }
-    - name: Death.V1
+    - name: Fade.Ascend
       duration: 1.3
       choreography: Rise while shrinking, then drift backward as the form fades.
       terminalIntent: spectral
@@ -306,7 +306,7 @@ families:
           - { time: 0, value: [1, 1, 1] }
           - { time: 0.7, value: [0.72, 0.72, 0.72] }
           - { time: 1, value: [0.5, 0.5, 0.5] }
-    - name: Death.V2
+    - name: Fade.Spiral
       duration: 1.08
       choreography: Spiral laterally while contracting to one side.
       terminalIntent: spectral
@@ -326,7 +326,7 @@ families:
           - { time: 0, value: [1, 1, 1] }
           - { time: 0.6, value: [0.8, 0.8, 0.8] }
           - { time: 1, value: [0.55, 0.55, 0.55] }
-    - name: Death.V3
+    - name: Fade.Stutter
       duration: 1.48
       choreography: Stutter between two offsets, then ascend and collapse inward.
       terminalIntent: spectral

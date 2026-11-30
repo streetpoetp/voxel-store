@@ -1,0 +1,32 @@
+name: AlleyCat01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10.5, 5, 0]
+    voxels:
+      # Four grounded legs establish the 18 x 10 footprint.
+      - box: { min: [3, 3, 0], size: [3, 3, 5], color: fur.dark }
+      - box: { min: [10, 3, 0], size: [3, 3, 5], color: fur.dark }
+      - box: { min: [3, 7, 0], size: [3, 3, 5], color: fur.mid }
+      - box: { min: [10, 7, 0], size: [3, 3, 5], color: fur.mid }
+      - box: { min: [3, 2, 0], size: [3, 2, 1], color: paw }
+      - box: { min: [10, 2, 0], size: [3, 2, 1], color: paw }
+
+      # Long compact body with a light chest patch.
+      - box: { min: [3, 3, 5], size: [10, 6, 5], color: fur.mid }
+      - box: { min: [5, 2, 6], size: [4, 2, 4], color: chest }
+
+      # Head, ears, eyes and muzzle face source -Y.
+      - box: { min: [4, 0, 8], size: [8, 7, 6], color: fur.light }
+      - box: { min: [4, 1, 14], size: [2, 3, 3], color: fur.dark }
+      - box: { min: [10, 1, 14], size: [2, 3, 3], color: fur.dark }
+      - box: { min: [5, 0, 11], size: [2, 1, 2], color: eye }
+      - box: { min: [9, 0, 11], size: [2, 1, 2], color: eye }
+      - box: { min: [7, 0, 9], size: [2, 1, 2], color: nose }
+
+      # Tail curls to the right/rear but remains part of the single rigid body.
+      - box: { min: [13, 7, 6], size: [4, 2, 3], color: fur.mid }
+      - box: { min: [16, 5, 7], size: [2, 4, 3], color: fur.dark }
+      - box: { min: [15, 3, 9], size: [3, 3, 2], color: fur.light }

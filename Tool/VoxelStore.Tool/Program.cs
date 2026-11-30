@@ -29,7 +29,10 @@ try
             }
         case "plan":
             {
-                StoreSnapshot snapshot = engine.Scan(writeDerived: false, writeCompatibility: false);
+                string? collectionId = ArgValue(args, "--collection");
+                StoreSnapshot snapshot = string.IsNullOrWhiteSpace(collectionId)
+                    ? engine.Scan(writeDerived: false, writeCompatibility: false)
+                    : engine.ScanForCollection(collectionId);
                 Console.WriteLine(JsonSerializer.Serialize(snapshot.NextJob, json));
                 return 0;
             }
@@ -48,6 +51,25 @@ try
                     candidateIds);
                 Console.WriteLine(JsonSerializer.Serialize(plan, json));
                 return 0;
+            }
+        case "asset-status":
+            {
+                if (args.Length < 2)
+                    throw new ArgumentException(
+                        "asset-status requires <asset-id> [--collection <collection-id>].");
+                AssetStatusSnapshot status =
+                    engine.AssetStatus(
+                        args[1],
+                        ArgValue(
+                            args,
+                            "--collection"));
+                Console.WriteLine(
+                    JsonSerializer.Serialize(
+                        status,
+                        json));
+                return status.Asset.Published
+                    ? 0
+                    : 2;
             }
         case "pose-profile-resolution":
             {

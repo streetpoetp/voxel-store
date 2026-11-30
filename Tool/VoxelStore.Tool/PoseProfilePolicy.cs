@@ -108,6 +108,43 @@ internal sealed class PoseProfilePolicy
             ? policy.Loop.Value
             : throw new InvalidDataException(
                 $"Unknown pose family '{family}'.");
+
+    internal string AuthoritySha256(AssetManifest asset)
+    {
+        PoseProfileDefinition profile = Resolve(asset);
+        var builder = new System.Text.StringBuilder();
+        builder.Append("profile=")
+            .Append(asset.PoseProfile)
+            .Append('\n');
+        builder.Append("kind=")
+            .Append(profile.Kind)
+            .Append('\n');
+        foreach (string form in profile.Forms)
+            builder.Append("form=").Append(form).Append('\n');
+        foreach (string family in profile.Required)
+        {
+            builder.Append("required=")
+                .Append(family)
+                .Append("|loop=")
+                .Append(LoopFor(family) ? "true" : "false")
+                .Append('\n');
+        }
+        foreach (string family in profile.Optional)
+        {
+            builder.Append("optional=")
+                .Append(family)
+                .Append("|loop=")
+                .Append(LoopFor(family) ? "true" : "false")
+                .Append('\n');
+        }
+        byte[] bytes =
+            System.Text.Encoding.UTF8.GetBytes(
+                builder.ToString());
+        return Convert.ToHexString(
+                System.Security.Cryptography.SHA256.HashData(
+                    bytes))
+            .ToLowerInvariant();
+    }
 }
 
 internal sealed class PoseFamilyPolicy

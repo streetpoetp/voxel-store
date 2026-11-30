@@ -24,6 +24,7 @@ internal sealed class PoseOverride
 
 internal sealed record PoseSelection(
     string Pose,
+    string Family,
     string PoseSetId,
     int Revision,
     string PoseSetSha256,
@@ -73,6 +74,7 @@ internal static class PoseOverrides
                     $"Stale pose override '{name}' for '{asset.Manifest.Id}'; explicitly rebase the override.");
 
             if (string.IsNullOrWhiteSpace(item.Rationale) ||
+                item.Pose.Family != pose.Family ||
                 item.Pose.Loop != pose.Loop ||
                 item.Pose.Tracks == null ||
                 item.Pose.Tracks.Count != 1 ||
@@ -91,7 +93,7 @@ internal static class PoseOverrides
 
 internal sealed class PoseCompositionEvidence
 {
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = 2;
     public string AssetId { get; set; } = "";
     public string PoseProfile { get; set; } = "";
     public string? Form { get; set; }
@@ -169,7 +171,7 @@ internal static class PoseCompositionProvenance
         if (recorded == null)
             return;
 
-        if (recorded.Version != 1 ||
+        if (recorded.Version != 2 ||
             recorded.AssetId != asset.Manifest.Id ||
             recorded.EffectiveProviderAnimationSha256 !=
                 ProviderAnimationHash(current))

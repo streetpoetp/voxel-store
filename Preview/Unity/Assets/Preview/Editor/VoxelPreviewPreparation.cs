@@ -11,6 +11,23 @@ using VoxelStore.Preview.Runtime;
 
 namespace VoxelStore.Preview.Editor
 {
+    internal readonly struct PreviewAttachmentBinding
+    {
+        internal PreviewAttachmentBinding(
+            PreviewUnitContract holder,
+            string parentSocket,
+            string childAnchor)
+        {
+            Holder = holder;
+            ParentSocket = parentSocket;
+            ChildAnchor = childAnchor;
+        }
+
+        internal PreviewUnitContract Holder { get; }
+        internal string ParentSocket { get; }
+        internal string ChildAnchor { get; }
+    }
+
     internal static class VoxelPreviewPaths
     {
         internal const string DerivedRoot =
@@ -224,14 +241,89 @@ namespace VoxelStore.Preview.Editor
                 .ToArray();
         }
 
-        private static bool IsValidInterface(
+        internal static string CatalogForKind(
+            PreviewUnitContract unit)
+        {
+            if (IsKind(unit, "avatar"))
+                return "Avatars";
+            if (IsKind(unit, "equipment"))
+                return "Equipment";
+            if (IsKind(unit, "model"))
+                return "Models";
+            throw new InvalidOperationException(
+                "Unsupported preview unit kind: " +
+                unit?.Kind);
+        }
+
+        internal static bool IsAttachedSubject(
+            PreviewUnitContract unit) =>
+            IsKind(unit, "equipment") ||
+            (IsKind(unit, "model") &&
+             (unit.ChildAnchors ??
+              Array.Empty<PreviewInterfaceContract>())
+             .Any(IsValidInterface));
+
+        internal static bool IsRootSubject(
+            PreviewUnitContract unit) =>
+            IsKind(unit, "avatar") ||
+            (IsKind(unit, "model") &&
+             !IsAttachedSubject(unit));
+
+        internal static bool TryResolveAttachmentBinding(
+            PreviewUnitContract child,
+            IEnumerable<PreviewUnitContract> units,
+            out PreviewAttachmentBinding binding)
+        {
+            binding = default;
+            if (!IsAttachedSubject(child))
+                return false;
+
+            foreach (PreviewUnitContract parent in units
+                         .Where(parent =>
+                             parent != null &&
+                             !string.Equals(
+                                 parent.Id,
+                                 child.Id,
+                                 StringComparison.Ordinal))
+                         .OrderBy(
+                             parent => parent.Id,
+                             StringComparer.Ordinal))
+            {
+                foreach (PreviewInterfaceContract socket in
+                         (parent.ParentSockets ??
+                          Array.Empty<PreviewInterfaceContract>())
+                         .Where(IsValidInterface)
+                         .OrderBy(
+                             x => x.Frame,
+                             StringComparer.Ordinal))
+                foreach (PreviewInterfaceContract anchor in
+                         (child.ChildAnchors ??
+                          Array.Empty<PreviewInterfaceContract>())
+                         .Where(IsValidInterface)
+                         .OrderBy(
+                             x => x.Frame,
+                             StringComparer.Ordinal))
+                {
+                    if (!InterfacesMatch(socket, anchor))
+                        continue;
+                    binding = new PreviewAttachmentBinding(
+                        parent,
+                        socket.Frame,
+                        anchor.Frame);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        internal static bool IsValidInterface(
             PreviewInterfaceContract item) =>
             item != null &&
             !string.IsNullOrWhiteSpace(item.Capability) &&
             !string.IsNullOrWhiteSpace(item.Side) &&
             !string.IsNullOrWhiteSpace(item.Frame);
 
-        private static bool InterfacesMatch(
+        internal static bool InterfacesMatch(
             PreviewInterfaceContract parent,
             PreviewInterfaceContract child) =>
             string.Equals(

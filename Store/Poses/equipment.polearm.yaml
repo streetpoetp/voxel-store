@@ -6,7 +6,7 @@ poseProfile: equipment.polearm
 forms: [spear, halberd, scythe]
 families:
   Idle:
-    - name: Idle
+    - name: Idle.Sway
       duration: 2.1
       choreography: Polearm small grip-relative breathing sway.
       position:
@@ -21,7 +21,7 @@ families:
           - { time: 0.3, value: [2, -4, 3] }
           - { time: 0.65, value: [-1, 3, -2] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V1
+    - name: Idle.SideShift
       duration: 2.625
       choreography: Polearm held side lean and return.
       position:
@@ -36,7 +36,7 @@ families:
           - { time: 0.28, value: [0, -7, -6] }
           - { time: 0.65, value: [0, -7, -6] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V2
+    - name: Idle.Scan
       duration: 2.94
       choreography: Polearm slow aim-like yaw scan.
       position:
@@ -50,7 +50,7 @@ families:
           - { time: 0.55, value: [0, 8, 0] }
           - { time: 0.78, value: [0, 14, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V3
+    - name: Idle.ReadyLift
       duration: 1.785
       choreography: Polearm brief alert lift and settle.
       position:
@@ -66,8 +66,8 @@ families:
           - { time: 0.2, value: [-5, 0, 0] }
           - { time: 0.68, value: [3, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-  Attack:
-    - name: Attack
+  Strike:
+    - name: Thrust.Forward
       duration: 0.72
       choreography: Long straight thrust along the weapon axis.
       position:
@@ -83,7 +83,7 @@ families:
           - { time: 0.2, value: [-5, 0, 0] }
           - { time: 0.45, value: [7, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V1
+    - name: Sweep.Wide
       duration: 0.86
       choreography: Wide reach sweep using the long lever arm.
       position:
@@ -100,7 +100,7 @@ families:
           - { time: 0.52, value: [12, 76, -12] }
           - { time: 0.78, value: [4, 30, -4] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V2
+    - name: Cut.Downward
       duration: 0.9
       choreography: Lift the tip high and cut down through center.
       position:
@@ -116,7 +116,7 @@ families:
           - { time: 0.24, value: [-42, 0, 0] }
           - { time: 0.52, value: [58, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V3
+    - name: Spin.Defensive
       duration: 1.02
       choreography: Rotate through a full defensive spin then finish with a short thrust.
       position:
@@ -136,7 +136,7 @@ families:
           - { time: 0.82, value: [5, 340, 0] }
           - { time: 1, value: [0, 360, 0] }
   Drop:
-    - name: Drop
+    - name: Drop.ForwardTip
       duration: 0.9520000000000001
       choreography: Polearm release, tip forward, then settle relative to Mount.
       terminalIntent: relative-settle
@@ -158,7 +158,7 @@ families:
           - { time: 0.18, value: 0.75 }
           - { time: 0.55, value: 0.25 }
           - { time: 1, value: 0 }
-    - name: Drop.V1
+    - name: Drop.SideTumble
       duration: 1.12
       choreography: Polearm release sideways, tumble once, and settle on another face.
       terminalIntent: relative-settle
@@ -180,7 +180,7 @@ families:
           - { time: 0.2, value: 0.7 }
           - { time: 0.6, value: 0.18 }
           - { time: 1, value: 0 }
-    - name: Drop.V2
+    - name: Drop.FlatSettle
       duration: 0.8064
       choreography: Polearm short vertical release with a fast flat-side settle.
       terminalIntent: relative-settle
@@ -202,7 +202,7 @@ families:
           - { time: 0.14, value: 0.55 }
           - { time: 0.48, value: 0.1 }
           - { time: 1, value: 0 }
-    - name: Drop.V3
+    - name: Drop.EndOverEnd
       duration: 1.344
       choreography: Polearm release with a slow end-over-end spin before settling.
       terminalIntent: relative-settle

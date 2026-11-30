@@ -43,9 +43,9 @@ internal static class PoseLibraryTests
         specialized.Families.Remove("Drop");
         var library = new PoseLibrary(policy, new[] { shared, specialized });
         resolved = library.ResolveCandidate(equipment, equipment.Id, Array.Empty<string>());
-        Require(resolved.Count == 12 && resolved.Where(t => t.Family == "Attack").All(t => t.Id == specialized.Id),
+        Require(resolved.Count == 12 && resolved.Where(t => t.Family == "Swing").All(t => t.Id == specialized.Id),
             "exact form specialization wins");
-        Require(resolved.Where(t => t.Family != "Attack").All(t => t.Id == shared.Id),
+        Require(resolved.Where(t => t.Family != "Swing").All(t => t.Id == shared.Id),
             "other families use applicable shared motion");
         equipment.Form = "hammer";
         Require(library.ResolveCandidate(equipment, equipment.Id, Array.Empty<string>()).All(t => t.Id == shared.Id),
@@ -59,7 +59,7 @@ internal static class PoseLibraryTests
         ExpectFailure(() => new PoseLibrary(policy, new[] { bad }), "Invalid pose-set forms");
         bad = Set(policy, "avatar.grounded", "grounded.invalid");
         bad.Families["Idle"].RemoveAt(3);
-        ExpectFailure(() => new PoseLibrary(policy, new[] { bad }), "Missing pose take");
+        ExpectFailure(() => new PoseLibrary(policy, new[] { bad }), "requires at least 4 descriptive takes");
         bad = Set(policy, "avatar.grounded", "grounded.invalid");
         bad.Families["Idle"][0].Position!.Keys[1].Time = float.NaN;
         ExpectFailure(() => new PoseLibrary(policy, new[] { bad }), "Invalid normalized pose key times");
@@ -72,15 +72,15 @@ internal static class PoseLibraryTests
         Require(
             bad.Families["Idle"][0].ReferenceInfluence != null,
             "reusable pose reference influence is not equipment-kind-owned");
-        var optional = Set(policy, "equipment.magical", "magical.fixture");
-        var staff = new AssetManifest
+        var optional = Set(policy, "equipment.ranged", "ranged.fixture");
+        var bow = new AssetManifest
         {
-            Id = "fixture.staff", Kind = "equipment", Form = "staff", PoseProfile = "equipment.magical"
+            Id = "fixture.bow", Kind = "equipment", Form = "bow", PoseProfile = "equipment.ranged"
         };
-        ExpectFailure(() => new PoseLibrary(policy, new[] { optional }).ResolveCandidate(staff, staff.Id, new[] { "Cast" }),
+        ExpectFailure(() => new PoseLibrary(policy, new[] { optional }).ResolveCandidate(bow, bow.Id, new[] { "Aim" }),
             "Missing reusable pose");
-        optional.Families["Cast"] = Takes("Cast", false);
-        Require(new PoseLibrary(policy, new[] { optional }).ResolveCandidate(staff, staff.Id, new[] { "Cast" }).Count == 16,
+        optional.Families["Aim"] = Takes("Aim", false);
+        Require(new PoseLibrary(policy, new[] { optional }).ResolveCandidate(bow, bow.Id, new[] { "Aim" }).Count == 16,
             "declared optional family resolves complete takes");
 
         // Synthetic proof records exercise the gate; no production approval is created.
@@ -95,7 +95,7 @@ internal static class PoseLibraryTests
             var first = group.First();
             return new PoseApproval
             {
-                Version = 1, PoseSetId = first.Id, Revision = first.Revision,
+                Version = PoseApproval.CurrentVersion, PoseSetId = first.Id, Revision = first.Revision,
                 PoseSetSha256 = first.PoseSetSha256,
                 PoseFingerprintSha256 = PoseApproval.Fingerprint(first.PoseSetSha256, context.AdaptationContract),
                 PoseProfile = equipment.PoseProfile!,
@@ -108,25 +108,25 @@ internal static class PoseLibraryTests
         }).ToArray();
         Require(library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals).Count == 12,
             "current fixture review resolves production takes");
-        var attackReview = approvals.Single(a => a.Family == "Attack");
-        attackReview.Outcome = "FAIL";
+        var swingReview = approvals.Single(a => a.Family == "Swing");
+        swingReview.Outcome = "FAIL";
         ExpectFailure(() => library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals),
             "Stale or incomplete");
-        attackReview.Outcome = "PASS";
-        attackReview.ReviewedPoses.RemoveAt(3);
+        swingReview.Outcome = "PASS";
+        swingReview.ReviewedPoses.RemoveAt(3);
         ExpectFailure(() => library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals),
             "Stale or incomplete");
-        attackReview.ReviewedPoses.Add("Attack.V3");
+        swingReview.ReviewedPoses.Add("Swing.Heavy");
         ExpectFailure(() => library.ResolveForProduction(equipment, Array.Empty<string>(),
             context with { AdaptationContract = "fixture-adaptation.v2" }, approvals), "Stale or incomplete");
         specialized.Revision++;
         ExpectFailure(() => library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals),
             "Stale or incomplete");
         specialized.Revision--;
-        specialized.Families["Attack"][0].Duration += 0.1f;
+        specialized.Families["Swing"][0].Duration += 0.1f;
         ExpectFailure(() => library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals),
             "Stale or incomplete");
-        specialized.Families["Attack"][0].Duration -= 0.1f;
+        specialized.Families["Swing"][0].Duration -= 0.1f;
         equipment.Form = "hammer";
         ExpectFailure(() => library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals),
             "Missing or ambiguous");
@@ -145,10 +145,16 @@ internal static class PoseLibraryTests
     private static List<PoseTake> Takes(string family, bool drop) =>
         Enumerable.Range(0, 4).Select(index => new PoseTake
         {
-            Name = index == 0 ? family : $"{family}.V{index}",
+            Name = index switch
+            {
+                0 => family + ".Forward",
+                1 => family + ".Reverse",
+                2 => family + ".Wide",
+                _ => family + ".Heavy"
+            },
             Duration = 1,
             Choreography = "mechanical fixture only",
-            TerminalIntent = drop ? "relative-settle" : family == "Death" ? "grounded-rest" : null,
+            TerminalIntent = drop ? "relative-settle" : family == "Collapse" ? "grounded-rest" : null,
             Position = new PoseVectorChannel
             {
                 Keys = new()

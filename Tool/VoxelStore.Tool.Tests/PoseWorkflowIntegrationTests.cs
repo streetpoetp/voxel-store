@@ -25,8 +25,26 @@ internal static class PoseWorkflowIntegrationTests
             else if (!policy.StartsWith("version: 3", StringComparison.Ordinal))
                 throw new InvalidOperationException("fixture expects Store policy version 2 or 3");
 
+            DeleteTree(
+                Path.Combine(
+                    temp,
+                    "Store",
+                    "Poses",
+                    "Approvals"));
+            DeleteTree(
+                Path.Combine(
+                    temp,
+                    "Store",
+                    "Poses",
+                    "Reviews"));
             string providerRoot = new StoreEngine(repositoryRoot).ResolveProvider().Root;
             var engine = new StoreEngine(temp, providerRoot);
+            AssetRecord migratedAsset =
+                engine.DiscoverAssets().Single();
+            MigrateNamedPoseFixture(
+                engine,
+                temp,
+                migratedAsset);
             StoreSnapshot baseline = engine.Scan(false, false);
             AssetHealth healthy = baseline.Assets.Single();
             Require(healthy.Published,
@@ -132,6 +150,179 @@ internal static class PoseWorkflowIntegrationTests
     private static GateResult Gate(AssetHealth health, string id) =>
         health.Gates.Single(gate => gate.Id == id);
 
+    private static void MigrateNamedPoseFixture(
+        StoreEngine engine,
+        string root,
+        AssetRecord asset)
+    {
+        engine.SealReference(asset.Manifest.Id);
+        PoseCompositionEvidence candidate =
+            engine.ComposePoses(
+                asset.Manifest.Id,
+                provisional: true,
+                write: true);
+
+        PoseProfilePolicy policy =
+            PoseProfilePolicy.Load(root);
+        Hero.Voxel.Tool.CompiledAnimationClip[] clips =
+            candidate.Selections
+                .Select(selection =>
+                    new Hero.Voxel.Tool.CompiledAnimationClip(
+                        selection.Pose,
+                        1f,
+                        policy.LoopFor(selection.Family),
+                        Array.Empty<Hero.Voxel.Tool.CompiledAnimationTrack>())
+                    {
+                        Family = selection.Family
+                    })
+                .ToArray();
+        IReadOnlyList<PreviewPlanPoseFamily> comparisons =
+            StoreEngine.BuildPreviewComparisons(
+                clips,
+                policy);
+
+        string captureRoot =
+            Path.Combine(
+                root,
+                "Capture",
+                asset.Manifest.Id.Replace('.', '_'));
+        Directory.CreateDirectory(captureRoot);
+        var captures = new List<object>();
+        int index = 0;
+        foreach (Hero.Voxel.Tool.CompiledAnimationClip clip in
+                 clips.OrderBy(
+                     clip => clip.Name,
+                     StringComparer.Ordinal))
+        for (int sample = 0; sample < 2; sample++)
+        {
+            string file =
+                "take-" +
+                index++.ToString("D4") +
+                ".png";
+            File.WriteAllBytes(
+                Path.Combine(captureRoot, file),
+                new byte[]
+                {
+                    1,
+                    2,
+                    3,
+                    (byte)(index % 251)
+                });
+            captures.Add(
+                new
+                {
+                    checkpoint =
+                        asset.Manifest.Id +
+                        "__" +
+                        clip.Name +
+                        "__p" +
+                        sample,
+                    file
+                });
+        }
+        foreach (PreviewPlanPoseFamily family in comparisons)
+        foreach (string checkpoint in
+                 PoseVisualReview.ExpectedCheckpoints(
+                     asset.Manifest.Id,
+                     family))
+        {
+            string file =
+                "capture-" +
+                index++.ToString("D4") +
+                ".png";
+            File.WriteAllBytes(
+                Path.Combine(captureRoot, file),
+                new byte[]
+                {
+                    1,
+                    2,
+                    3,
+                    (byte)(index % 251)
+                });
+            captures.Add(
+                new
+                {
+                    checkpoint,
+                    file
+                });
+        }
+
+        string report =
+            Path.Combine(
+                captureRoot,
+                "game-view-capture.json");
+        File.WriteAllText(
+            report,
+            JsonSerializer.Serialize(
+                new
+                {
+                    captures
+                }));
+
+        var review =
+            new PoseVisualReviewDocument
+            {
+                Version = 1,
+                AssetId = asset.Manifest.Id,
+                Outcome = "PASS"
+            };
+        foreach (PreviewPlanPoseFamily family in comparisons)
+        {
+            string[] takes = family.Takes.ToArray();
+            var familyReview =
+                new PoseFamilyVisualReview
+                {
+                    Family = family.Family,
+                    Summary =
+                        "Integration fixture confirms migrated descriptive takes.",
+                    Individual =
+                        takes.ToDictionary(
+                            take => take,
+                            _ => "PASS",
+                            StringComparer.Ordinal)
+                };
+            for (int left = 0; left < takes.Length; left++)
+            for (int right = left + 1; right < takes.Length; right++)
+            {
+                familyReview.Pairwise.Add(
+                    new PosePairwiseVisualReview
+                    {
+                        Left = takes[left],
+                        Right = takes[right],
+                        Outcome = "PASS",
+                        Note =
+                            "Integration fixture records a distinct rendered trajectory."
+                    });
+            }
+            review.Families.Add(familyReview);
+        }
+
+        string visualReview =
+            Path.Combine(
+                captureRoot,
+                "visual-review.json");
+        File.WriteAllText(
+            visualReview,
+            PoseVisualReview.Serialize(review));
+
+        engine.ApprovePoses(
+            asset.Manifest.Id,
+            report,
+            visualReview);
+        engine.ComposePoses(
+            asset.Manifest.Id,
+            provisional: false,
+            write: true);
+        engine.Generate(
+            asset.Manifest.Id);
+        engine.AcceptPoseReview(
+            asset.Manifest.Id,
+            report,
+            visualReview);
+        engine.Seal(
+            asset.Manifest.Id);
+    }
+
     private static void CopyDirectory(string source, string destination)
     {
         Directory.CreateDirectory(destination);
@@ -139,6 +330,19 @@ internal static class PoseWorkflowIntegrationTests
             File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), overwrite: true);
         foreach (string directory in Directory.GetDirectories(source))
             CopyDirectory(directory, Path.Combine(destination, Path.GetFileName(directory)));
+    }
+
+    private static void DeleteTree(string root)
+    {
+        if (!Directory.Exists(root))
+            return;
+        foreach (string file in
+                 Directory.GetFiles(
+                     root,
+                     "*",
+                     SearchOption.AllDirectories))
+            File.SetAttributes(file, FileAttributes.Normal);
+        Directory.Delete(root, true);
     }
 
     private static void Require(bool condition, string message)

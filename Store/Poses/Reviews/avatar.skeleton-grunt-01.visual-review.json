@@ -4,70 +4,244 @@
   "Outcome": "PASS",
   "Families": [
     {
-      "Family": "Attack",
-      "Summary": "Four readable attack silhouettes: compact forward lunge, lateral sweep, elevated jumping strike, and delayed feint-to-thrust.",
-      "Individual": {"Attack":"PASS","Attack.V1":"PASS","Attack.V2":"PASS","Attack.V3":"PASS"},
+      "Family": "Commit",
+      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Four readable attack silhouettes: compact forward lunge, lateral sweep, elevated jumping strike, and delayed feint-to-thrust.",
+      "Individual": {
+        "Commit.Forward": "PASS",
+        "Commit.SideSweep": "PASS",
+        "Commit.JumpStrike": "PASS",
+        "Commit.FeintThrust": "PASS"
+      },
       "Pairwise": [
-        {"Left":"Attack","Right":"Attack.V1","Outcome":"PASS","Note":"Base stays on a compact forward line while V1 visibly turns through a broad lateral sweep."},
-        {"Left":"Attack","Right":"Attack.V2","Outcome":"PASS","Note":"V2 rises into a clearly elevated strike; base remains low and forward-driven."},
-        {"Left":"Attack","Right":"Attack.V3","Outcome":"PASS","Note":"V3 has a staged feint and delayed second commitment rather than the base single lunge."},
-        {"Left":"Attack.V1","Right":"Attack.V2","Outcome":"PASS","Note":"V1 reads as horizontal turning motion while V2 reads as vertical lift and landing."},
-        {"Left":"Attack.V1","Right":"Attack.V3","Outcome":"PASS","Note":"V1 crosses laterally through the target line; V3 retreats/feints before a forward second thrust."},
-        {"Left":"Attack.V2","Right":"Attack.V3","Outcome":"PASS","Note":"V2 is visibly airborne/elevated at the strike beat while V3 stays grounded with a two-stage timing."}
+        {
+          "Left": "Commit.Forward",
+          "Right": "Commit.SideSweep",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Commit.Forward stays on a compact forward line while Commit.SideSweep visibly turns through a broad lateral sweep."
+        },
+        {
+          "Left": "Commit.Forward",
+          "Right": "Commit.JumpStrike",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Commit.JumpStrike rises into a clearly elevated strike; Commit.Forward remains low and forward-driven."
+        },
+        {
+          "Left": "Commit.Forward",
+          "Right": "Commit.FeintThrust",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Commit.FeintThrust has a staged feint and delayed second commitment rather than the Commit.Forward single lunge."
+        },
+        {
+          "Left": "Commit.SideSweep",
+          "Right": "Commit.JumpStrike",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Commit.SideSweep reads as horizontal turning motion while Commit.JumpStrike reads as vertical lift and landing."
+        },
+        {
+          "Left": "Commit.SideSweep",
+          "Right": "Commit.FeintThrust",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Commit.SideSweep crosses laterally through the target line; Commit.FeintThrust retreats/feints before a forward second thrust."
+        },
+        {
+          "Left": "Commit.JumpStrike",
+          "Right": "Commit.FeintThrust",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Commit.JumpStrike is visibly airborne/elevated at the strike beat while Commit.FeintThrust stays grounded with a two-stage timing."
+        }
       ]
     },
     {
-      "Family": "Death",
-      "Summary": "Terminal silhouettes clearly separate backward, forward, side, and twisted stagger collapses without scale compression.",
-      "Individual": {"Death":"PASS","Death.V1":"PASS","Death.V2":"PASS","Death.V3":"PASS"},
+      "Family": "Collapse",
+      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Terminal silhouettes clearly separate backward, forward, side, and twisted stagger collapses without scale compression.",
+      "Individual": {
+        "Collapse.Backward": "PASS",
+        "Collapse.Forward": "PASS",
+        "Collapse.Side": "PASS",
+        "Collapse.Diagonal": "PASS"
+      },
       "Pairwise": [
-        {"Left":"Death","Right":"Death.V1","Outcome":"PASS","Note":"Base settles backward; V1 pitches and settles forward."},
-        {"Left":"Death","Right":"Death.V2","Outcome":"PASS","Note":"V2 finishes on its side with strong lateral displacement unlike the backward base fall."},
-        {"Left":"Death","Right":"Death.V3","Outcome":"PASS","Note":"V3 includes a recovery/twist before collapse and finishes on a different diagonal."},
-        {"Left":"Death.V1","Right":"Death.V2","Outcome":"PASS","Note":"V1 is a forward trip; V2 is a lateral tip with rebound."},
-        {"Left":"Death.V1","Right":"Death.V3","Outcome":"PASS","Note":"V1 commits directly forward while V3 visibly staggers and twists before falling."},
-        {"Left":"Death.V2","Right":"Death.V3","Outcome":"PASS","Note":"V2 is a clean side collapse; V3 has multi-direction stagger and a twisted terminal orientation."}
+        {
+          "Left": "Collapse.Backward",
+          "Right": "Collapse.Forward",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Collapse.Backward settles backward; Collapse.Forward pitches and settles forward."
+        },
+        {
+          "Left": "Collapse.Backward",
+          "Right": "Collapse.Side",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Collapse.Side finishes on its side with strong lateral displacement unlike the backward Collapse.Backward fall."
+        },
+        {
+          "Left": "Collapse.Backward",
+          "Right": "Collapse.Diagonal",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Collapse.Diagonal includes a recovery/twist before collapse and finishes on a different diagonal."
+        },
+        {
+          "Left": "Collapse.Forward",
+          "Right": "Collapse.Side",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Collapse.Forward is a forward trip; Collapse.Side is a lateral tip with rebound."
+        },
+        {
+          "Left": "Collapse.Forward",
+          "Right": "Collapse.Diagonal",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Collapse.Forward commits directly forward while Collapse.Diagonal visibly staggers and twists before falling."
+        },
+        {
+          "Left": "Collapse.Side",
+          "Right": "Collapse.Diagonal",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Collapse.Side is a clean side collapse; Collapse.Diagonal has multi-direction stagger and a twisted terminal orientation."
+        }
       ]
     },
     {
-      "Family": "Hit",
-      "Summary": "Four reactions read as backward recoil, lateral stagger, forward duck/spring, and twisting delayed recoil.",
-      "Individual": {"Hit":"PASS","Hit.V1":"PASS","Hit.V2":"PASS","Hit.V3":"PASS"},
+      "Family": "Recoil",
+      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Four reactions read as backward recoil, lateral stagger, forward duck/spring, and twisting delayed recoil.",
+      "Individual": {
+        "Recoil.Backward": "PASS",
+        "Recoil.Side": "PASS",
+        "Recoil.Compress": "PASS",
+        "Recoil.Twist": "PASS"
+      },
       "Pairwise": [
-        {"Left":"Hit","Right":"Hit.V1","Outcome":"PASS","Note":"Base recoils mostly backward while V1 visibly steps sideways."},
-        {"Left":"Hit","Right":"Hit.V2","Outcome":"PASS","Note":"V2 folds/ducks forward and springs up rather than taking the base rearward recoil."},
-        {"Left":"Hit","Right":"Hit.V3","Outcome":"PASS","Note":"V3 introduces obvious twist and delayed recovery absent from the base hit."},
-        {"Left":"Hit.V1","Right":"Hit.V2","Outcome":"PASS","Note":"V1 is lateral balance loss; V2 is sagittal duck-and-rise motion."},
-        {"Left":"Hit.V1","Right":"Hit.V3","Outcome":"PASS","Note":"V1 corrects side-to-side while V3 rotates through a stronger twisting recoil."},
-        {"Left":"Hit.V2","Right":"Hit.V3","Outcome":"PASS","Note":"V2 compresses forward then rises; V3 stays offset and twisted through the delayed beat."}
+        {
+          "Left": "Recoil.Backward",
+          "Right": "Recoil.Side",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Recoil.Backward recoils mostly backward while Recoil.Side visibly steps sideways."
+        },
+        {
+          "Left": "Recoil.Backward",
+          "Right": "Recoil.Compress",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Recoil.Compress folds/ducks forward and springs up rather than taking the Recoil.Backward rearward recoil."
+        },
+        {
+          "Left": "Recoil.Backward",
+          "Right": "Recoil.Twist",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Recoil.Twist introduces obvious twist and delayed recovery absent from the Recoil.Backward hit."
+        },
+        {
+          "Left": "Recoil.Side",
+          "Right": "Recoil.Compress",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Recoil.Side is lateral balance loss; Recoil.Compress is sagittal duck-and-rise motion."
+        },
+        {
+          "Left": "Recoil.Side",
+          "Right": "Recoil.Twist",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Recoil.Side corrects side-to-side while Recoil.Twist rotates through a stronger twisting recoil."
+        },
+        {
+          "Left": "Recoil.Compress",
+          "Right": "Recoil.Twist",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Recoil.Compress compresses forward then rises; Recoil.Twist stays offset and twisted through the delayed beat."
+        }
       ]
     },
     {
       "Family": "Idle",
-      "Summary": "Subtle but readable loop variants: breathing, held weight shift, head/body scan, and alert rise/settle.",
-      "Individual": {"Idle":"PASS","Idle.V1":"PASS","Idle.V2":"PASS","Idle.V3":"PASS"},
+      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Subtle but readable loop variants: breathing, held weight shift, head/body scan, and alert rise/settle.",
+      "Individual": {
+        "Idle.Sway": "PASS",
+        "Idle.SideShift": "PASS",
+        "Idle.Scan": "PASS",
+        "Idle.ReadyLift": "PASS"
+      },
       "Pairwise": [
-        {"Left":"Idle","Right":"Idle.V1","Outcome":"PASS","Note":"Base is centered breathing while V1 visibly holds a lateral weight shift."},
-        {"Left":"Idle","Right":"Idle.V2","Outcome":"PASS","Note":"V2 scans through yaw changes; base remains a small centered breathing loop."},
-        {"Left":"Idle","Right":"Idle.V3","Outcome":"PASS","Note":"V3 rises forward into an alert pose before settling, unlike the base quiet breathing."},
-        {"Left":"Idle.V1","Right":"Idle.V2","Outcome":"PASS","Note":"V1 is primarily lateral weight placement; V2 is a left-right scanning rotation."},
-        {"Left":"Idle.V1","Right":"Idle.V3","Outcome":"PASS","Note":"V1 holds a side lean while V3 has a quick vertical/forward alert beat."},
-        {"Left":"Idle.V2","Right":"Idle.V3","Outcome":"PASS","Note":"V2 is a slow scan pattern; V3 is a short rise-and-settle alert gesture."}
+        {
+          "Left": "Idle.Sway",
+          "Right": "Idle.SideShift",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Idle.Sway is centered breathing while Idle.SideShift visibly holds a lateral weight shift."
+        },
+        {
+          "Left": "Idle.Sway",
+          "Right": "Idle.Scan",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Idle.Scan scans through yaw changes; Idle.Sway remains a small centered breathing loop."
+        },
+        {
+          "Left": "Idle.Sway",
+          "Right": "Idle.ReadyLift",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Idle.ReadyLift rises forward into an alert pose before settling, unlike the Idle.Sway quiet breathing."
+        },
+        {
+          "Left": "Idle.SideShift",
+          "Right": "Idle.Scan",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Idle.SideShift is primarily lateral weight placement; Idle.Scan is a left-right scanning rotation."
+        },
+        {
+          "Left": "Idle.SideShift",
+          "Right": "Idle.ReadyLift",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Idle.SideShift holds a side lean while Idle.ReadyLift has a quick vertical/forward alert beat."
+        },
+        {
+          "Left": "Idle.Scan",
+          "Right": "Idle.ReadyLift",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. Idle.Scan is a slow scan pattern; Idle.ReadyLift is a short rise-and-settle alert gesture."
+        }
       ]
     },
     {
       "Family": "WalkForward",
-      "Summary": "The in-place locomotion loops separate compact stepping, long bound, quick shuffle, and cautious lateral-correction cadence.",
-      "Individual": {"WalkForward":"PASS","WalkForward.V1":"PASS","WalkForward.V2":"PASS","WalkForward.V3":"PASS"},
+      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. The in-place locomotion loops separate compact stepping, long bound, quick shuffle, and cautious lateral-correction cadence.",
+      "Individual": {
+        "WalkForward.Bounce": "PASS",
+        "WalkForward.LongStride": "PASS",
+        "WalkForward.QuickShuffle": "PASS",
+        "WalkForward.Cautious": "PASS"
+      },
       "Pairwise": [
-        {"Left":"WalkForward","Right":"WalkForward.V1","Outcome":"PASS","Note":"Base uses a compact two-step bounce while V1 has a longer low bound and planted pause."},
-        {"Left":"WalkForward","Right":"WalkForward.V2","Outcome":"PASS","Note":"V2 uses a quicker double-shuffle cadence than the regular alternating base step."},
-        {"Left":"WalkForward","Right":"WalkForward.V3","Outcome":"PASS","Note":"V3 visibly adds cautious lateral balance correction and slower timing."},
-        {"Left":"WalkForward.V1","Right":"WalkForward.V2","Outcome":"PASS","Note":"V1 has one long lift/bound beat; V2 breaks the loop into two short shuffle beats."},
-        {"Left":"WalkForward.V1","Right":"WalkForward.V3","Outcome":"PASS","Note":"V1 is forward-bound dominant while V3 spreads motion across lateral corrections."},
-        {"Left":"WalkForward.V2","Right":"WalkForward.V3","Outcome":"PASS","Note":"V2 is fast and compact; V3 is slower with asymmetrical lateral correction."}
+        {
+          "Left": "WalkForward.Bounce",
+          "Right": "WalkForward.LongStride",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. WalkForward.Bounce uses a compact two-step bounce while WalkForward.LongStride has a longer low bound and planted pause."
+        },
+        {
+          "Left": "WalkForward.Bounce",
+          "Right": "WalkForward.QuickShuffle",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. WalkForward.QuickShuffle uses a quicker double-shuffle cadence than the regular alternating WalkForward.Bounce step."
+        },
+        {
+          "Left": "WalkForward.Bounce",
+          "Right": "WalkForward.Cautious",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. WalkForward.Cautious visibly adds cautious lateral balance correction and slower timing."
+        },
+        {
+          "Left": "WalkForward.LongStride",
+          "Right": "WalkForward.QuickShuffle",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. WalkForward.LongStride has one long lift/bound beat; WalkForward.QuickShuffle breaks the loop into two short shuffle beats."
+        },
+        {
+          "Left": "WalkForward.LongStride",
+          "Right": "WalkForward.Cautious",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. WalkForward.LongStride is forward-bound dominant while WalkForward.Cautious spreads motion across lateral corrections."
+        },
+        {
+          "Left": "WalkForward.QuickShuffle",
+          "Right": "WalkForward.Cautious",
+          "Outcome": "PASS",
+          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. WalkForward.QuickShuffle is fast and compact; WalkForward.Cautious is slower with asymmetrical lateral correction."
+        }
       ]
     }
   ]
 }
-

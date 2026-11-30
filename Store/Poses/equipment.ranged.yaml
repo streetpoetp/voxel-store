@@ -6,7 +6,7 @@ poseProfile: equipment.ranged
 forms: [bow, crossbow, rifle]
 families:
   Idle:
-    - name: Idle
+    - name: Idle.Sway
       duration: 2.16
       choreography: Ranged weapon small grip-relative breathing sway.
       position:
@@ -21,7 +21,7 @@ families:
           - { time: 0.3, value: [2, -4, 3] }
           - { time: 0.65, value: [-1, 3, -2] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V1
+    - name: Idle.SideShift
       duration: 2.7
       choreography: Ranged weapon held side lean and return.
       position:
@@ -36,7 +36,7 @@ families:
           - { time: 0.28, value: [0, -7, -6] }
           - { time: 0.65, value: [0, -7, -6] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V2
+    - name: Idle.Scan
       duration: 3.024
       choreography: Ranged weapon slow aim-like yaw scan.
       position:
@@ -50,7 +50,7 @@ families:
           - { time: 0.55, value: [0, 8, 0] }
           - { time: 0.78, value: [0, 14, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Idle.V3
+    - name: Idle.ReadyLift
       duration: 1.836
       choreography: Ranged weapon brief alert lift and settle.
       position:
@@ -66,8 +66,8 @@ families:
           - { time: 0.2, value: [-5, 0, 0] }
           - { time: 0.68, value: [3, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-  Attack:
-    - name: Attack
+  Release:
+    - name: Release.Straight
       duration: 0.5
       choreography: Release/fire with a straight backward recoil and settle.
       position:
@@ -83,7 +83,7 @@ families:
           - { time: 0.18, value: [2, 0, 0] }
           - { time: 0.34, value: [-10, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V1
+    - name: Release.LeftTrack
       duration: 0.68
       choreography: Track slightly left, release, and kick back diagonally.
       position:
@@ -99,7 +99,7 @@ families:
           - { time: 0.22, value: [0, -12, 3] }
           - { time: 0.42, value: [-9, -5, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V2
+    - name: Release.HighAngle
       duration: 0.76
       choreography: Lift into a high-angle shot then recover from stronger recoil.
       position:
@@ -116,7 +116,7 @@ families:
           - { time: 0.4, value: [-20, 0, 0] }
           - { time: 0.68, value: [-5, 0, 0] }
           - { time: 1, value: [0, 0, 0] }
-    - name: Attack.V3
+    - name: Release.RightCheck
       duration: 0.9
       choreography: Check right, settle aim, release, then correct the muzzle line.
       position:
@@ -136,7 +136,7 @@ families:
           - { time: 0.76, value: [3, -4, 0] }
           - { time: 1, value: [0, 0, 0] }
   Drop:
-    - name: Drop
+    - name: Drop.ForwardTip
       duration: 0.85
       choreography: Ranged weapon release, tip forward, then settle relative to Mount.
       terminalIntent: relative-settle
@@ -158,7 +158,7 @@ families:
           - { time: 0.18, value: 0.75 }
           - { time: 0.55, value: 0.25 }
           - { time: 1, value: 0 }
-    - name: Drop.V1
+    - name: Drop.SideTumble
       duration: 1
       choreography: Ranged weapon release sideways, tumble once, and settle on another face.
       terminalIntent: relative-settle
@@ -180,7 +180,7 @@ families:
           - { time: 0.2, value: 0.7 }
           - { time: 0.6, value: 0.18 }
           - { time: 1, value: 0 }
-    - name: Drop.V2
+    - name: Drop.FlatSettle
       duration: 0.72
       choreography: Ranged weapon short vertical release with a fast flat-side settle.
       terminalIntent: relative-settle
@@ -202,7 +202,7 @@ families:
           - { time: 0.14, value: 0.55 }
           - { time: 0.48, value: 0.1 }
           - { time: 1, value: 0 }
-    - name: Drop.V3
+    - name: Drop.EndOverEnd
       duration: 1.2
       choreography: Ranged weapon release with a slow end-over-end spin before settling.
       terminalIntent: relative-settle

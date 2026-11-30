@@ -188,7 +188,7 @@ internal sealed class PoseWorkflow
                 review.ComparisonCheckpoints[group.Key.Family];
             var approval = new PoseApproval
             {
-                Version = 1,
+                Version = PoseApproval.CurrentVersion,
                 PoseSetId = group.Key.Id,
                 Revision = group.Key.Revision,
                 PoseSetSha256 = group.Key.PoseSetSha256,

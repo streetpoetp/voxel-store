@@ -280,7 +280,7 @@ public sealed class AuditEvidence
 
 public sealed class PoseReviewEvidence
 {
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = 2;
     public string Outcome { get; set; } = string.Empty;
     public string PoseProfile { get; set; } = string.Empty;
     public string ManifestSha256 { get; set; } = string.Empty;

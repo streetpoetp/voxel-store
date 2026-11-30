@@ -22,9 +22,7 @@ internal sealed class PoseProfileQuality
         PoseProfileCoverage.Evaluate(policy, asset, compilation.Animations).RequireComplete(asset.Id);
         var result = new PoseProfileQuality();
         var groups = compilation.Animations.GroupBy(
-            clip => PoseTakeName
-                .Parse(clip.Name, policy.Families.Keys)
-                .Family,
+            clip => clip.Family!,
             StringComparer.Ordinal);
 
         foreach (var family in groups)

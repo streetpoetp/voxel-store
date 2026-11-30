@@ -29,12 +29,9 @@ internal sealed class PoseLibrary
 
             foreach (var (family, takes) in set.Families)
             {
-                PoseTakeIdentity familyIdentity =
-                    PoseTakeName.Parse(
-                        family,
-                        policy.Families.Keys);
-                if (familyIdentity.Variant != null ||
-                    !profile.Allows(familyIdentity.Family))
+                PoseTakeName.RequireFamily(family);
+                if (!policy.Families.ContainsKey(family) ||
+                    !profile.Allows(family))
                 {
                     throw new InvalidDataException(
                         $"Family '{family}' is not applicable to pose set '{set.Id}'.");
@@ -97,30 +94,23 @@ internal sealed class PoseLibrary
         {
             foreach (string family in set.Families.Keys)
             {
-                PoseTakeIdentity identity =
-                    PoseTakeName.Parse(
-                        family,
-                        policy.Families.Keys);
-                if (identity.Variant == null &&
-                    profile.Allows(identity.Family))
+                if (policy.Families.ContainsKey(family) &&
+                    profile.Allows(family))
                 {
-                    families.Add(identity.Family);
+                    families.Add(family);
                 }
             }
         }
         foreach (string family in declaredFamilies)
         {
-            PoseTakeIdentity identity =
-                PoseTakeName.Parse(
-                    family,
-                    policy.Families.Keys);
-            if (identity.Variant != null ||
-                !profile.Allows(identity.Family))
+            PoseTakeName.RequireFamily(family);
+            if (!policy.Families.ContainsKey(family) ||
+                !profile.Allows(family))
             {
                 throw new InvalidDataException(
                     $"Invalid declared pose family '{family}' for '{asset.Id}'.");
             }
-            families.Add(identity.Family);
+            families.Add(family);
         }
 
         return families.SelectMany(family =>
@@ -141,24 +131,21 @@ internal sealed class PoseLibrary
         string family,
         List<PoseTake> takes)
     {
+        if (takes == null ||
+            takes.Count < PoseProfileCoverage.MinimumTakesPerFamily)
+        {
+            throw new InvalidDataException(
+                $"Pose family '{set.Id}/{family}' requires at least {PoseProfileCoverage.MinimumTakesPerFamily} descriptive takes.");
+        }
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var take in takes)
         {
             if (take == null || !names.Add(take.Name))
                 throw new InvalidDataException($"Duplicate or empty pose take in '{set.Id}/{family}'.");
-            // Reuse canonical pose-family + terminal variant grammar.
-            PoseTakeIdentity identity =
-                PoseTakeName.Parse(
-                    take.Name,
-                    new[] { family });
-            if (!string.Equals(
-                    identity.Family,
-                    family,
-                    StringComparison.Ordinal))
-            {
-                throw new InvalidDataException(
-                    $"Pose take '{take.Name}' does not belong to '{family}'.");
-            }
+            PoseTakeName.Create(
+                family,
+                take.Name,
+                new[] { family });
             if (!float.IsFinite(take.Duration) ||
                 take.Duration <= 0 ||
                 string.IsNullOrWhiteSpace(take.Choreography))
@@ -181,12 +168,6 @@ internal sealed class PoseLibrary
             }
         }
 
-        for (int i = 0; i <= 3; i++)
-        {
-            string required = i == 0 ? family : $"{family}.V{i}";
-            if (!names.Contains(required))
-                throw new InvalidDataException($"Missing pose take '{required}' in '{set.Id}'.");
-        }
     }
 
     private static void ValidateTerminalIntent(

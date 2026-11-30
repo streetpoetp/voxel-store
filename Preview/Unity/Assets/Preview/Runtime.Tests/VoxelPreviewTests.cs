@@ -119,6 +119,51 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
+        public void Catalog_TreatsDeserializedEmptyHolderAsAbsent()
+        {
+            var model = new VoxelPreviewModel
+            {
+                Id = "model.town-hall-01",
+                Kind = VoxelPreviewModelKind.Model,
+                PoseAuthored = false,
+                Assembly = _assembly,
+                Animation = null,
+                Poses = Array.Empty<VoxelPreviewPose>(),
+                Holder = new VoxelPreviewHolder()
+            };
+            _catalog.Configure(
+                "plan-empty-holder",
+                new[] { model });
+
+            Assert.DoesNotThrow(_catalog.Validate);
+            Assert.IsFalse(model.SupportsMountedContext);
+        }
+
+        [Test]
+        public void Catalog_RejectsPartiallyPopulatedHolder()
+        {
+            var model = new VoxelPreviewModel
+            {
+                Id = "model.town-hall-01",
+                Kind = VoxelPreviewModelKind.Model,
+                PoseAuthored = false,
+                Assembly = _assembly,
+                Animation = null,
+                Poses = Array.Empty<VoxelPreviewPose>(),
+                Holder = new VoxelPreviewHolder
+                {
+                    Id = "model.holder-without-assembly"
+                }
+            };
+            _catalog.Configure(
+                "plan-malformed-holder",
+                new[] { model });
+
+            Assert.Throws<InvalidOperationException>(
+                _catalog.Validate);
+        }
+
+        [Test]
         public void StaticGeneralModel_GridAndFocusRenderWithoutTrack()
         {
             _mesh.vertices = new[]

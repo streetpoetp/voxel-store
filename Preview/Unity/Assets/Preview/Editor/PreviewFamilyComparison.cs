@@ -58,13 +58,30 @@ namespace VoxelStore.Preview.Editor
             try
             {
                 BakedAssets subject = Load(unit);
-                PreviewUnitContract holderUnit =
-                    string.Equals(unit.Kind, "equipment", StringComparison.Ordinal)
-                        ? plan.Units
-                            .Where(x => string.Equals(x.Kind, "avatar", StringComparison.Ordinal))
-                            .OrderBy(x => x.Id, StringComparer.Ordinal)
-                            .FirstOrDefault()
-                        : null;
+                bool attached =
+                    VoxelPreviewPreparation.IsAttachedSubject(unit);
+                PreviewAttachmentBinding binding = default;
+                PreviewUnitContract holderUnit = null;
+                if (attached)
+                {
+                    if (!VoxelPreviewPreparation.TryResolveAttachmentBinding(
+                            unit,
+                            plan.Units,
+                            out binding))
+                    {
+                        throw new InvalidOperationException(
+                            "Attached-model comparison requires a compatible planned holder: " +
+                            unit.Id);
+                    }
+                    holderUnit = binding.Holder;
+                }
+                else if (!VoxelPreviewPreparation.IsRootSubject(unit))
+                {
+                    throw new InvalidOperationException(
+                        "Unsupported comparison unit kind: " +
+                        unit.Kind);
+                }
+
                 BakedAssets holder =
                     holderUnit == null ? default : Load(holderUnit);
                 string holderPose =
@@ -78,12 +95,19 @@ namespace VoxelStore.Preview.Editor
                 foreach (string take in family.Takes)
                 {
                     ComparisonEntry entry =
-                        string.Equals(unit.Kind, "avatar", StringComparison.Ordinal)
-                            ? AvatarEntry.Create(world, take, subject)
-                            : string.Equals(unit.Kind, "equipment", StringComparison.Ordinal)
-                                ? EquipmentEntry.Create(world, take, subject, holder, holderPose)
-                                : throw new InvalidOperationException(
-                                    "Unsupported comparison unit kind: " + unit.Kind);
+                        attached
+                            ? EquipmentEntry.Create(
+                                world,
+                                take,
+                                subject,
+                                holder,
+                                holderPose,
+                                binding.ParentSocket,
+                                binding.ChildAnchor)
+                            : AvatarEntry.Create(
+                                world,
+                                take,
+                                subject);
                     entries.Add(entry);
                 }
 
@@ -377,12 +401,18 @@ namespace VoxelStore.Preview.Editor
                 string takeName,
                 BakedAssets subject,
                 BakedAssets holderAssets,
-                string holderPose)
+                string holderPose,
+                string parentSocket,
+                string childAnchor)
             {
                 if (holderAssets.Assembly == null ||
                     holderAssets.Animation == null)
                     throw new InvalidOperationException(
-                        "Equipment comparison requires a baked avatar holder.");
+                        "Attached-model comparison requires a baked pose-authored holder.");
+                if (string.IsNullOrWhiteSpace(parentSocket) ||
+                    string.IsNullOrWhiteSpace(childAnchor))
+                    throw new InvalidOperationException(
+                        "Attached-model comparison requires planned attachment frames.");
 
                 VoxelRenderInstance holderInstance =
                     world.Spawn(
@@ -395,8 +425,8 @@ namespace VoxelStore.Preview.Editor
                 VoxelActorBindingId binding =
                     holder.Attach(
                         attached,
-                        "Equip.Hand.Right.0",
-                        "Mount");
+                        parentSocket,
+                        childAnchor);
                 VoxelRenderInstance standalone =
                     world.Spawn(subject.Assembly, subject.Animation);
                 return new EquipmentEntry(

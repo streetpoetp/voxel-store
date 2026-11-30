@@ -19,9 +19,13 @@ internal sealed record PoseGeometry(
         var part = compilation.Parts[0];
         if (part.Voxels.Count == 0 || part.Transform.Rotation != default)
             throw new InvalidDataException($"Pose composition requires occupied geometry and a neutral root bind rotation for '{asset.Id}'.");
-        if (asset.Kind == "avatar" && part.Name != "Body")
-            throw new InvalidDataException($"Avatar pose composition requires Body for '{asset.Id}'.");
-        if (asset.Kind is not ("avatar" or "equipment"))
+        if (asset.Kind is "avatar" or "model" &&
+            part.Name != "Body")
+        {
+            throw new InvalidDataException(
+                $"{asset.Kind} pose composition requires Body for '{asset.Id}'.");
+        }
+        if (asset.Kind is not ("avatar" or "equipment" or "model"))
             throw new InvalidDataException($"Unsupported pose-composition model kind '{asset.Kind}'.");
 
         var bind = VoxelCompiledPoseEvaluator.Evaluate(compilation, null, 0);
@@ -43,9 +47,10 @@ internal sealed record PoseGeometry(
                 throw new InvalidDataException($"Equipment Mount must coincide with the part bind pivot for '{asset.Id}'.");
         }
         float length = MathF.Max(extent.X, MathF.Max(extent.Y, extent.Z));
-        // For avatars use width for lateral movement and height for vertical
-        // and forward movement. Equipment uses its longest occupied extent.
-        Vector3 scales = asset.Kind == "avatar"
+        // Actor-like avatars/general models use occupied width for lateral
+        // movement and occupied height for vertical/forward motion.
+        // Equipment keeps its orientation-neutral longest-extent contract.
+        Vector3 scales = asset.Kind is "avatar" or "model"
             ? new Vector3(extent.X, extent.Z, extent.Z)
             : new Vector3(length);
         return new(part.Name, compilation.VoxelsPerUnit, pivot,
@@ -74,7 +79,7 @@ internal sealed record PoseGeometry(
 
 internal static class PoseApplicator
 {
-    internal const string AdaptationContract = "rigid-semantic-motion.v1";
+    internal const string AdaptationContract = "rigid-named-motion.v2";
 
     internal static AnimationClipSpec Materialize(
         PoseGeometry geometry,
@@ -93,6 +98,7 @@ internal static class PoseApplicator
         return new AnimationClipSpec
         {
             Clip = take.Name,
+            Family = pose.Family,
             Duration = take.Duration,
             Loop = pose.Loop,
             Tracks = new()
