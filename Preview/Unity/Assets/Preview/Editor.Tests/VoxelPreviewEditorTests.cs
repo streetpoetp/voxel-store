@@ -11,6 +11,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using TextCoreFontAsset = UnityEngine.TextCore.Text.FontAsset;
 using UnityEngine.UIElements;
 using VoxelStore.Preview.Runtime;
 
@@ -385,6 +386,67 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains(
                 "max-width: 760px;",
                 uss);
+        }
+
+        [Test]
+        public void ProjectThemeUsesTiny5DuoAsGlobalUiFont()
+        {
+            Font font = AssetDatabase.LoadAssetAtPath<Font>(
+                VoxelPreviewPaths.Font);
+            TextCoreFontAsset fontAsset =
+                VoxelPreviewSceneAuthoring.EnsureGlobalFontAsset(font);
+            ThemeStyleSheet theme =
+                AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(
+                    VoxelPreviewPaths.Theme);
+            PanelSettings panel =
+                AssetDatabase.LoadAssetAtPath<PanelSettings>(
+                    VoxelPreviewPaths.PanelSettings);
+            string themeSource = File.ReadAllText(
+                VoxelPreviewPaths.Theme);
+            string reviewerStyle = File.ReadAllText(
+                "Assets/Preview/Runtime/UI/VoxelPreview.uss");
+
+            Assert.That(font, Is.Not.Null,
+                "Tiny5 Duo source font must be imported by Unity.");
+            Assert.That(fontAsset, Is.Not.Null,
+                "Tiny5 Duo must have a persistent TextCore FontAsset.");
+            Assert.That(
+                AssetDatabase.GetAssetPath(fontAsset.sourceFontFile),
+                Is.EqualTo(VoxelPreviewPaths.Font));
+            Assert.That(
+                AssetDatabase.GetAssetPath(fontAsset),
+                Is.EqualTo(VoxelPreviewPaths.FontAsset));
+            Assert.That(fontAsset.material, Is.Not.Null,
+                "Global TextCore font asset must own a render material.");
+            Assert.That(
+                fontAsset.material.shader.name,
+                Is.EqualTo("Hidden/TextCore/Distance Field SSD"));
+            Assert.That(fontAsset.material.mainTexture, Is.Not.Null);
+            Assert.That(
+                fontAsset.material.mainTexture.name,
+                Is.EqualTo(fontAsset.atlasTexture.name));
+            Assert.That(
+                AssetDatabase.GetAssetPath(fontAsset.material.mainTexture),
+                Is.EqualTo(
+                    AssetDatabase.GetAssetPath(fontAsset.atlasTexture)));
+            Assert.That(theme, Is.Not.Null,
+                "Project runtime theme must be imported by Unity.");
+            Assert.That(theme.importedWithErrors, Is.False,
+                "Project runtime theme must import without errors.");
+            Assert.That(panel, Is.Not.Null);
+            Assert.That(panel.themeStyleSheet, Is.SameAs(theme),
+                "Every reviewer UIDocument must inherit the project runtime theme through PanelSettings.");
+            StringAssert.Contains(
+                "@import url(\"unity-theme://default\");",
+                themeSource);
+            StringAssert.Contains(
+                "-unity-font-definition: url(\"/" +
+                VoxelPreviewPaths.FontAsset + "\");",
+                themeSource);
+            StringAssert.DoesNotContain(
+                "Tiny5Duo-Regular",
+                reviewerStyle,
+                "Font ownership belongs to the project theme, not one screen stylesheet.");
         }
 
         [Test]

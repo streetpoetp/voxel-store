@@ -25,6 +25,12 @@ namespace VoxelStore.Preview.Editor
             "Assets/Preview/Runtime/UI/VoxelPreview.uxml";
         internal const string PanelSettings =
             "Assets/Preview/Runtime/UI/VoxelPreviewPanelSettings.asset";
+        internal const string Theme =
+            "Assets/Preview/Runtime/UI/VoxelStoreTheme.tss";
+        internal const string Font =
+            "Assets/Preview/Runtime/UI/Tiny5Duo-Regular.ttf";
+        internal const string FontAsset =
+            "Assets/Preview/Runtime/UI/Tiny5Duo-Regular SDF.asset";
         internal const string ReferenceShader =
             "Assets/Preview/Runtime/VoxelPreviewSpatialReference.shader";
         internal const string GameStageShader =
