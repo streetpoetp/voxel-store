@@ -154,7 +154,7 @@ namespace VoxelStore.Preview.Editor
                     throw new InvalidOperationException(
                         "Unified Voxel Preview did not enter Focus mode.");
                 }
-                ValidateUi(document);
+                ValidateUi(controller, document);
                 ValidateSpatialReference(controller, document);
                 ValidateGameStage(controller);
                 world.SubmitNow();
@@ -195,6 +195,7 @@ namespace VoxelStore.Preview.Editor
 
                 ValidateProjectionSwitch(controller);
                 ValidatePosePreservesCamera(controller);
+                ValidateWeaponSwitchPreservesCamera(controller);
                 ValidateModelChangeFits(controller);
                 ValidateFitAndKeyboard(controller);
                 ValidateEquipmentContext(controller);
@@ -291,6 +292,7 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidateUi(
+            VoxelPreviewController controller,
             UIDocument document)
         {
             if (document.panelSettings == null)
@@ -326,9 +328,16 @@ namespace VoxelStore.Preview.Editor
                 "next-model",
                 "previous-pose",
                 "next-pose",
+                "previous-weapon",
+                "next-weapon",
+                "model-auto",
+                "pose-auto",
+                "weapon-auto",
                 "projection",
+                "reference",
                 "fit",
-                "context"
+                "context",
+                "grid"
             };
             for (int i = 0; i < buttons.Length; i++)
             {
@@ -347,31 +356,19 @@ namespace VoxelStore.Preview.Editor
                         buttons[i]);
                 }
             }
-            string[] toggles =
-            {
-                "autoplay-poses",
-                "auto-next-model",
-                "reference"
-            };
-            for (int i = 0; i < toggles.Length; i++)
-            {
-                Toggle toggle =
-                    root.Q<Toggle>(toggles[i]);
-                if (toggle == null ||
-                    !IsInside(toggle, deck))
-                {
-                    throw new InvalidOperationException(
-                        "Voxel Preview Focus toggle is missing from the bottom interaction deck: " +
-                        toggles[i]);
-                }
-            }
+            if (root.Query<Toggle>().ToList().Count != 0)
+                throw new InvalidOperationException(
+                    "Voxel Preview Focus still contains detached toggle controls.");
             if (root.Q<Label>("model-size") == null ||
                 root.Q<Label>("model-vpu") == null ||
+                root.Q<Label>("model-tris") == null ||
                 root.Q<Label>("model-facing") == null ||
                 root.Q<VisualElement>("orientation-compass") == null ||
                 deck.Q<Label>(
                     "model-navigation-current") == null ||
-                deck.Q<Label>("pose-name") == null)
+                deck.Q<Label>("pose-name") == null ||
+                deck.Q<Label>("weapon-name") == null ||
+                deck.Q<VisualElement>("tool-strip") == null)
             {
                 throw new InvalidOperationException(
                     "Voxel Preview Focus UI is missing passive status or navigation state.");
@@ -389,17 +386,65 @@ namespace VoxelStore.Preview.Editor
                         "Voxel Preview Focus contains an actionable button outside the bottom deck.");
                 }
             }
-            List<Toggle> allToggles =
-                root.Query<Toggle>().ToList();
-            for (int i = 0; i < allToggles.Count; i++)
+            VisualElement viewportIdentity =
+                root.Q<VisualElement>("viewport-identity");
+            if (viewportIdentity == null ||
+                viewportIdentity.resolvedStyle.display != DisplayStyle.None)
             {
-                if (!IsInside(
-                        allToggles[i],
-                        deck))
+                throw new InvalidOperationException(
+                    "Voxel Preview Focus still duplicates model identity in the passive HUD.");
+            }
+            VisualElement poseRow =
+                deck.Q<VisualElement>("pose-row");
+            VisualElement weaponRow =
+                deck.Q<VisualElement>("weapon-row");
+            bool expectPose =
+                VoxelPreviewController.IsPoseRowApplicable(
+                    false,
+                    controller.Session.Model);
+            bool expectWeapon =
+                VoxelPreviewController.IsWeaponRowApplicable(
+                    false,
+                    controller.Session.Model);
+            if (poseRow == null ||
+                (poseRow.resolvedStyle.display == DisplayStyle.Flex) !=
+                expectPose ||
+                weaponRow == null ||
+                (weaponRow.resolvedStyle.display == DisplayStyle.Flex) !=
+                expectWeapon)
+            {
+                throw new InvalidOperationException(
+                    "Voxel Preview Focus compact row visibility does not match the active subject.");
+            }
+            string[] singleCharacterTools =
+            {
+                "grid",
+                "context",
+                "projection",
+                "reference",
+                "fit"
+            };
+            for (int i = 0; i < singleCharacterTools.Length; i++)
+            {
+                Button button =
+                    deck.Q<Button>(singleCharacterTools[i]);
+                if (button == null || button.text.Length != 1)
                 {
                     throw new InvalidOperationException(
-                        "Voxel Preview Focus contains an actionable toggle outside the bottom deck.");
+                        "Voxel Preview Focus tool strip is not compact: " +
+                        singleCharacterTools[i]);
                 }
+            }
+            Button modelAuto = deck.Q<Button>("model-auto");
+            Button poseAuto = deck.Q<Button>("pose-auto");
+            Button weaponAuto = deck.Q<Button>("weapon-auto");
+            if (modelAuto == null || poseAuto == null || weaponAuto == null ||
+                (modelAuto.text != "A" && modelAuto.text != "-") ||
+                (poseAuto.text != "A" && poseAuto.text != "-") ||
+                (weaponAuto.text != "A" && weaponAuto.text != "-"))
+            {
+                throw new InvalidOperationException(
+                    "Voxel Preview Focus row-owned automatic state is not exposed as A/-.");
             }
             if (root.Query<Label>()
                 .ToList()
@@ -444,12 +489,21 @@ namespace VoxelStore.Preview.Editor
                 document.rootVisualElement;
             Label size = root.Q<Label>("model-size");
             Label vpu = root.Q<Label>("model-vpu");
+            Label tris = root.Q<Label>("model-tris");
             Label facing = root.Q<Label>("model-facing");
             if (string.IsNullOrWhiteSpace(size.text) ||
                 string.IsNullOrWhiteSpace(vpu.text) ||
+                tris == null ||
+                !string.Equals(
+                    tris.text,
+                    "Tris " +
+                    controller.Session.Model.BakedTriangleCount.ToString(
+                        "N0",
+                        System.Globalization.CultureInfo.InvariantCulture),
+                    StringComparison.Ordinal) ||
                 !string.Equals(
                     facing.text,
-                    "Facing -Z Forward",
+                    "Facing -Z",
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
@@ -690,6 +744,74 @@ namespace VoxelStore.Preview.Editor
             }
         }
 
+        private static void ValidateWeaponSwitchPreservesCamera(
+            VoxelPreviewController controller)
+        {
+            const int MaxNavigation = 128;
+            int steps = 0;
+            while (controller.Session.Model.Kind !=
+                       VoxelPreviewModelKind.Avatar ||
+                   controller.Session.Model.PrimaryWeaponChoices == null ||
+                   controller.Session.Model.PrimaryWeaponChoices.Length < 2)
+            {
+                controller.NextModel();
+                if (++steps > MaxNavigation)
+                {
+                    throw new InvalidOperationException(
+                        "Voxel Preview Focus catalog contains no avatar with multiple compatible weapons.");
+                }
+            }
+
+            controller.SetAutoplayPoses(false);
+            controller.SetAutoNextModel(false);
+            controller.SetWeaponAuto(false);
+            string model = controller.CurrentModelId;
+            string pose = controller.CurrentPoseName;
+            string weapon = controller.CurrentWeaponId;
+            int fitCount = controller.FitCount;
+            CameraState camera =
+                CameraState.Capture(controller.CameraControl);
+
+            controller.NextWeapon();
+
+            if (string.Equals(
+                    weapon,
+                    controller.CurrentWeaponId,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    model,
+                    controller.CurrentModelId,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    pose,
+                    controller.CurrentPoseName,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Weapon-only navigation changed the wrong review dimension.");
+            }
+            if (controller.FitCount != fitCount)
+            {
+                throw new InvalidOperationException(
+                    "Weapon-only navigation triggered auto-fit.");
+            }
+            camera.RequireSame(
+                controller.CameraControl,
+                "Weapon-only navigation changed the camera.");
+            if (!string.Equals(
+                    controller.CurrentWeaponId,
+                    controller.Session.PrimaryWeaponId,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Selected weapon was not realized through avatar composition.");
+            }
+
+            controller.PreviousWeapon();
+            controller.SetAutoplayPoses(true);
+            controller.SetAutoNextModel(true);
+        }
+
         private static void ValidateFitAndKeyboard(
             VoxelPreviewController controller)
         {
@@ -900,10 +1022,49 @@ namespace VoxelStore.Preview.Editor
         private static void ValidateAutoplay(
             VoxelPreviewController controller)
         {
+            const int MaxNavigation = 128;
+            controller.SetAutoplayPoses(false);
+            controller.SetAutoNextModel(false);
+            controller.SetWeaponAuto(false);
+
+            int navigation = 0;
+            while (controller.Session.Model.Kind !=
+                       VoxelPreviewModelKind.Avatar ||
+                   controller.Session.Model.PrimaryWeaponChoices == null ||
+                   controller.Session.Model.PrimaryWeaponChoices.Length < 2 ||
+                   controller.Session.Model.Poses == null ||
+                   controller.Session.Model.Poses.Length == 0)
+            {
+                controller.NextModel();
+                if (++navigation > MaxNavigation)
+                {
+                    throw new InvalidOperationException(
+                        "Voxel Preview Focus catalog contains no avatar suitable for nested autoplay proof.");
+                }
+            }
+
+            VoxelPreviewModel reviewModel = controller.Session.Model;
+            string finalPose =
+                reviewModel.Poses[reviewModel.Poses.Length - 1].Name;
+            navigation = 0;
+            while (!string.Equals(
+                       controller.CurrentPoseName,
+                       finalPose,
+                       StringComparison.Ordinal))
+            {
+                controller.NextPose();
+                if (++navigation > reviewModel.Poses.Length)
+                {
+                    throw new InvalidOperationException(
+                        "Voxel Preview Focus could not select the final pose for nested autoplay proof.");
+                }
+            }
+
             controller.SetAutoplayPoses(true);
             controller.SetAutoNextModel(true);
+            controller.SetWeaponAuto(true);
             string model = controller.CurrentModelId;
-            string clip = controller.CurrentPoseName;
+            string weapon = controller.CurrentWeaponId;
             var selected =
                 controller.Session.ActiveTrack.SelectedClip;
             float delta =
@@ -913,22 +1074,29 @@ namespace VoxelStore.Preview.Editor
 
             controller.Tick(delta);
 
-            if (string.Equals(
+            if (!string.Equals(
                     model,
                     controller.CurrentModelId,
-                    StringComparison.Ordinal) &&
+                    StringComparison.Ordinal) ||
                 string.Equals(
-                    clip,
+                    weapon,
+                    controller.CurrentWeaponId,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    reviewModel.Poses[0].Name,
                     controller.CurrentPoseName,
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Autoplay did not advance after the configured pose interval.");
+                    "Nested autoplay did not carry from final Pose to Weapon before Model.");
             }
 
             controller.SetAutoplayPoses(false);
+            controller.SetWeaponAuto(false);
+            controller.SetAutoNextModel(false);
             string frozenModel = controller.CurrentModelId;
             string frozenClip = controller.CurrentPoseName;
+            string frozenWeapon = controller.CurrentWeaponId;
             controller.Tick(100f);
             if (!string.Equals(
                     frozenModel,
@@ -937,12 +1105,17 @@ namespace VoxelStore.Preview.Editor
                 !string.Equals(
                     frozenClip,
                     controller.CurrentPoseName,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    frozenWeapon,
+                    controller.CurrentWeaponId,
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Disabled autoplay still changed model/pose selection.");
+                    "Disabled automatic review still changed model/pose/weapon selection.");
             }
             controller.SetAutoplayPoses(true);
+            controller.SetAutoNextModel(true);
         }
 
         private static float VisibleHeight(

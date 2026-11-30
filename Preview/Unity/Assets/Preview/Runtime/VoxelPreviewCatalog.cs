@@ -51,10 +51,13 @@ namespace VoxelStore.Preview.Runtime
         public string Id;
         public VoxelPreviewModelKind Kind;
         public bool PoseAuthored = true;
+        public long BakedTriangleCount;
         public VoxelAssemblyAsset Assembly;
         public VoxelAnimationAsset Animation;
         public VoxelPreviewPose[] Poses = Array.Empty<VoxelPreviewPose>();
         public VoxelPreviewMountedEquipment[] MountedEquipment =
+            Array.Empty<VoxelPreviewMountedEquipment>();
+        public VoxelPreviewMountedEquipment[] PrimaryWeaponChoices =
             Array.Empty<VoxelPreviewMountedEquipment>();
         public VoxelPreviewHolder Holder;
 
@@ -117,6 +120,12 @@ namespace VoxelStore.Preview.Runtime
                     model.Assembly,
                     model.Animation,
                     model.PoseAuthored);
+                if (model.BakedTriangleCount < 0)
+                {
+                    throw new InvalidOperationException(
+                        "Runtime reviewer baked triangle count cannot be negative: " +
+                        model.Id);
+                }
                 if (model.PoseAuthored)
                     ValidatePoses(model);
                 else if (model.Poses != null && model.Poses.Length != 0)
@@ -127,10 +136,18 @@ namespace VoxelStore.Preview.Runtime
                 if (model.Kind == VoxelPreviewModelKind.Avatar)
                 {
                     ValidateMountedEquipment(model);
+                    ValidatePrimaryWeaponChoices(model);
                 }
                 else if (model.Kind == VoxelPreviewModelKind.Equipment ||
                          model.Kind == VoxelPreviewModelKind.Model)
                 {
+                    if (model.PrimaryWeaponChoices != null &&
+                        model.PrimaryWeaponChoices.Length != 0)
+                    {
+                        throw new InvalidOperationException(
+                            "Runtime reviewer primary weapon choices are avatar-only: " +
+                            model.Id);
+                    }
                     if (model.Holder != null)
                     {
                         ValidateAssets(
@@ -244,6 +261,61 @@ namespace VoxelStore.Preview.Runtime
                     binding.Assembly,
                     binding.Animation,
                     animationRequired: false);
+            }
+        }
+
+        private static void ValidatePrimaryWeaponChoices(
+            VoxelPreviewModel model)
+        {
+            VoxelPreviewMountedEquipment[] choices =
+                model.PrimaryWeaponChoices ??
+                Array.Empty<VoxelPreviewMountedEquipment>();
+            if (choices.Length == 0)
+                return;
+
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < choices.Length; i++)
+            {
+                VoxelPreviewMountedEquipment choice = choices[i] ??
+                    throw new InvalidOperationException(
+                        "Runtime reviewer avatar contains null primary weapon choice: " +
+                        model.Id);
+                if (string.IsNullOrWhiteSpace(choice.Id) ||
+                    !ids.Add(choice.Id) ||
+                    string.IsNullOrWhiteSpace(choice.ParentSocket) ||
+                    string.IsNullOrWhiteSpace(choice.ChildAnchor))
+                {
+                    throw new InvalidOperationException(
+                        "Runtime reviewer primary weapon choice identity/socket is invalid: " +
+                        model.Id);
+                }
+                ValidateAssets(
+                    choice.Id,
+                    choice.Assembly,
+                    choice.Animation,
+                    animationRequired: false);
+            }
+
+            VoxelPreviewMountedEquipment[] mounted =
+                model.MountedEquipment ??
+                Array.Empty<VoxelPreviewMountedEquipment>();
+            if (mounted.Length == 0 ||
+                !string.Equals(
+                    choices[0].Id,
+                    mounted[0].Id,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    choices[0].ParentSocket,
+                    mounted[0].ParentSocket,
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    choices[0].ChildAnchor,
+                    mounted[0].ChildAnchor,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Runtime reviewer primary weapon choices must begin with the deterministic mounted default: " +
+                    model.Id);
             }
         }
     }

@@ -47,6 +47,7 @@ namespace VoxelStore.Preview.Runtime
         private VoxelPreviewModel _model;
         private VoxelPreviewContext _context;
         private VoxelPreviewReferenceMetrics _referenceMetrics;
+        private string _primaryWeaponId;
         private bool _hasReferenceMetrics;
         private bool _disposed;
 
@@ -64,6 +65,7 @@ namespace VoxelStore.Preview.Runtime
         public int BindingCount =>
             _actor != null ? _actor.BindingCount : 0;
         public bool HasReferenceMetrics => _hasReferenceMetrics;
+        public string PrimaryWeaponId => _primaryWeaponId;
         public VoxelPreviewReferenceMetrics ReferenceMetrics =>
             _hasReferenceMetrics
                 ? _referenceMetrics
@@ -78,7 +80,8 @@ namespace VoxelStore.Preview.Runtime
 
         public void Load(
             VoxelPreviewModel model,
-            VoxelPreviewContext context)
+            VoxelPreviewContext context,
+            VoxelPreviewMountedEquipment primaryWeapon = null)
         {
             EnsureNotDisposed();
             if (model == null)
@@ -94,7 +97,7 @@ namespace VoxelStore.Preview.Runtime
                     (_context == VoxelPreviewContext.Mounted &&
                      model.MountedEquipment != null &&
                      model.MountedEquipment.Length > 0))
-                    LoadAvatar(model);
+                    LoadAvatar(model, primaryWeapon);
                 else if (_context == VoxelPreviewContext.Mounted)
                     LoadMountedEquipment(model);
                 else
@@ -221,7 +224,9 @@ namespace VoxelStore.Preview.Runtime
             DisposeSubject();
         }
 
-        private void LoadAvatar(VoxelPreviewModel model)
+        private void LoadAvatar(
+            VoxelPreviewModel model,
+            VoxelPreviewMountedEquipment primaryWeapon)
         {
             VoxelRenderInstance root =
                 Spawn(model.Assembly, model.Animation);
@@ -240,9 +245,15 @@ namespace VoxelStore.Preview.Runtime
             VoxelPreviewMountedEquipment[] equipment =
                 model.MountedEquipment ??
                 Array.Empty<VoxelPreviewMountedEquipment>();
+            _primaryWeaponId = equipment.Length > 0
+                ? (primaryWeapon ?? equipment[0]).Id
+                : null;
             for (int i = 0; i < equipment.Length; i++)
             {
-                VoxelPreviewMountedEquipment mounted = equipment[i];
+                VoxelPreviewMountedEquipment mounted =
+                    i == 0 && primaryWeapon != null
+                        ? primaryWeapon
+                        : equipment[i];
                 VoxelRenderInstance child =
                     Spawn(
                         mounted.Assembly,
@@ -344,6 +355,7 @@ namespace VoxelStore.Preview.Runtime
             _instances.Clear();
             _standalone = null;
             _focusedInstance = null;
+            _primaryWeaponId = null;
             _referenceMetrics = default;
             _hasReferenceMetrics = false;
             _model = null;

@@ -50,6 +50,102 @@ namespace VoxelStore.Preview.Runtime
         public bool ReferenceVisible { get; internal set; } = true;
     }
 
+    internal sealed class VoxelPreviewTextFitter : IDisposable
+    {
+        private readonly Label _label;
+        private readonly float _preferredSize;
+        private readonly float _minimumSize;
+        private string _lastText;
+        private float _lastWidth = float.NaN;
+        private bool _fitting;
+
+        public VoxelPreviewTextFitter(
+            Label label,
+            float preferredSize = 16f,
+            float minimumSize = 12f)
+        {
+            _label = label ??
+                throw new ArgumentNullException(nameof(label));
+            _preferredSize = preferredSize;
+            _minimumSize = minimumSize;
+            _label.RegisterCallback<GeometryChangedEvent>(
+                OnGeometryChanged);
+        }
+
+        internal int RefitCount { get; private set; }
+
+        public void SetText(string value)
+        {
+            value ??= string.Empty;
+            if (!string.Equals(
+                    _label.text,
+                    value,
+                    StringComparison.Ordinal))
+            {
+                _label.text = value;
+                _lastText = null;
+            }
+            Refit(_label.resolvedStyle.width);
+        }
+
+        internal void Refit(float availableWidth)
+        {
+            if (_fitting ||
+                !float.IsFinite(availableWidth) ||
+                availableWidth <= 0f ||
+                !VoxelPreviewController.TextFitInputsChanged(
+                    _label.text,
+                    availableWidth,
+                    _lastText,
+                    _lastWidth))
+            {
+                return;
+            }
+
+            _fitting = true;
+            try
+            {
+                _lastText = _label.text;
+                _lastWidth = availableWidth;
+                RefitCount++;
+
+                float chosen = _minimumSize;
+                for (float size = _preferredSize;
+                     size >= _minimumSize;
+                     size -= 1f)
+                {
+                    _label.style.fontSize = size;
+                    Vector2 measured = _label.MeasureTextSize(
+                        _label.text,
+                        0f,
+                        VisualElement.MeasureMode.Undefined,
+                        0f,
+                        VisualElement.MeasureMode.Undefined);
+                    chosen = size;
+                    if (measured.x <= availableWidth)
+                        break;
+                }
+                _label.style.fontSize = chosen;
+            }
+            finally
+            {
+                _fitting = false;
+            }
+        }
+
+        public void Dispose()
+        {
+            _label.UnregisterCallback<GeometryChangedEvent>(
+                OnGeometryChanged);
+        }
+
+        private void OnGeometryChanged(
+            GeometryChangedEvent evt)
+        {
+            Refit(evt.newRect.width);
+        }
+    }
+
     public sealed class VoxelPreviewController :
         MonoBehaviour
     {
@@ -81,13 +177,22 @@ namespace VoxelStore.Preview.Runtime
         private Label _modelLabel;
         private Label _poseLabel;
         private Label _positionLabel;
-        private Toggle _autoplayToggle;
-        private Toggle _autoNextToggle;
-        private Toggle _referenceToggle;
+        private Label _weaponLabel;
+        private Label _modelNavigationPositionLabel;
+        private Label _trisLabel;
+        private VisualElement _viewportIdentity;
+        private VisualElement _poseRow;
+        private VisualElement _weaponRow;
+        private Button _modelAutoButton;
+        private Button _poseAutoButton;
+        private Button _weaponAutoButton;
+        private Button _referenceButton;
         private Button _projectionButton;
         private Button _contextButton;
         private Button _previousPoseButton;
         private Button _nextPoseButton;
+        private Button _previousWeaponButton;
+        private Button _nextWeaponButton;
         private Label _sizeLabel;
         private Label _vpuLabel;
         private Label _facingLabel;
@@ -109,6 +214,9 @@ namespace VoxelStore.Preview.Runtime
         private VisualElement _focusControls;
         private Button _focusButton;
         private Button _gridButton;
+        private VoxelPreviewTextFitter _modelTextFitter;
+        private VoxelPreviewTextFitter _poseTextFitter;
+        private VoxelPreviewTextFitter _weaponTextFitter;
         private int _pointerId = -1;
         private Vector2 _pointerStart;
         private bool _pointerMoved;
@@ -128,6 +236,8 @@ namespace VoxelStore.Preview.Runtime
             CurrentModel?.Id ?? string.Empty;
         public string CurrentPoseName =>
             CurrentPose?.Name ?? string.Empty;
+        public string CurrentWeaponId =>
+            CurrentPrimaryWeapon?.Id ?? string.Empty;
         public VoxelPreviewContext CurrentContext =>
             _focusPresenter?.Context ??
             _preferredEquipmentContext;
@@ -135,6 +245,8 @@ namespace VoxelStore.Preview.Runtime
             _navigation != null && _navigation.AutoplayPoses;
         public bool AutoNextModel =>
             _navigation != null && _navigation.AutoNextModel;
+        public bool WeaponAuto =>
+            _navigation != null && _navigation.WeaponAuto;
         public bool ReferenceVisible => _referenceVisible;
         public int FitCount => _fitCount;
         public VoxelPreviewMode Mode => _state.Mode;
@@ -172,6 +284,24 @@ namespace VoxelStore.Preview.Runtime
                     model.Poses.Length == 0)
                     return null;
                 return model.Poses[_navigation.PoseIndex];
+            }
+        }
+
+        private VoxelPreviewMountedEquipment CurrentPrimaryWeapon
+        {
+            get
+            {
+                VoxelPreviewModel model = CurrentModel;
+                if (model == null ||
+                    model.Kind != VoxelPreviewModelKind.Avatar ||
+                    _navigation == null ||
+                    model.PrimaryWeaponChoices == null ||
+                    model.PrimaryWeaponChoices.Length == 0)
+                {
+                    return null;
+                }
+                return model.PrimaryWeaponChoices[
+                    _navigation.WeaponIndex];
             }
         }
 
@@ -237,6 +367,12 @@ namespace VoxelStore.Preview.Runtime
 
         private void OnDestroy()
         {
+            _modelTextFitter?.Dispose();
+            _modelTextFitter = null;
+            _poseTextFitter?.Dispose();
+            _poseTextFitter = null;
+            _weaponTextFitter?.Dispose();
+            _weaponTextFitter = null;
             _gridPresenter?.Dispose();
             _gridPresenter = null;
             _focusPresenter?.Dispose();
@@ -279,10 +415,18 @@ namespace VoxelStore.Preview.Runtime
             _catalog.Validate();
 
             var poseCounts = new int[_catalog.Count];
+            var weaponCounts = new int[_catalog.Count];
             for (int i = 0; i < poseCounts.Length; i++)
-                poseCounts[i] = _catalog.GetModel(i).Poses.Length;
+            {
+                VoxelPreviewModel model = _catalog.GetModel(i);
+                poseCounts[i] = model.Poses.Length;
+                weaponCounts[i] =
+                    model.PrimaryWeaponChoices?.Length ?? 0;
+            }
             _navigation =
-                new VoxelPreviewFocusNavigation(poseCounts);
+                new VoxelPreviewFocusNavigation(
+                    poseCounts,
+                    weaponCounts);
             _state.SelectedModelId =
                 _catalog.GetModel(0).Id;
 
@@ -323,20 +467,18 @@ namespace VoxelStore.Preview.Runtime
                 _focusPresenter.Advance(deltaSeconds);
                 VoxelPreviewPose clip = CurrentPose;
                 VoxelPreviewAdvanceResult result;
-                if (clip == null ||
-                    !CurrentModel.PoseAuthored ||
-                    _focusPresenter.ActiveTrack == null)
-                {
-                    result = _navigation.AdvanceStatic(deltaSeconds);
-                }
-                else
-                {
-                    result = _navigation.AdvanceAutoplay(
-                        deltaSeconds,
-                        _focusPresenter.ActiveTrack
-                            .SelectedClip.Duration,
-                        clip.Loop);
-                }
+                float poseDuration =
+                    clip != null &&
+                    CurrentModel.PoseAuthored &&
+                    _focusPresenter.ActiveTrack != null
+                        ? _focusPresenter.ActiveTrack
+                            .SelectedClip.Duration
+                        : 1f;
+                bool poseLoop = clip?.Loop ?? false;
+                result = _navigation.AdvanceAuto(
+                    deltaSeconds,
+                    poseDuration,
+                    poseLoop);
                 ApplyNavigationResult(result);
             }
             UpdateReferenceUi();
@@ -374,18 +516,47 @@ namespace VoxelStore.Preview.Runtime
                 _navigation.MovePose(1));
         }
 
+        public void PreviousWeapon()
+        {
+            if (_state.Mode != VoxelPreviewMode.Focus)
+                return;
+            ApplyNavigationResult(
+                _navigation.MoveWeapon(-1));
+        }
+
+        public void NextWeapon()
+        {
+            if (_state.Mode != VoxelPreviewMode.Focus)
+                return;
+            ApplyNavigationResult(
+                _navigation.MoveWeapon(1));
+        }
+
         public void SetAutoplayPoses(bool value)
         {
             _navigation.AutoplayPoses =
                 CurrentModel != null &&
                 CurrentModel.PoseAuthored &&
                 value;
+            _navigation.ResetPoseClock();
             RefreshUi();
         }
 
         public void SetAutoNextModel(bool value)
         {
             _navigation.AutoNextModel = value;
+            _navigation.ResetPoseClock();
+            RefreshUi();
+        }
+
+        public void SetWeaponAuto(bool value)
+        {
+            _navigation.WeaponAuto =
+                CurrentModel != null &&
+                CurrentModel.Kind == VoxelPreviewModelKind.Avatar &&
+                _navigation.HasWeapons &&
+                value;
+            _navigation.ResetPoseClock();
             RefreshUi();
         }
 
@@ -672,7 +843,10 @@ namespace VoxelStore.Preview.Runtime
                     ? VoxelPreviewContext.Mounted
                     : _preferredEquipmentContext;
             EnsureFocusPresenter();
-            _focusPresenter.Load(model, context);
+            _focusPresenter.Load(
+                model,
+                context,
+                CurrentPrimaryWeapon);
             _state.SelectedModelId = model.Id;
             if (model.PoseAuthored && CurrentPose != null)
                 SelectCurrentPose();
@@ -716,12 +890,48 @@ namespace VoxelStore.Preview.Runtime
         {
             if (result == VoxelPreviewAdvanceResult.None)
                 return;
-            if (result == VoxelPreviewAdvanceResult.ModelChanged)
-                LoadCurrentModel(autoFit: true);
+            if (result == VoxelPreviewAdvanceResult.ModelChanged ||
+                result == VoxelPreviewAdvanceResult.WeaponChanged)
+                LoadCurrentModel(
+                    autoFit: NavigationResultRequestsAutoFit(result));
             else
                 SelectCurrentPose();
             RefreshUi();
         }
+
+        public static bool NavigationResultRequestsAutoFit(
+            VoxelPreviewAdvanceResult result) =>
+            result == VoxelPreviewAdvanceResult.ModelChanged;
+
+        public static bool TextFitInputsChanged(
+            string text,
+            float availableWidth,
+            string lastText,
+            float lastWidth) =>
+            !string.Equals(
+                text,
+                lastText,
+                StringComparison.Ordinal) ||
+            !float.IsFinite(lastWidth) ||
+            Mathf.Abs(lastWidth - availableWidth) > 0.25f;
+
+        public static bool IsPoseRowApplicable(
+            bool grid,
+            VoxelPreviewModel model) =>
+            !grid &&
+            model != null &&
+            model.PoseAuthored &&
+            model.Poses != null &&
+            model.Poses.Length > 0;
+
+        public static bool IsWeaponRowApplicable(
+            bool grid,
+            VoxelPreviewModel model) =>
+            !grid &&
+            model != null &&
+            model.Kind == VoxelPreviewModelKind.Avatar &&
+            model.PrimaryWeaponChoices != null &&
+            model.PrimaryWeaponChoices.Length > 0;
 
         private void BindUi()
         {
@@ -734,12 +944,17 @@ namespace VoxelStore.Preview.Runtime
             _modelLabel = root.Q<Label>("model-name");
             _poseLabel = root.Q<Label>("pose-name");
             _positionLabel = root.Q<Label>("model-position");
-            _autoplayToggle =
-                root.Q<Toggle>("autoplay-poses");
-            _autoNextToggle =
-                root.Q<Toggle>("auto-next-model");
-            _referenceToggle =
-                root.Q<Toggle>("reference");
+            _weaponLabel = root.Q<Label>("weapon-name");
+            _modelNavigationPositionLabel =
+                root.Q<Label>("model-navigation-position");
+            _viewportIdentity =
+                root.Q<VisualElement>("viewport-identity");
+            _poseRow = root.Q<VisualElement>("pose-row");
+            _weaponRow = root.Q<VisualElement>("weapon-row");
+            _modelAutoButton = root.Q<Button>("model-auto");
+            _poseAutoButton = root.Q<Button>("pose-auto");
+            _weaponAutoButton = root.Q<Button>("weapon-auto");
+            _referenceButton = root.Q<Button>("reference");
             _projectionButton =
                 root.Q<Button>("projection");
             _contextButton =
@@ -748,10 +963,16 @@ namespace VoxelStore.Preview.Runtime
                 root.Q<Button>("previous-pose");
             _nextPoseButton =
                 root.Q<Button>("next-pose");
+            _previousWeaponButton =
+                root.Q<Button>("previous-weapon");
+            _nextWeaponButton =
+                root.Q<Button>("next-weapon");
             _sizeLabel =
                 root.Q<Label>("model-size");
             _vpuLabel =
                 root.Q<Label>("model-vpu");
+            _trisLabel =
+                root.Q<Label>("model-tris");
             _facingLabel =
                 root.Q<Label>("model-facing");
             _referenceMetrics =
@@ -799,15 +1020,28 @@ namespace VoxelStore.Preview.Runtime
             RequireElement(_modelLabel, "model-name");
             RequireElement(_poseLabel, "pose-name");
             RequireElement(_positionLabel, "model-position");
-            RequireElement(_autoplayToggle, "autoplay-poses");
-            RequireElement(_autoNextToggle, "auto-next-model");
-            RequireElement(_referenceToggle, "reference");
+            RequireElement(_weaponLabel, "weapon-name");
+            RequireElement(
+                _modelNavigationPositionLabel,
+                "model-navigation-position");
+            RequireElement(_viewportIdentity, "viewport-identity");
+            RequireElement(_poseRow, "pose-row");
+            RequireElement(_weaponRow, "weapon-row");
+            RequireElement(_modelAutoButton, "model-auto");
+            RequireElement(_poseAutoButton, "pose-auto");
+            RequireElement(_weaponAutoButton, "weapon-auto");
+            RequireElement(_referenceButton, "reference");
             RequireElement(_projectionButton, "projection");
             RequireElement(_contextButton, "context");
             RequireElement(_previousPoseButton, "previous-pose");
             RequireElement(_nextPoseButton, "next-pose");
+            RequireElement(
+                _previousWeaponButton,
+                "previous-weapon");
+            RequireElement(_nextWeaponButton, "next-weapon");
             RequireElement(_sizeLabel, "model-size");
             RequireElement(_vpuLabel, "model-vpu");
+            RequireElement(_trisLabel, "model-tris");
             RequireElement(_facingLabel, "model-facing");
             RequireElement(_referenceMetrics, "reference-metrics");
             RequireElement(_referenceOverlay, "reference-overlay");
@@ -846,6 +1080,10 @@ namespace VoxelStore.Preview.Runtime
                 PreviousPose;
             _nextPoseButton.clicked +=
                 NextPose;
+            _previousWeaponButton.clicked +=
+                PreviousWeapon;
+            _nextWeaponButton.clicked +=
+                NextWeapon;
             root.Q<Button>("fit").clicked +=
                 FitCurrent;
             _focusButton.clicked += EnterFocus;
@@ -854,15 +1092,24 @@ namespace VoxelStore.Preview.Runtime
                 ToggleProjection;
             _contextButton.clicked +=
                 ToggleContext;
-            _autoplayToggle.RegisterValueChangedCallback(
-                change =>
-                    SetAutoplayPoses(change.newValue));
-            _autoNextToggle.RegisterValueChangedCallback(
-                change =>
-                    SetAutoNextModel(change.newValue));
-            _referenceToggle.RegisterValueChangedCallback(
-                change =>
-                    SetReferenceVisible(change.newValue));
+            _modelAutoButton.clicked +=
+                () => SetAutoNextModel(!_navigation.ModelAuto);
+            _poseAutoButton.clicked +=
+                () => SetAutoplayPoses(!_navigation.PoseAuto);
+            _weaponAutoButton.clicked +=
+                () => SetWeaponAuto(!_navigation.WeaponAuto);
+            _referenceButton.clicked +=
+                () => SetReferenceVisible(!_referenceVisible);
+
+            _modelTextFitter =
+                new VoxelPreviewTextFitter(
+                    _modelNavigationLabel);
+            _poseTextFitter =
+                new VoxelPreviewTextFitter(
+                    _poseLabel);
+            _weaponTextFitter =
+                new VoxelPreviewTextFitter(
+                    _weaponLabel);
 
             root.RegisterCallback<PointerDownEvent>(
                 OnRootPointerDown,
@@ -998,22 +1245,38 @@ namespace VoxelStore.Preview.Runtime
                 (_navigation.ModelIndex + 1) +
                 " / " +
                 _catalog.Count;
+            _viewportIdentity.style.display =
+                grid
+                    ? DisplayStyle.Flex
+                    : DisplayStyle.None;
             _gridSelectionLabel.text = model.Id;
-            _modelNavigationLabel.text =
-                model.Id +
-                "  ·  " +
+            _modelTextFitter.SetText(model.Id);
+            _modelNavigationPositionLabel.text =
                 (_navigation.ModelIndex + 1) +
-                " / " +
+                "/" +
                 _catalog.Count;
-            _poseLabel.text =
-                pose?.Name ?? string.Empty;
+            _poseTextFitter.SetText(
+                pose?.Name ?? string.Empty);
             bool hasPoses =
-                !grid &&
-                model.PoseAuthored &&
-                model.Poses != null &&
-                model.Poses.Length > 0;
+                IsPoseRowApplicable(grid, model);
+            bool hasWeapons =
+                IsWeaponRowApplicable(grid, model);
+            _poseRow.style.display =
+                hasPoses
+                    ? DisplayStyle.Flex
+                    : DisplayStyle.None;
+            _weaponRow.style.display =
+                hasWeapons
+                    ? DisplayStyle.Flex
+                    : DisplayStyle.None;
+            _weaponTextFitter.SetText(
+                hasWeapons
+                    ? CurrentPrimaryWeapon?.Id ?? string.Empty
+                    : string.Empty);
             _previousPoseButton.SetEnabled(hasPoses);
             _nextPoseButton.SetEnabled(hasPoses);
+            _previousWeaponButton.SetEnabled(hasWeapons);
+            _nextWeaponButton.SetEnabled(hasWeapons);
             _gridControls.style.display =
                 grid
                     ? DisplayStyle.Flex
@@ -1025,18 +1288,30 @@ namespace VoxelStore.Preview.Runtime
             _focusButton.SetEnabled(
                 !string.IsNullOrWhiteSpace(
                     _state.SelectedModelId));
-            _autoplayToggle.SetValueWithoutNotify(
-                _navigation.AutoplayPoses);
-            _autoplayToggle.SetEnabled(hasPoses);
-            _autoNextToggle.SetValueWithoutNotify(
-                _navigation.AutoNextModel);
-            _referenceToggle.SetValueWithoutNotify(
+            SetModeButton(
+                _modelAutoButton,
+                _navigation.ModelAuto,
+                !grid);
+            SetModeButton(
+                _poseAutoButton,
+                _navigation.PoseAuto,
+                hasPoses);
+            SetModeButton(
+                _weaponAutoButton,
+                _navigation.WeaponAuto,
+                hasWeapons);
+            SetCompactButtonActive(
+                _referenceButton,
                 _referenceVisible);
             _projectionButton.text =
                 _cameraControl.Projection ==
                 OrbitCameraProjection.Orthographic
-                    ? "Orthographic"
-                    : "Perspective";
+                    ? "O"
+                    : "P";
+            SetCompactButtonActive(
+                _projectionButton,
+                _cameraControl.Projection ==
+                OrbitCameraProjection.Orthographic);
 
             if (!grid &&
                 _focusPresenter != null &&
@@ -1057,16 +1332,22 @@ namespace VoxelStore.Preview.Runtime
                     "VPU " +
                     metrics.VoxelsPerUnit.ToString(
                         CultureInfo.InvariantCulture);
+                _trisLabel.text =
+                    "Tris " +
+                    model.BakedTriangleCount.ToString(
+                        "N0",
+                        CultureInfo.InvariantCulture);
                 _facingLabel.text =
-                    "Facing -Z Forward";
+                    "Facing -Z";
             }
             else
             {
                 _sizeLabel.text =
                     _catalog.Count + " models";
                 _vpuLabel.text = "Grid";
+                _trisLabel.text = string.Empty;
                 _facingLabel.text =
-                    "Facing -Z Forward";
+                    "Facing -Z";
             }
 
             bool canToggleContext =
@@ -1081,9 +1362,38 @@ namespace VoxelStore.Preview.Runtime
                 model.Kind !=
                     VoxelPreviewModelKind.Avatar &&
                 _focusPresenter != null
-                    ? _focusPresenter.Context.ToString()
-                    : "Mounted";
+                    ? (_focusPresenter.Context ==
+                       VoxelPreviewContext.Mounted
+                        ? "M"
+                        : "I")
+                    : "M";
+            SetCompactButtonActive(
+                _contextButton,
+                !grid &&
+                _focusPresenter != null &&
+                _focusPresenter.Context ==
+                VoxelPreviewContext.Mounted);
             UpdateReferenceUi();
+        }
+
+        private static void SetModeButton(
+            Button button,
+            bool auto,
+            bool enabled)
+        {
+            button.text = auto ? "A" : "-";
+            button.SetEnabled(enabled);
+            SetCompactButtonActive(button, auto && enabled);
+        }
+
+        private static void SetCompactButtonActive(
+            Button button,
+            bool active)
+        {
+            if (active)
+                button.AddToClassList("active");
+            else
+                button.RemoveFromClassList("active");
         }
 
         public static VoxelPreviewSafeAreaInsets
@@ -1154,7 +1464,7 @@ namespace VoxelStore.Preview.Runtime
                     panelHeight -
                     Mathf.Max(0f, insets.Top) -
                     Mathf.Max(0f, insets.Bottom));
-            return usableHeight * 0.4f;
+            return usableHeight * 0.25f;
         }
 
         private void UpdateSafeAreaLayout()
@@ -1206,13 +1516,13 @@ namespace VoxelStore.Preview.Runtime
                     panelHeight);
 
             root.style.paddingLeft =
-                18f + _safeAreaInsets.Left;
+                12f + _safeAreaInsets.Left;
             root.style.paddingTop =
-                18f + _safeAreaInsets.Top;
+                12f + _safeAreaInsets.Top;
             root.style.paddingRight =
-                18f + _safeAreaInsets.Right;
+                12f + _safeAreaInsets.Right;
             root.style.paddingBottom =
-                18f + _safeAreaInsets.Bottom;
+                12f + _safeAreaInsets.Bottom;
             _bottomDeck.style.maxHeight =
                 ComputeInteractionDeckMaxHeight(
                     panelHeight,

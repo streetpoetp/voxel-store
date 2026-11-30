@@ -226,6 +226,94 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
+        public void Catalog_ValidatesFocusedTriangleCountAndPrimaryWeaponChoices()
+        {
+            VoxelPreviewModel model = ValidModel("avatar.a");
+            model.BakedTriangleCount = 1234;
+            model.MountedEquipment = new[]
+            {
+                WeaponBinding("equipment.default")
+            };
+            model.PrimaryWeaponChoices = new[]
+            {
+                WeaponBinding("equipment.default"),
+                WeaponBinding("equipment.alternate")
+            };
+            _catalog.Configure("plan-weapons", new[] { model });
+
+            Assert.DoesNotThrow(_catalog.Validate);
+            Assert.AreEqual(1234, model.BakedTriangleCount);
+            Assert.AreEqual(2, model.PrimaryWeaponChoices.Length);
+            Assert.AreEqual(
+                model.MountedEquipment[0].Id,
+                model.PrimaryWeaponChoices[0].Id);
+        }
+
+        [Test]
+        public void Catalog_AllowsAvatarWithoutPrimaryWeaponChoices()
+        {
+            VoxelPreviewModel model = ValidModel("avatar.unarmed");
+            model.PrimaryWeaponChoices =
+                Array.Empty<VoxelPreviewMountedEquipment>();
+            _catalog.Configure("plan-unarmed", new[] { model });
+
+            Assert.DoesNotThrow(_catalog.Validate);
+        }
+
+        [Test]
+        public void Catalog_RejectsNegativeFocusedTriangleCount()
+        {
+            VoxelPreviewModel model = ValidModel("avatar.a");
+            model.BakedTriangleCount = -1;
+            _catalog.Configure("plan-triangles", new[] { model });
+
+            InvalidOperationException exception =
+                Assert.Throws<InvalidOperationException>(_catalog.Validate);
+            StringAssert.Contains("triangle count", exception.Message);
+        }
+
+        [Test]
+        public void Catalog_RejectsDuplicatePrimaryWeaponChoices()
+        {
+            VoxelPreviewModel model = ValidModel("avatar.a");
+            model.MountedEquipment = new[]
+            {
+                WeaponBinding("equipment.default")
+            };
+            model.PrimaryWeaponChoices = new[]
+            {
+                WeaponBinding("equipment.default"),
+                WeaponBinding("equipment.default")
+            };
+            _catalog.Configure("plan-weapons", new[] { model });
+
+            InvalidOperationException exception =
+                Assert.Throws<InvalidOperationException>(_catalog.Validate);
+            StringAssert.Contains("primary weapon choice", exception.Message);
+        }
+
+        [Test]
+        public void Catalog_RejectsPrimaryWeaponChoiceThatDoesNotStartWithMountedDefault()
+        {
+            VoxelPreviewModel model = ValidModel("avatar.a");
+            model.MountedEquipment = new[]
+            {
+                WeaponBinding("equipment.default")
+            };
+            model.PrimaryWeaponChoices = new[]
+            {
+                WeaponBinding("equipment.alternate")
+            };
+            _catalog.Configure("plan-weapons", new[] { model });
+
+            InvalidOperationException exception =
+                Assert.Throws<InvalidOperationException>(_catalog.Validate);
+            StringAssert.Contains(
+                "deterministic mounted default",
+                exception.Message);
+        }
+
+        [Test]
         public void GridPresenter_MapsRootCarriedAndStandaloneInstancesToGridEntries()
         {
             VoxelPreviewModel avatar =
@@ -408,6 +496,135 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
+        public void Navigation_WrapsWeaponsAndResetsSelectionWithoutChangingAutoModes()
+        {
+            var navigation =
+                new VoxelPreviewFocusNavigation(
+                    new[] { 2, 1 },
+                    new[] { 3, 2 })
+                {
+                    ModelAuto = true,
+                    PoseAuto = false,
+                    WeaponAuto = true
+                };
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.WeaponChanged,
+                navigation.MoveWeapon(-1));
+            Assert.AreEqual(2, navigation.WeaponIndex);
+
+            navigation.MovePose(1);
+            navigation.SelectModel(1);
+            Assert.AreEqual(1, navigation.ModelIndex);
+            Assert.AreEqual(0, navigation.PoseIndex);
+            Assert.AreEqual(0, navigation.WeaponIndex);
+            Assert.IsTrue(navigation.ModelAuto);
+            Assert.IsFalse(navigation.PoseAuto);
+            Assert.IsTrue(navigation.WeaponAuto);
+
+            navigation.MoveWeapon(1);
+            Assert.AreEqual(1, navigation.WeaponIndex);
+            navigation.MoveModel(1);
+            Assert.AreEqual(0, navigation.ModelIndex);
+            Assert.AreEqual(0, navigation.PoseIndex);
+            Assert.AreEqual(0, navigation.WeaponIndex);
+        }
+
+        [Test]
+        public void NavigationResult_AutoFitsModelButNotWeaponChange()
+        {
+            Assert.IsTrue(
+                VoxelPreviewController
+                    .NavigationResultRequestsAutoFit(
+                        VoxelPreviewAdvanceResult.ModelChanged));
+            Assert.IsFalse(
+                VoxelPreviewController
+                    .NavigationResultRequestsAutoFit(
+                        VoxelPreviewAdvanceResult.WeaponChanged));
+            Assert.IsFalse(
+                VoxelPreviewController
+                    .NavigationResultRequestsAutoFit(
+                        VoxelPreviewAdvanceResult.PoseChanged));
+        }
+
+        [Test]
+        public void TextFitInvalidation_OnlyChangesOnTextOrGeometry()
+        {
+            Assert.IsFalse(
+                VoxelPreviewController.TextFitInputsChanged(
+                    "avatar.foundation-guard-01",
+                    240f,
+                    "avatar.foundation-guard-01",
+                    240f));
+            Assert.IsFalse(
+                VoxelPreviewController.TextFitInputsChanged(
+                    "avatar.foundation-guard-01",
+                    240.2f,
+                    "avatar.foundation-guard-01",
+                    240f));
+            Assert.IsTrue(
+                VoxelPreviewController.TextFitInputsChanged(
+                    "avatar.foundation-guard-02",
+                    240f,
+                    "avatar.foundation-guard-01",
+                    240f));
+            Assert.IsTrue(
+                VoxelPreviewController.TextFitInputsChanged(
+                    "avatar.foundation-guard-01",
+                    239f,
+                    "avatar.foundation-guard-01",
+                    240f));
+        }
+
+        [Test]
+        public void CompactRows_OnlyAppearWhenTheirReviewDimensionApplies()
+        {
+            VoxelPreviewModel avatar = ValidModel("avatar.a");
+            Assert.IsTrue(
+                VoxelPreviewController.IsPoseRowApplicable(
+                    false,
+                    avatar));
+            Assert.IsFalse(
+                VoxelPreviewController.IsWeaponRowApplicable(
+                    false,
+                    avatar));
+
+            avatar.PrimaryWeaponChoices = new[]
+            {
+                WeaponBinding("equipment.default")
+            };
+            Assert.IsTrue(
+                VoxelPreviewController.IsWeaponRowApplicable(
+                    false,
+                    avatar));
+
+            var staticModel = new VoxelPreviewModel
+            {
+                Id = "model.static",
+                Kind = VoxelPreviewModelKind.Model,
+                PoseAuthored = false,
+                Assembly = _assembly,
+                Poses = Array.Empty<VoxelPreviewPose>()
+            };
+            Assert.IsFalse(
+                VoxelPreviewController.IsPoseRowApplicable(
+                    false,
+                    staticModel));
+            Assert.IsFalse(
+                VoxelPreviewController.IsWeaponRowApplicable(
+                    false,
+                    staticModel));
+            Assert.IsFalse(
+                VoxelPreviewController.IsPoseRowApplicable(
+                    true,
+                    avatar));
+            Assert.IsFalse(
+                VoxelPreviewController.IsWeaponRowApplicable(
+                    true,
+                    avatar));
+        }
+
+        [Test]
         public void Navigation_LoopAdvancesAfterTwoCycles()
         {
             var navigation =
@@ -477,6 +694,135 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
+        public void Navigation_AllAutoCarriesPoseToWeaponToModel()
+        {
+            var navigation = new VoxelPreviewFocusNavigation(
+                new[] { 2, 1 },
+                new[] { 2, 1 })
+            {
+                ModelAuto = true,
+                PoseAuto = true,
+                WeaponAuto = true
+            };
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.PoseChanged,
+                navigation.AdvanceAuto(2f, 1f, true));
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.WeaponChanged,
+                navigation.AdvanceAuto(2f, 1f, true));
+            navigation.AdvanceAuto(2f, 1f, true);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ModelChanged,
+                navigation.AdvanceAuto(2f, 1f, true));
+            Assert.AreEqual(1, navigation.ModelIndex);
+            Assert.AreEqual(0, navigation.PoseIndex);
+            Assert.AreEqual(0, navigation.WeaponIndex);
+        }
+
+        [Test]
+        public void Navigation_PoseOnlyAutoWrapsWithoutOuterChanges()
+        {
+            var navigation = new VoxelPreviewFocusNavigation(
+                new[] { 2 },
+                new[] { 2 })
+            {
+                ModelAuto = false,
+                PoseAuto = true,
+                WeaponAuto = false
+            };
+
+            navigation.AdvanceAuto(2f, 1f, true);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.PoseChanged,
+                navigation.AdvanceAuto(2f, 1f, true));
+            Assert.AreEqual(0, navigation.ModelIndex);
+            Assert.AreEqual(0, navigation.PoseIndex);
+            Assert.AreEqual(0, navigation.WeaponIndex);
+        }
+
+        [Test]
+        public void Navigation_WeaponOnlyAutoUsesStableHold()
+        {
+            var navigation = new VoxelPreviewFocusNavigation(
+                new[] { 2 },
+                new[] { 2 })
+            {
+                ModelAuto = false,
+                PoseAuto = false,
+                WeaponAuto = true
+            };
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.WeaponChanged,
+                navigation.AdvanceAuto(2f, 1f, true));
+            Assert.AreEqual(1, navigation.WeaponIndex);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.WeaponChanged,
+                navigation.AdvanceAuto(2f, 1f, true));
+            Assert.AreEqual(0, navigation.WeaponIndex);
+        }
+
+        [Test]
+        public void Navigation_ModelOnlyAutoUsesStableHold()
+        {
+            var navigation = new VoxelPreviewFocusNavigation(
+                new[] { 2, 2 },
+                new[] { 2, 2 })
+            {
+                ModelAuto = true,
+                PoseAuto = false,
+                WeaponAuto = false
+            };
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ModelChanged,
+                navigation.AdvanceAuto(2f, 1f, true));
+            Assert.AreEqual(1, navigation.ModelIndex);
+        }
+
+        [Test]
+        public void Navigation_PoseAndModelAutoSkipsManualWeapon()
+        {
+            var navigation = new VoxelPreviewFocusNavigation(
+                new[] { 1, 1 },
+                new[] { 3, 3 })
+            {
+                ModelAuto = true,
+                PoseAuto = true,
+                WeaponAuto = false
+            };
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ModelChanged,
+                navigation.AdvanceAuto(2f, 1f, true));
+            Assert.AreEqual(1, navigation.ModelIndex);
+            Assert.AreEqual(0, navigation.WeaponIndex);
+        }
+
+        [Test]
+        public void Navigation_WeaponAndModelAutoCarriesAfterWeaponWrap()
+        {
+            var navigation = new VoxelPreviewFocusNavigation(
+                new[] { 2, 2 },
+                new[] { 2, 1 })
+            {
+                ModelAuto = true,
+                PoseAuto = false,
+                WeaponAuto = true
+            };
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.WeaponChanged,
+                navigation.AdvanceAuto(2f, 1f, true));
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ModelChanged,
+                navigation.AdvanceAuto(2f, 1f, true));
+            Assert.AreEqual(1, navigation.ModelIndex);
+            Assert.AreEqual(0, navigation.WeaponIndex);
+        }
+
+        [Test]
         public void Navigation_DisabledAutoplayDoesNotAdvance()
         {
             var navigation =
@@ -493,6 +839,45 @@ namespace VoxelStore.Preview.Runtime.Tests
                     1f,
                     true));
             Assert.AreEqual(0, navigation.PoseIndex);
+        }
+
+        [Test]
+        public void Session_LoadAvatarOverridesPrimaryWeaponAndPreservesOtherBindings()
+        {
+            VoxelPreviewModel model = ValidModel("avatar.weapon-swap");
+            model.MountedEquipment = new[]
+            {
+                WeaponBinding("equipment.default"),
+                WeaponBinding("equipment.offhand")
+            };
+            VoxelPreviewMountedEquipment alternate =
+                WeaponBinding("equipment.alternate");
+
+            var root = new GameObject("reviewer-weapon-swap");
+            try
+            {
+                VoxelRenderWorld world =
+                    root.AddComponent<VoxelRenderWorld>();
+                using var presenter =
+                    new VoxelPreviewFocusPresenter(world);
+                presenter.Load(
+                    model,
+                    VoxelPreviewContext.Mounted,
+                    alternate);
+
+                Assert.AreEqual(
+                    "equipment.alternate",
+                    presenter.PrimaryWeaponId);
+                Assert.AreEqual(2, presenter.BindingCount);
+                Assert.IsTrue(presenter.HasReferenceMetrics);
+                Assert.AreEqual(
+                    _assembly.VoxelsPerUnit,
+                    presenter.ReferenceMetrics.VoxelsPerUnit);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
         }
 
         [Test]
@@ -1417,7 +1802,7 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
-        public void InteractionDeckBudget_IsFortyPercentOfUsablePanelHeight()
+        public void InteractionDeckBudget_IsTwentyFivePercentOfUsablePanelHeight()
         {
             var insets =
                 new VoxelPreviewSafeAreaInsets(
@@ -1430,7 +1815,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                     .ComputeInteractionDeckMaxHeight(
                         1600f,
                         insets),
-                Is.EqualTo(600f)
+                Is.EqualTo(375f)
                     .Within(0.0001f));
             Assert.That(
                 VoxelPreviewController
@@ -1441,7 +1826,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                             20f,
                             60f,
                             20f)),
-                Is.EqualTo(304f)
+                Is.EqualTo(190f)
                     .Within(0.0001f));
         }
 
@@ -1467,6 +1852,19 @@ namespace VoxelStore.Preview.Runtime.Tests
                         Loop = false
                     }
                 }
+            };
+        }
+
+        private VoxelPreviewMountedEquipment WeaponBinding(
+            string id)
+        {
+            return new VoxelPreviewMountedEquipment
+            {
+                Id = id,
+                ParentSocket = "Equip.Hand.Right.0",
+                ChildAnchor = "Mount",
+                Assembly = _assembly,
+                Animation = _animation
             };
         }
 

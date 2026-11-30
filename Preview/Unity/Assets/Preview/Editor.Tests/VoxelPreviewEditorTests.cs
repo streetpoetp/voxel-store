@@ -5,6 +5,7 @@ using System.Linq;
 using Hero.Build.Editor;
 using Hero.Camera.Control;
 using Hero.Consumer.Editor;
+using Hero.Voxel.Editor.Preview;
 using Hero.Voxel.Render.Runtime.Unity;
 using NUnit.Framework;
 using UnityEditor;
@@ -85,6 +86,73 @@ namespace VoxelStore.Preview.Editor.Tests
                         avatars[i].MountedEquipment[0]
                             .ParentSocket);
                 }
+            }
+        }
+
+        [Test]
+        public void CatalogCarriesBakedTriangleCountsAndCompatiblePrimaryWeapons()
+        {
+            string[] equipmentIds =
+                _catalog.Models
+                    .Where(x =>
+                        x.Kind ==
+                        VoxelPreviewModelKind.Equipment)
+                    .Select(x => x.Id)
+                    .ToArray();
+
+            foreach (VoxelPreviewModel model in _catalog.Models)
+            {
+                Assert.AreEqual(
+                    VoxelAssemblyEditorMetrics
+                        .Calculate(model.Assembly)
+                        .TriangleCount,
+                    model.BakedTriangleCount,
+                    model.Id);
+
+                if (model.Kind !=
+                    VoxelPreviewModelKind.Avatar)
+                {
+                    Assert.That(
+                        model.PrimaryWeaponChoices,
+                        Is.Empty,
+                        model.Id);
+                    continue;
+                }
+
+                if (equipmentIds.Length == 0)
+                {
+                    Assert.That(
+                        model.PrimaryWeaponChoices,
+                        Is.Empty,
+                        model.Id);
+                    continue;
+                }
+
+                Assert.That(
+                    model.PrimaryWeaponChoices.Length,
+                    Is.GreaterThan(0),
+                    model.Id);
+                Assert.AreEqual(
+                    model.MountedEquipment[0].Id,
+                    model.PrimaryWeaponChoices[0].Id,
+                    model.Id);
+                Assert.AreEqual(
+                    model.MountedEquipment[0].ParentSocket,
+                    model.PrimaryWeaponChoices[0].ParentSocket,
+                    model.Id);
+                CollectionAssert.AreEquivalent(
+                    equipmentIds,
+                    model.PrimaryWeaponChoices
+                        .Select(x => x.Id)
+                        .ToArray(),
+                    model.Id);
+                Assert.AreEqual(
+                    model.PrimaryWeaponChoices.Length,
+                    model.PrimaryWeaponChoices
+                        .Select(x => x.Id)
+                        .Distinct(StringComparer.Ordinal)
+                        .Count(),
+                    model.Id);
             }
         }
 
@@ -247,9 +315,16 @@ namespace VoxelStore.Preview.Editor.Tests
                 "next-model",
                 "previous-pose",
                 "next-pose",
+                "previous-weapon",
+                "next-weapon",
+                "model-auto",
+                "pose-auto",
+                "weapon-auto",
                 "projection",
+                "reference",
                 "fit",
-                "context"
+                "context",
+                "grid"
             };
             foreach (string name in buttons)
             {
@@ -265,14 +340,9 @@ namespace VoxelStore.Preview.Editor.Tests
                     name);
             }
             Assert.That(
-                deck.Q<Toggle>("autoplay-poses"),
-                Is.Not.Null);
-            Assert.That(
-                deck.Q<Toggle>("auto-next-model"),
-                Is.Not.Null);
-            Assert.That(
-                deck.Q<Toggle>("reference"),
-                Is.Not.Null);
+                root.Query<Toggle>().ToList(),
+                Is.Empty,
+                "Compact Focus controls must not introduce detached toggle rows.");
             Assert.That(
                 deck.Q<Label>(
                     "model-navigation-current"),
@@ -281,10 +351,19 @@ namespace VoxelStore.Preview.Editor.Tests
                 deck.Q<Label>("pose-name"),
                 Is.Not.Null);
             Assert.That(
+                deck.Q<Label>("weapon-name"),
+                Is.Not.Null);
+            Assert.That(
+                deck.Q<VisualElement>("tool-strip"),
+                Is.Not.Null);
+            Assert.That(
                 root.Q<Label>("model-size"),
                 Is.Not.Null);
             Assert.That(
                 root.Q<Label>("model-vpu"),
+                Is.Not.Null);
+            Assert.That(
+                root.Q<Label>("model-tris"),
                 Is.Not.Null);
             Assert.That(
                 root.Q<Label>("model-facing"),
@@ -313,14 +392,8 @@ namespace VoxelStore.Preview.Editor.Tests
                         .Count),
                 "Every explicit button must live inside the bottom interaction deck.");
             Assert.That(
-                root.Query<Toggle>()
-                    .ToList()
-                    .Count,
-                Is.EqualTo(
-                    deck.Query<Toggle>()
-                        .ToList()
-                        .Count),
-                "Every explicit toggle must live inside the bottom interaction deck.");
+                root.Query<Toggle>().ToList().Count,
+                Is.EqualTo(0));
         }
 
         [Test]
@@ -372,6 +445,22 @@ namespace VoxelStore.Preview.Editor.Tests
                 root.Q<Button>("grid"),
                 decks[0],
                 "grid");
+            Assert.AreEqual(
+                1,
+                root.Query<VisualElement>("model-row")
+                    .ToList().Count);
+            Assert.AreEqual(
+                1,
+                root.Query<VisualElement>("pose-row")
+                    .ToList().Count);
+            Assert.AreEqual(
+                1,
+                root.Query<VisualElement>("weapon-row")
+                    .ToList().Count);
+            Assert.AreEqual(
+                1,
+                root.Query<VisualElement>("tool-strip")
+                    .ToList().Count);
         }
 
         [Test]
@@ -384,8 +473,11 @@ namespace VoxelStore.Preview.Editor.Tests
                 ".bottom-interaction-deck",
                 uss);
             StringAssert.Contains(
-                "max-width: 760px;",
+                "max-width: 680px;",
                 uss);
+            StringAssert.Contains("height: 32px;", uss);
+            StringAssert.Contains("white-space: nowrap;", uss);
+            StringAssert.Contains("text-overflow: ellipsis;", uss);
         }
 
         [Test]

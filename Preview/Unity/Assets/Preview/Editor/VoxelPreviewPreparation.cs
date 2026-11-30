@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using Hero.Voxel.Editor.Preview;
 using UnityEditor;
 using UnityEngine;
 using VoxelStore.Preview.Runtime;
@@ -160,6 +161,10 @@ namespace VoxelStore.Preview.Editor
                         unit.Presentation,
                         "pose-authored",
                         StringComparison.Ordinal),
+                    BakedTriangleCount =
+                        VoxelAssemblyEditorMetrics
+                            .Calculate(baked.Assembly)
+                            .TriangleCount,
                     Assembly = baked.Assembly,
                     Animation = baked.Animation,
                     Poses = unit.RequiredPoses
@@ -180,6 +185,12 @@ namespace VoxelStore.Preview.Editor
                             unit,
                             equipmentUnits,
                             avatarOrder,
+                            bakedById);
+                    model.PrimaryWeaponChoices =
+                        BuildPrimaryWeaponChoices(
+                            unit,
+                            equipmentUnits,
+                            model.MountedEquipment,
                             bakedById);
                 }
                 else if (model.Kind ==
@@ -291,6 +302,83 @@ namespace VoxelStore.Preview.Editor
                 Assembly = baked.Assembly,
                 Animation = baked.Animation
             };
+        }
+
+        private static VoxelPreviewMountedEquipment[]
+            BuildPrimaryWeaponChoices(
+                PreviewUnitContract avatar,
+                PreviewUnitContract[] equipment,
+                VoxelPreviewMountedEquipment[] mountedDefaults,
+                IReadOnlyDictionary<string, BakedPreviewUnit> bakedById)
+        {
+            if (equipment.Length == 0 ||
+                mountedDefaults == null ||
+                mountedDefaults.Length == 0)
+            {
+                return Array.Empty<VoxelPreviewMountedEquipment>();
+            }
+
+            PreviewInterfaceContract primarySocket =
+                (avatar.ParentSockets ??
+                 Array.Empty<PreviewInterfaceContract>())
+                .Where(IsValidInterface)
+                .Where(x =>
+                    string.Equals(
+                        x.Capability,
+                        "Hand",
+                        StringComparison.Ordinal) &&
+                    string.Equals(
+                        x.Side,
+                        "Right",
+                        StringComparison.Ordinal))
+                .OrderBy(x => x.Frame, StringComparer.Ordinal)
+                .FirstOrDefault();
+            if (primarySocket == null)
+                return Array.Empty<VoxelPreviewMountedEquipment>();
+
+            string defaultId = mountedDefaults[0].Id;
+            return equipment
+                .Select(unit => new
+                {
+                    Unit = unit,
+                    Anchor =
+                        (unit.ChildAnchors ??
+                         Array.Empty<PreviewInterfaceContract>())
+                        .Where(IsValidInterface)
+                        .Where(anchor =>
+                            InterfacesMatch(
+                                primarySocket,
+                                anchor))
+                        .OrderBy(
+                            anchor => anchor.Frame,
+                            StringComparer.Ordinal)
+                        .FirstOrDefault()
+                })
+                .Where(x => x.Anchor != null)
+                .OrderBy(
+                    x => string.Equals(
+                        x.Unit.Id,
+                        defaultId,
+                        StringComparison.Ordinal)
+                        ? 0
+                        : 1)
+                .ThenBy(
+                    x => ModelName(x.Unit),
+                    StringComparer.Ordinal)
+                .Select(x =>
+                {
+                    BakedPreviewUnit baked =
+                        bakedById[x.Unit.Id];
+                    return new VoxelPreviewMountedEquipment
+                    {
+                        Id = x.Unit.Id,
+                        ParentSocket = primarySocket.Frame,
+                        ChildAnchor = x.Anchor.Frame,
+                        Assembly = baked.Assembly,
+                        Animation = baked.Animation
+                    };
+                })
+                .ToArray();
         }
 
         private static VoxelPreviewMountedEquipment[] BuildGenericAttachments(

@@ -13,59 +13,65 @@
                 <ui:Label name="compass-z" text="-Z" class="compass-label compass-z" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+
         <ui:VisualElement name="viewport-status" class="viewport-status" picking-mode="Ignore">
             <ui:Label name="mode-name" text="GRID" class="mode-label" picking-mode="Ignore" />
-            <ui:VisualElement class="identity-stack">
-                <ui:VisualElement class="identity">
-                    <ui:Label name="model-name" text="Model" class="model-name" picking-mode="Ignore" />
-                    <ui:Label name="model-position" text="0 / 0" class="muted" picking-mode="Ignore" />
-                </ui:VisualElement>
-                <ui:VisualElement name="reference-metrics" class="reference-metrics" picking-mode="Ignore">
-                    <ui:Label name="model-size" text="Size --" class="metric" picking-mode="Ignore" />
-                    <ui:Label name="model-vpu" text="VPU --" class="metric" picking-mode="Ignore" />
-                    <ui:Label name="model-facing" text="Facing -Z Forward" class="metric" picking-mode="Ignore" />
-                </ui:VisualElement>
+            <ui:VisualElement name="viewport-identity" class="identity">
+                <ui:Label name="model-name" text="Model" class="model-name" picking-mode="Ignore" />
+                <ui:Label name="model-position" text="0 / 0" class="muted" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="reference-metrics" class="reference-metrics" picking-mode="Ignore">
+                <ui:Label name="model-size" text="Size --" class="metric" picking-mode="Ignore" />
+                <ui:Label name="model-vpu" text="VPU --" class="metric" picking-mode="Ignore" />
+                <ui:Label name="model-tris" text="Tris --" class="metric" picking-mode="Ignore" />
+                <ui:Label name="model-facing" text="Facing -Z" class="metric facing-metric" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+
         <ui:VisualElement class="spacer" picking-mode="Ignore" />
+
         <ui:VisualElement name="bottom-interaction-deck" class="bottom-interaction-deck">
             <ui:VisualElement name="grid-controls" class="mode-controls">
-                <ui:VisualElement class="navigation-row">
-                    <ui:VisualElement class="navigation-current" picking-mode="Ignore">
-                        <ui:Label text="SELECTED" class="navigation-kicker" picking-mode="Ignore" />
-                        <ui:Label name="grid-selection-current" text="Model" class="navigation-value" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:Button name="focus" text="Focus" class="tool-button" />
+                <ui:VisualElement class="grid-row">
+                    <ui:Label text="M" class="row-key" picking-mode="Ignore" />
+                    <ui:Label name="grid-selection-current" text="Model" class="transport-value" picking-mode="Ignore" />
+                    <ui:Button name="focus" text="F" tooltip="Focus selected model" class="compact-tool-button" />
                 </ui:VisualElement>
             </ui:VisualElement>
+
             <ui:VisualElement name="focus-controls" class="mode-controls">
-                <ui:VisualElement class="navigation-row">
-                    <ui:Button name="previous-model" text="‹" class="navigation-button" />
-                    <ui:VisualElement class="navigation-current" picking-mode="Ignore">
-                        <ui:Label text="MODEL" class="navigation-kicker" picking-mode="Ignore" />
-                        <ui:Label name="model-navigation-current" text="Model · 0 / 0" class="navigation-value" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:Button name="next-model" text="›" class="navigation-button" />
+                <ui:VisualElement name="model-row" class="transport-row">
+                    <ui:Label text="M" class="row-key" picking-mode="Ignore" />
+                    <ui:Button name="previous-model" text="‹" tooltip="Previous model" class="transport-button" />
+                    <ui:Label name="model-navigation-current" text="Model" class="transport-value" picking-mode="Ignore" />
+                    <ui:Label name="model-navigation-position" text="0/0" class="row-position" picking-mode="Ignore" />
+                    <ui:Button name="next-model" text="›" tooltip="Next model" class="transport-button" />
+                    <ui:Button name="model-auto" text="A" tooltip="Toggle automatic model review" class="mode-button" />
                 </ui:VisualElement>
-                <ui:VisualElement class="navigation-row">
-                    <ui:Button name="previous-pose" text="‹" class="navigation-button" />
-                    <ui:VisualElement class="navigation-current" picking-mode="Ignore">
-                        <ui:Label text="POSE" class="navigation-kicker" picking-mode="Ignore" />
-                        <ui:Label name="pose-name" text="Pose" class="navigation-value" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:Button name="next-pose" text="›" class="navigation-button" />
+
+                <ui:VisualElement name="pose-row" class="transport-row">
+                    <ui:Label text="P" class="row-key" picking-mode="Ignore" />
+                    <ui:Button name="previous-pose" text="‹" tooltip="Previous pose" class="transport-button" />
+                    <ui:Label name="pose-name" text="Pose" class="transport-value" picking-mode="Ignore" />
+                    <ui:Button name="next-pose" text="›" tooltip="Next pose" class="transport-button" />
+                    <ui:Button name="pose-auto" text="A" tooltip="Toggle automatic pose review" class="mode-button" />
                 </ui:VisualElement>
-                <ui:VisualElement class="secondary-controls">
-                    <ui:Button name="context" text="Mounted" class="tool-button" />
-                    <ui:Toggle name="autoplay-poses" text="Autoplay Poses" value="true" />
-                    <ui:Toggle name="auto-next-model" text="Auto Next Model" value="true" />
-                    <ui:Button name="grid" text="Grid" class="tool-button" />
+
+                <ui:VisualElement name="weapon-row" class="transport-row">
+                    <ui:Label text="W" class="row-key" picking-mode="Ignore" />
+                    <ui:Button name="previous-weapon" text="‹" tooltip="Previous weapon" class="transport-button" />
+                    <ui:Label name="weapon-name" text="Weapon" class="transport-value" picking-mode="Ignore" />
+                    <ui:Button name="next-weapon" text="›" tooltip="Next weapon" class="transport-button" />
+                    <ui:Button name="weapon-auto" text="-" tooltip="Toggle automatic weapon review" class="mode-button" />
                 </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement name="common-controls" class="secondary-controls">
-                <ui:Button name="projection" text="Orthographic" class="tool-button" />
-                <ui:Toggle name="reference" text="Reference" value="true" class="reference-toggle" />
-                <ui:Button name="fit" text="Fit" class="tool-button" />
+
+                <ui:VisualElement name="tool-strip" class="tool-strip">
+                    <ui:Button name="grid" text="G" tooltip="Grid" class="compact-tool-button" />
+                    <ui:Button name="context" text="M" tooltip="Mounted / Isolated" class="compact-tool-button" />
+                    <ui:Button name="projection" text="O" tooltip="Orthographic / Perspective" class="compact-tool-button" />
+                    <ui:Button name="reference" text="R" tooltip="Reference" class="compact-tool-button" />
+                    <ui:Button name="fit" text="F" tooltip="Fit" class="compact-tool-button" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
