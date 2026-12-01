@@ -44,12 +44,12 @@
 - [x] 10.40 Author `Granary01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [x] 10.41 Author `Stable01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [x] 10.42 Author `Barn01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
-- [ ] 10.43 Author `WindMill01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
-- [ ] 10.44 Author `WaterMill01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
-- [ ] 10.45 Author `TownTemple01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
-- [ ] 10.46 Author `ParkPavilion01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
-- [ ] 10.47 Author `BathHouse01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
-- [ ] 10.48 Run full Tool/Unity verification for the completed city building wave and verify all 48 planned city buildings are healthy.
+- [x] 10.43 Author `WindMill01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
+- [x] 10.44 Author `WaterMill01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
+- [x] 10.45 Author `TownTemple01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
+- [x] 10.46 Author `ParkPavilion01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
+- [x] 10.47 Author `BathHouse01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
+- [x] 10.48 Run full Tool/Unity verification for the completed city building wave and verify all 48 planned city buildings are healthy.
 
 ## Workflow follow-up
 
