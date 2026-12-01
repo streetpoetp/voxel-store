@@ -36,9 +36,9 @@
 - [x] 10.32 Author `TownHall01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [x] 10.33 Author `Courthouse01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [x] 10.34 Author `GuardHouse01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
-- [ ] 10.35 Author `TownWatchTower01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
-- [ ] 10.36 Author `FireStation01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
-- [ ] 10.37 Author `PostOffice01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
+- [x] 10.35 Author `TownWatchTower01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
+- [x] 10.36 Author `FireStation01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
+- [x] 10.37 Author `PostOffice01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [ ] 10.38 Author `BrickWarehouse01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [ ] 10.39 Author `TimberWarehouse01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [ ] 10.40 Author `Granary01` as a static city building through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
