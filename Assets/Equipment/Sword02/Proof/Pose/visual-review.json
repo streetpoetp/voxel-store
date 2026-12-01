@@ -1,0 +1,151 @@
+{
+  "Version": 1,
+  "AssetId": "equipment.sword-02",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "Fresh paired capture confirms Sword02 idle takes remain distinct across sway, side shift, scan, and ready lift. Adding Grip.Primary and the owned-part reference contract does not alter idle choreography.",
+      "Individual": {
+        "Idle.Sway": "PASS",
+        "Idle.SideShift": "PASS",
+        "Idle.Scan": "PASS",
+        "Idle.ReadyLift": "PASS"
+      },
+      "Pairwise": [
+        {
+          "Left": "Idle.Sway",
+          "Right": "Idle.SideShift",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms small socket-relative sway versus held side lean; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Idle.Sway",
+          "Right": "Idle.Scan",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms small socket-relative sway versus slow yaw/aim scan; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Idle.Sway",
+          "Right": "Idle.ReadyLift",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms small socket-relative sway versus brief readiness lift; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Idle.SideShift",
+          "Right": "Idle.Scan",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms held side lean versus slow yaw/aim scan; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Idle.SideShift",
+          "Right": "Idle.ReadyLift",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms held side lean versus brief readiness lift; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Idle.Scan",
+          "Right": "Idle.ReadyLift",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms slow yaw/aim scan versus brief readiness lift; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        }
+      ]
+    },
+    {
+      "Family": "Strike",
+      "Summary": "Fresh paired BoneSentinel01 + Sword02 capture confirms diagonal slash, horizontal sweep, thrust, and rising cut remain distinct. Slash.DiagonalDown now releases the attachment reference mid-strike and returns by the terminal pose; the owned hand follows Grip.Primary and returns without a duplicate hand.",
+      "Individual": {
+        "Slash.DiagonalDown": "PASS",
+        "Sweep.Horizontal": "PASS",
+        "Thrust.Forward": "PASS",
+        "Cut.Rising": "PASS"
+      },
+      "Pairwise": [
+        {
+          "Left": "Slash.DiagonalDown",
+          "Right": "Sweep.Horizontal",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms diagonal downward slash versus broad horizontal sweep; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct. Slash.DiagonalDown additionally demonstrates release-and-return reference influence without erasing this pair's trajectory distinction."
+        },
+        {
+          "Left": "Slash.DiagonalDown",
+          "Right": "Thrust.Forward",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms diagonal downward slash versus straight forward thrust; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct. Slash.DiagonalDown additionally demonstrates release-and-return reference influence without erasing this pair's trajectory distinction."
+        },
+        {
+          "Left": "Slash.DiagonalDown",
+          "Right": "Cut.Rising",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms diagonal downward slash versus low-to-high rising cut; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct. Slash.DiagonalDown additionally demonstrates release-and-return reference influence without erasing this pair's trajectory distinction."
+        },
+        {
+          "Left": "Sweep.Horizontal",
+          "Right": "Thrust.Forward",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms broad horizontal sweep versus straight forward thrust; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Sweep.Horizontal",
+          "Right": "Cut.Rising",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms broad horizontal sweep versus low-to-high rising cut; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Thrust.Forward",
+          "Right": "Cut.Rising",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms straight forward thrust versus low-to-high rising cut; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        }
+      ]
+    },
+    {
+      "Family": "Drop",
+      "Summary": "Fresh paired capture confirms Sword02 drop takes remain distinct across forward tip, side tumble, flat settle, and end-over-end settle. Drop behavior remains intentionally released rather than returning.",
+      "Individual": {
+        "Drop.ForwardTip": "PASS",
+        "Drop.SideTumble": "PASS",
+        "Drop.FlatSettle": "PASS",
+        "Drop.EndOverEnd": "PASS"
+      },
+      "Pairwise": [
+        {
+          "Left": "Drop.ForwardTip",
+          "Right": "Drop.SideTumble",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms forward tip and settle versus sideways tumble and settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Drop.ForwardTip",
+          "Right": "Drop.FlatSettle",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms forward tip and settle versus fast vertical release to a flat settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Drop.ForwardTip",
+          "Right": "Drop.EndOverEnd",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms forward tip and settle versus slow end-over-end spin before settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Drop.SideTumble",
+          "Right": "Drop.FlatSettle",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms sideways tumble and settle versus fast vertical release to a flat settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Drop.SideTumble",
+          "Right": "Drop.EndOverEnd",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms sideways tumble and settle versus slow end-over-end spin before settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Drop.FlatSettle",
+          "Right": "Drop.EndOverEnd",
+          "Outcome": "PASS",
+          "Note": "Fresh current comparison confirms fast vertical release to a flat settle versus slow end-over-end spin before settle; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        }
+      ]
+    }
+  ]
+}

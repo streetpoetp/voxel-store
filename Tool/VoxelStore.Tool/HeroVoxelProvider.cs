@@ -155,10 +155,15 @@ public sealed class HeroVoxelProvider
     public static string HashWorkflowFile(string path)
     {
         string text = File.ReadAllText(path);
-        string normalized = text.Replace(
-            "Packages/hero.studio.voxel/hero.voxel",
-            "Packages/hero.studio/hero.voxel",
-            StringComparison.Ordinal);
+        string normalized = text
+            .Replace(
+                "Packages/hero.studio.voxel/hero.voxel",
+                "Packages/hero.studio/hero.voxel",
+                StringComparison.Ordinal)
+            .Replace(
+                "Packages/hero.studio.voxel",
+                "Packages/hero.studio/hero.voxel",
+                StringComparison.Ordinal);
         return Convert.ToHexString(
                 SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(normalized)))
             .ToLowerInvariant();

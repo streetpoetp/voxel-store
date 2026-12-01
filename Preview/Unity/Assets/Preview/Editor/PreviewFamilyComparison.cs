@@ -103,7 +103,8 @@ namespace VoxelStore.Preview.Editor
                                 holder,
                                 holderPose,
                                 binding.ParentSocket,
-                                binding.ChildAnchor)
+                                binding.ChildAnchor,
+                                binding.PartReferences)
                             : AvatarEntry.Create(
                                 world,
                                 take,
@@ -272,13 +273,13 @@ namespace VoxelStore.Preview.Editor
         private sealed class AvatarEntry : ComparisonEntry
         {
             private readonly VoxelRenderInstance _instance;
-            private readonly VoxelActorInstance _actor;
+            private readonly VoxelCompositeInstance _actor;
             private Vector3 _offset;
 
             private AvatarEntry(
                 string takeName,
                 VoxelRenderInstance instance,
-                VoxelActorInstance actor)
+                VoxelCompositeInstance actor)
                 : base(takeName)
             {
                 _instance = instance;
@@ -296,7 +297,7 @@ namespace VoxelStore.Preview.Editor
                 return new AvatarEntry(
                     takeName,
                     instance,
-                    new VoxelActorInstance(instance));
+                    new VoxelCompositeInstance(instance));
             }
 
             internal override VoxelModelAnimationTrack Track =>
@@ -315,13 +316,13 @@ namespace VoxelStore.Preview.Editor
                 _actor.Reset();
                 _actor.SetWorldTransform(
                     _offset, Quaternion.identity, Vector3.one);
-                VoxelActorPoseOrchestrator.Apply(
+                VoxelCompositePoseOrchestrator.Apply(
                     _actor,
-                    new VoxelActorPosePlan(
+                    new VoxelCompositePosePlan(
                         new[]
                         {
-                            VoxelActorPoseCommand.Play(
-                                VoxelActorPoseTarget.Root,
+                            VoxelCompositePoseCommand.Play(
+                                VoxelCompositePoseTarget.Root,
                                 new VoxelPoseSelection(
                                     new[]
                                     {
@@ -364,9 +365,9 @@ namespace VoxelStore.Preview.Editor
         private sealed class EquipmentEntry : ComparisonEntry
         {
             private readonly VoxelRenderInstance _holderInstance;
-            private readonly VoxelActorInstance _holder;
+            private readonly VoxelCompositeInstance _holder;
             private readonly VoxelRenderInstance _attached;
-            private readonly VoxelActorBindingId _binding;
+            private readonly VoxelCompositeBindingId _binding;
             private readonly VoxelRenderInstance _standalone;
             private readonly VoxelModelAnimationTrack _standaloneTrack;
             private readonly string _holderPose;
@@ -375,9 +376,9 @@ namespace VoxelStore.Preview.Editor
             private EquipmentEntry(
                 string takeName,
                 VoxelRenderInstance holderInstance,
-                VoxelActorInstance holder,
+                VoxelCompositeInstance holder,
                 VoxelRenderInstance attached,
-                VoxelActorBindingId binding,
+                VoxelCompositeBindingId binding,
                 VoxelRenderInstance standalone,
                 VoxelModelAnimationTrack standaloneTrack,
                 string holderPose)
@@ -403,7 +404,8 @@ namespace VoxelStore.Preview.Editor
                 BakedAssets holderAssets,
                 string holderPose,
                 string parentSocket,
-                string childAnchor)
+                string childAnchor,
+                PreviewPartReferenceContract[] partReferences)
             {
                 if (holderAssets.Assembly == null ||
                     holderAssets.Animation == null)
@@ -419,14 +421,35 @@ namespace VoxelStore.Preview.Editor
                         holderAssets.Assembly,
                         holderAssets.Animation);
                 holderInstance.RequirePart("Body");
-                var holder = new VoxelActorInstance(holderInstance);
+                var holder = new VoxelCompositeInstance(holderInstance);
                 VoxelRenderInstance attached =
                     world.Spawn(subject.Assembly, subject.Animation);
-                VoxelActorBindingId binding =
+                VoxelCompositeBindingId binding =
                     holder.Attach(
                         attached,
                         parentSocket,
                         childAnchor);
+                try
+                {
+                    foreach (PreviewPartReferenceContract reference in
+                             partReferences ??
+                             Array.Empty<PreviewPartReferenceContract>())
+                    {
+                        holder.SetRootPartReference(
+                            reference.RootPartName,
+                            reference.PartAnchor,
+                            binding,
+                            reference.TargetSocket);
+                    }
+                }
+                catch
+                {
+                    holder.Remove(binding);
+                    holder.Dispose();
+                    attached.Dispose();
+                    holderInstance.Dispose();
+                    throw;
+                }
                 VoxelRenderInstance standalone =
                     world.Spawn(subject.Assembly, subject.Animation);
                 return new EquipmentEntry(
@@ -460,13 +483,13 @@ namespace VoxelStore.Preview.Editor
                 ApplyReferencePosition(0f, false);
                 _holder.RootTrack.Select(new[] { _holderPose });
                 _holder.RootTrack.SampleNormalized(0.5f);
-                VoxelActorPoseOrchestrator.Apply(
+                VoxelCompositePoseOrchestrator.Apply(
                     _holder,
-                    new VoxelActorPosePlan(
+                    new VoxelCompositePosePlan(
                         new[]
                         {
-                            VoxelActorPoseCommand.Play(
-                                VoxelActorPoseTarget.Binding(
+                            VoxelCompositePoseCommand.Play(
+                                VoxelCompositePoseTarget.Binding(
                                     _binding),
                                 new VoxelPoseSelection(
                                     new[]

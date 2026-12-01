@@ -16,16 +16,20 @@ namespace VoxelStore.Preview.Editor
         internal PreviewAttachmentBinding(
             PreviewUnitContract holder,
             string parentSocket,
-            string childAnchor)
+            string childAnchor,
+            PreviewPartReferenceContract[] partReferences)
         {
             Holder = holder;
             ParentSocket = parentSocket;
             ChildAnchor = childAnchor;
+            PartReferences = partReferences ??
+                Array.Empty<PreviewPartReferenceContract>();
         }
 
         internal PreviewUnitContract Holder { get; }
         internal string ParentSocket { get; }
         internal string ChildAnchor { get; }
+        internal PreviewPartReferenceContract[] PartReferences { get; }
     }
 
     internal static class VoxelPreviewPaths
@@ -254,7 +258,11 @@ namespace VoxelStore.Preview.Editor
                                     new VoxelPreviewSocketChoice
                                     {
                                         ChildModelId = child.Id,
-                                        ChildAnchorFrame = anchor.Frame
+                                        ChildAnchorFrame = anchor.Frame,
+                                        PartReferences =
+                                            ToRuntimeReferences(
+                                                socket.PartReferences,
+                                                child.SocketFrames)
                                     }))
                             .ToArray()
                     })
@@ -329,11 +337,43 @@ namespace VoxelStore.Preview.Editor
                     binding = new PreviewAttachmentBinding(
                         parent,
                         socket.Frame,
-                        anchor.Frame);
+                        anchor.Frame,
+                        ToPlanReferences(
+                            socket.PartReferences,
+                            child.SocketFrames));
                     return true;
                 }
             }
             return false;
+        }
+
+        private static PreviewPartReferenceContract[] ToPlanReferences(
+            PreviewPartReferenceContract[] references,
+            string[] childSocketFrames)
+        {
+            var frames = new HashSet<string>(
+                childSocketFrames ?? Array.Empty<string>(),
+                StringComparer.Ordinal);
+            return (references ?? Array.Empty<PreviewPartReferenceContract>())
+                .Where(reference =>
+                    reference != null &&
+                    !string.IsNullOrWhiteSpace(reference.TargetSocket) &&
+                    frames.Contains(reference.TargetSocket))
+                .ToArray();
+        }
+
+        private static VoxelPreviewPartReference[] ToRuntimeReferences(
+            PreviewPartReferenceContract[] references,
+            string[] childSocketFrames)
+        {
+            return ToPlanReferences(references, childSocketFrames)
+                .Select(reference => new VoxelPreviewPartReference
+                {
+                    RootPartName = reference.RootPartName,
+                    RootPartAnchorFrame = reference.PartAnchor,
+                    TargetSocketFrame = reference.TargetSocket
+                })
+                .ToArray();
         }
 
         internal static bool IsValidInterface(

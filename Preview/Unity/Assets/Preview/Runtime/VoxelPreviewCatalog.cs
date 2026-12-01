@@ -20,10 +20,20 @@ namespace VoxelStore.Preview.Runtime
     }
 
     [Serializable]
+    public sealed class VoxelPreviewPartReference
+    {
+        public string RootPartName;
+        public string RootPartAnchorFrame;
+        public string TargetSocketFrame;
+    }
+
+    [Serializable]
     public sealed class VoxelPreviewSocketChoice
     {
         public string ChildModelId;
         public string ChildAnchorFrame;
+        public VoxelPreviewPartReference[] PartReferences =
+            Array.Empty<VoxelPreviewPartReference>();
     }
 
     [Serializable]
@@ -107,13 +117,15 @@ namespace VoxelStore.Preview.Runtime
                     "Runtime reviewer catalog contains no models.");
             }
 
-            var ids = new HashSet<string>(StringComparer.Ordinal);
+            var modelsById = new Dictionary<string, VoxelPreviewModel>(
+                StringComparer.Ordinal);
             for (int i = 0; i < _models.Length; i++)
             {
                 VoxelPreviewModel model = _models[i] ??
                     throw new InvalidOperationException(
                         "Runtime reviewer catalog contains a null model.");
-                if (string.IsNullOrWhiteSpace(model.Id) || !ids.Add(model.Id))
+                if (string.IsNullOrWhiteSpace(model.Id) ||
+                    !modelsById.TryAdd(model.Id, model))
                 {
                     throw new InvalidOperationException(
                         "Runtime reviewer model ids must be non-empty and unique.");
@@ -147,12 +159,12 @@ namespace VoxelStore.Preview.Runtime
             }
 
             for (int i = 0; i < _models.Length; i++)
-                ValidateRootSockets(_models[i], ids);
+                ValidateRootSockets(_models[i], modelsById);
         }
 
         private static void ValidateRootSockets(
             VoxelPreviewModel model,
-            HashSet<string> modelIds)
+            IReadOnlyDictionary<string, VoxelPreviewModel> modelsById)
         {
             VoxelPreviewRootSocket[] sockets =
                 model.RootSockets ??
@@ -196,7 +208,9 @@ namespace VoxelStore.Preview.Runtime
                             model.Id + "/" + socket.Frame);
                     if (string.IsNullOrWhiteSpace(choice.ChildModelId) ||
                         string.IsNullOrWhiteSpace(choice.ChildAnchorFrame) ||
-                        !modelIds.Contains(choice.ChildModelId))
+                        !modelsById.TryGetValue(
+                            choice.ChildModelId,
+                            out VoxelPreviewModel childModel))
                     {
                         throw new InvalidOperationException(
                             "Runtime reviewer root socket content choice is invalid: " +
@@ -218,8 +232,98 @@ namespace VoxelStore.Preview.Runtime
                             model.Id + "/" + socket.Frame);
                     }
                     previousChoice = pairKey;
+
+                    ValidatePartReferences(
+                        model,
+                        childModel,
+                        choice.PartReferences,
+                        socket.Frame);
                 }
             }
+        }
+
+        private static void ValidatePartReferences(
+            VoxelPreviewModel rootModel,
+            VoxelPreviewModel childModel,
+            VoxelPreviewPartReference[] references,
+            string rootSocketFrame)
+        {
+            references ??= Array.Empty<VoxelPreviewPartReference>();
+            var identities = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < references.Length; i++)
+            {
+                VoxelPreviewPartReference reference = references[i] ??
+                    throw new InvalidOperationException(
+                        "Runtime reviewer root socket contains a null owned-part reference: " +
+                        rootModel.Id + "/" + rootSocketFrame);
+                if (string.IsNullOrWhiteSpace(reference.RootPartName) ||
+                    string.IsNullOrWhiteSpace(reference.RootPartAnchorFrame) ||
+                    string.IsNullOrWhiteSpace(reference.TargetSocketFrame))
+                {
+                    throw new InvalidOperationException(
+                        "Runtime reviewer owned-part reference identity is incomplete: " +
+                        rootModel.Id + "/" + rootSocketFrame);
+                }
+                string key = reference.RootPartName + "\n" +
+                             reference.RootPartAnchorFrame + "\n" +
+                             reference.TargetSocketFrame;
+                if (!identities.Add(key))
+                {
+                    throw new InvalidOperationException(
+                        "Runtime reviewer owned-part references must be unique: " +
+                        rootModel.Id + "/" + rootSocketFrame);
+                }
+
+                int partIndex = FindPartIndex(
+                    rootModel.Assembly,
+                    reference.RootPartName);
+                int anchorIndex = FindSocketIndex(
+                    rootModel.Assembly,
+                    reference.RootPartAnchorFrame);
+                if (partIndex < 0 ||
+                    anchorIndex < 0 ||
+                    rootModel.Assembly.GetSocket(anchorIndex).ParentPartIndex !=
+                    partIndex)
+                {
+                    throw new InvalidOperationException(
+                        "Runtime reviewer owned-part reference is stale for root model: " +
+                        rootModel.Id + "/" + rootSocketFrame);
+                }
+                if (FindSocketIndex(
+                        childModel.Assembly,
+                        reference.TargetSocketFrame) < 0)
+                {
+                    throw new InvalidOperationException(
+                        "Runtime reviewer owned-part target socket is stale for child model: " +
+                        childModel.Id + "/" + reference.TargetSocketFrame);
+                }
+            }
+        }
+
+        private static int FindPartIndex(
+            VoxelAssemblyAsset assembly,
+            string name)
+        {
+            for (int i = 0; i < assembly.PartCount; i++)
+                if (string.Equals(
+                        assembly.GetPart(i).Name,
+                        name,
+                        StringComparison.Ordinal))
+                    return i;
+            return -1;
+        }
+
+        private static int FindSocketIndex(
+            VoxelAssemblyAsset assembly,
+            string name)
+        {
+            for (int i = 0; i < assembly.SocketCount; i++)
+                if (string.Equals(
+                        assembly.GetSocket(i).Name,
+                        name,
+                        StringComparison.Ordinal))
+                    return i;
+            return -1;
         }
 
         private static void ValidateAssets(

@@ -18,12 +18,26 @@ internal sealed class PoseWorkflow
         this.provider = provider;
     }
 
+    internal static string ResolvePoseAuthorityRevision(HeroVoxelLock pinned)
+    {
+        ArgumentNullException.ThrowIfNull(pinned);
+        string revision = string.IsNullOrWhiteSpace(pinned.PoseAuthorityRevision)
+            ? pinned.HeroStudioRevision
+            : pinned.PoseAuthorityRevision;
+        if (string.IsNullOrWhiteSpace(revision))
+            throw new InvalidDataException(
+                "Hero.Voxel pose authority revision is missing.");
+        return revision;
+    }
+
     private PoseApprovalContext Context()
     {
         if (cachedContext != null)
             return cachedContext;
         var pinned = provider.Resolve().Lock;
-        cachedContext = new(pinned.HeroStudioRevision, pinned.WorkflowSha256,
+        cachedContext = new(
+            ResolvePoseAuthorityRevision(pinned),
+            pinned.WorkflowSha256,
             PoseApplicator.AdaptationContract);
         return cachedContext;
     }

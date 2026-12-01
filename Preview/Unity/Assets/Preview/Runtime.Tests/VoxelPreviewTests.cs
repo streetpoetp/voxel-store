@@ -169,6 +169,276 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
+        public void Catalog_ValidatesOwnedPartReferencesAgainstRootAndChildAssemblies()
+        {
+            Mesh rootMesh = new Mesh { name = "reference-root" };
+            Mesh childMesh = new Mesh { name = "reference-child" };
+            VoxelAssemblyAsset rootAssembly = null;
+            VoxelAnimationAsset rootAnimation = null;
+            VoxelAssemblyAsset childAssembly = null;
+            VoxelAnimationAsset childAnimation = null;
+            try
+            {
+                rootAssembly = CreateReferenceRootAssembly(rootMesh, includeLeftHand: false);
+                childAssembly = CreateReferenceChildAssembly(childMesh, includeSecondaryGrip: false);
+                rootAnimation = VoxelAnimationAsset.Create(
+                    rootAssembly,
+                    new[] { new VoxelAnimationClip("Idle", 1f, true, StaticTracks()) });
+                childAnimation = VoxelAnimationAsset.Create(
+                    childAssembly,
+                    new[] { new VoxelAnimationClip("Idle", 1f, true, StaticTracks()) });
+                var choice = Choice("model.reference-child", "Mount");
+                choice.PartReferences = new[]
+                {
+                    PartReference(
+                        "Hand.Right",
+                        "Hand.Right.Anchor",
+                        "Grip.Primary")
+                };
+                var rootModel = new VoxelPreviewModel
+                {
+                    Id = "model.reference-root",
+                    Kind = VoxelPreviewModelKind.Model,
+                    Assembly = rootAssembly,
+                    Animation = rootAnimation,
+                    Poses = SingleIdlePose(),
+                    RootSockets = new[]
+                    {
+                        RootSocket(
+                            "Equip.Hand.Right.0",
+                            "Hand",
+                            "Right",
+                            choice)
+                    }
+                };
+                var childModel = new VoxelPreviewModel
+                {
+                    Id = "model.reference-child",
+                    Kind = VoxelPreviewModelKind.Model,
+                    Assembly = childAssembly,
+                    Animation = childAnimation,
+                    Poses = SingleIdlePose()
+                };
+                _catalog.Configure(
+                    "plan-owned-part-reference",
+                    new[] { rootModel, childModel });
+
+                Assert.DoesNotThrow(_catalog.Validate);
+
+                choice.PartReferences[0].TargetSocketFrame = "Grip.Missing";
+                Assert.Throws<InvalidOperationException>(_catalog.Validate);
+                choice.PartReferences[0].TargetSocketFrame = "Grip.Primary";
+                choice.PartReferences[0].RootPartAnchorFrame = string.Empty;
+                Assert.Throws<InvalidOperationException>(_catalog.Validate);
+            }
+            finally
+            {
+                DestroyImmediate(childAnimation);
+                DestroyImmediate(rootAnimation);
+                DestroyImmediate(childAssembly);
+                DestroyImmediate(rootAssembly);
+                DestroyImmediate(childMesh);
+                DestroyImmediate(rootMesh);
+            }
+        }
+
+        [Test]
+        public void Focus_OwnedPartReferencesFollowChoiceLifecycleWithoutMirroredState()
+        {
+            Mesh rootMesh = new Mesh { name = "reference-focus-root" };
+            Mesh childMesh = new Mesh { name = "reference-focus-child" };
+            VoxelAssemblyAsset rootAssembly = null;
+            VoxelAnimationAsset rootAnimation = null;
+            VoxelAssemblyAsset childAssembly = null;
+            VoxelAnimationAsset childAnimation = null;
+            GameObject root = null;
+            VoxelPreviewCatalog catalog = null;
+            try
+            {
+                rootAssembly = CreateReferenceRootAssembly(rootMesh, includeLeftHand: true);
+                childAssembly = CreateReferenceChildAssembly(childMesh, includeSecondaryGrip: true);
+                rootAnimation = VoxelAnimationAsset.Create(
+                    rootAssembly,
+                    new[] { new VoxelAnimationClip("Idle", 1f, true, StaticTracks()) });
+                childAnimation = VoxelAnimationAsset.Create(
+                    childAssembly,
+                    new[] { new VoxelAnimationClip("Idle", 1f, true, StaticTracks()) });
+                VoxelPreviewSocketChoice first = Choice("model.reference-child-a", "Mount");
+                first.PartReferences = new[]
+                {
+                    PartReference("Hand.Right", "Hand.Right.Anchor", "Grip.Primary"),
+                    PartReference("Hand.Left", "Hand.Left.Anchor", "Grip.Secondary")
+                };
+                VoxelPreviewSocketChoice second = Choice("model.reference-child-b", "Mount");
+                second.PartReferences = new[]
+                {
+                    PartReference("Hand.Right", "Hand.Right.Anchor", "Grip.Primary"),
+                    PartReference("Hand.Left", "Hand.Left.Anchor", "Grip.Secondary")
+                };
+                var rootModel = new VoxelPreviewModel
+                {
+                    Id = "model.reference-focus-root",
+                    Kind = VoxelPreviewModelKind.Model,
+                    Assembly = rootAssembly,
+                    Animation = rootAnimation,
+                    Poses = SingleIdlePose(),
+                    RootSockets = new[]
+                    {
+                        RootSocket(
+                            "Equip.Hand.Right.0",
+                            "Hand",
+                            "Right",
+                            first,
+                            second)
+                    }
+                };
+                var childA = new VoxelPreviewModel
+                {
+                    Id = "model.reference-child-a",
+                    Kind = VoxelPreviewModelKind.Model,
+                    Assembly = childAssembly,
+                    Animation = childAnimation,
+                    Poses = SingleIdlePose()
+                };
+                var childB = new VoxelPreviewModel
+                {
+                    Id = "model.reference-child-b",
+                    Kind = VoxelPreviewModelKind.Model,
+                    Assembly = childAssembly,
+                    Animation = childAnimation,
+                    Poses = SingleIdlePose()
+                };
+                catalog = ScriptableObject.CreateInstance<VoxelPreviewCatalog>();
+                catalog.Configure(
+                    "plan-owned-part-focus",
+                    new[] { rootModel, childA, childB });
+                catalog.Validate();
+
+                root = new GameObject("reviewer-owned-part-reference");
+                VoxelRenderWorld world = root.AddComponent<VoxelRenderWorld>();
+                using var presenter = new VoxelPreviewFocusPresenter(world);
+                presenter.Load(rootModel, catalog);
+                Assert.AreEqual(0, presenter.RootPartReferenceCount);
+
+                presenter.SetContent(0, first);
+                Assert.AreEqual(1, presenter.BindingCount);
+                Assert.AreEqual(2, presenter.RootPartReferenceCount);
+
+                presenter.SetContent(0, second);
+                Assert.AreEqual(1, presenter.BindingCount);
+                Assert.AreEqual(2, presenter.RootPartReferenceCount);
+                Assert.AreSame(childB, presenter.GetSocketModel(0));
+
+                presenter.SetContent(0, null);
+                Assert.AreEqual(0, presenter.BindingCount);
+                Assert.AreEqual(0, presenter.RootPartReferenceCount);
+            }
+            finally
+            {
+                if (root != null)
+                    DestroyImmediate(root);
+                if (catalog != null)
+                    DestroyImmediate(catalog);
+                DestroyImmediate(childAnimation);
+                DestroyImmediate(rootAnimation);
+                DestroyImmediate(childAssembly);
+                DestroyImmediate(rootAssembly);
+                DestroyImmediate(childMesh);
+                DestroyImmediate(rootMesh);
+            }
+        }
+
+        [Test]
+        public void CompositeOwnedPartReference_FollowsReleasedChildSocketAndRestoresOnDetach()
+        {
+            Mesh rootMesh = new Mesh { name = "owned-part-release-root" };
+            Mesh childMesh = new Mesh { name = "owned-part-release-child" };
+            VoxelAssemblyAsset rootAssembly = null;
+            VoxelAssemblyAsset childAssembly = null;
+            VoxelAnimationAsset childAnimation = null;
+            GameObject worldRoot = null;
+            try
+            {
+                rootAssembly = CreateReferenceRootAssembly(
+                    rootMesh,
+                    includeLeftHand: false);
+                childAssembly = CreateReferenceChildAssembly(
+                    childMesh,
+                    includeSecondaryGrip: false);
+                childAnimation = VoxelAnimationAsset.Create(
+                    childAssembly,
+                    new[] { ReferenceInfluenceClip("Release.Return") });
+
+                worldRoot = new GameObject("owned-part-release-world");
+                VoxelRenderWorld world =
+                    worldRoot.AddComponent<VoxelRenderWorld>();
+                world.Initialize();
+                using VoxelRenderInstance root = world.Spawn(rootAssembly);
+                using VoxelRenderInstance child =
+                    world.Spawn(childAssembly, childAnimation);
+                using var composite = new VoxelCompositeInstance(root);
+                VoxelCompositeBindingId binding = composite.Attach(
+                    child,
+                    "Equip.Hand.Right.0",
+                    "Mount");
+                VoxelModelAnimationTrack childTrack =
+                    composite.GetAttachmentTrack(binding);
+                childTrack.Select(new[] { "Release.Return" });
+                composite.SetRootPartReference(
+                    "Hand.Right",
+                    "Hand.Right.Anchor",
+                    binding,
+                    "Grip.Primary");
+
+                int handPart = root.RequirePart("Hand.Right");
+                int gripSocket = child.RequireSocket("Grip.Primary");
+                Vector3[] handPositions = new Vector3[3];
+                float[] phases = { 0f, 0.5f, 1f };
+                float[] expectedInfluence = { 1f, 0f, 1f };
+                for (int i = 0; i < phases.Length; i++)
+                {
+                    childTrack.SampleNormalized(phases[i]);
+                    composite.Refresh();
+                    Assert.That(
+                        childTrack.ReferenceInfluence,
+                        Is.EqualTo(expectedInfluence[i]).Within(0.0001f));
+                    Vector3 hand = root.GetPartWorldMatrix(handPart)
+                        .MultiplyPoint3x4(Vector3.zero);
+                    Vector3 grip = child.GetSocketWorldMatrix(gripSocket)
+                        .MultiplyPoint3x4(Vector3.zero);
+                    AssertVectorNear(grip, hand);
+                    handPositions[i] = hand;
+                }
+
+                Assert.That(
+                    Vector3.Distance(handPositions[0], handPositions[1]),
+                    Is.GreaterThan(0.1f));
+                Assert.That(
+                    Vector3.Distance(handPositions[1], handPositions[2]),
+                    Is.GreaterThan(0.1f));
+                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(1));
+
+                Assert.That(composite.Remove(binding), Is.True);
+                composite.Refresh();
+                Assert.That(composite.RootPartReferenceCount, Is.Zero);
+                AssertVectorNear(
+                    Vector3.right,
+                    root.GetPartWorldMatrix(handPart)
+                        .MultiplyPoint3x4(Vector3.zero));
+            }
+            finally
+            {
+                if (worldRoot != null)
+                    DestroyImmediate(worldRoot);
+                DestroyImmediate(childAnimation);
+                DestroyImmediate(childAssembly);
+                DestroyImmediate(rootAssembly);
+                DestroyImmediate(childMesh);
+                DestroyImmediate(rootMesh);
+            }
+        }
+
+        [Test]
         public void StaticGeneralModel_GridAndFocusRenderWithoutTrack()
         {
             _mesh.vertices = new[]
@@ -2085,6 +2355,88 @@ namespace VoxelStore.Preview.Runtime.Tests
             return new[] { root, childA, childB, staticRoot };
         }
 
+        private static VoxelPreviewPartReference PartReference(
+            string rootPartName,
+            string rootPartAnchorFrame,
+            string targetSocketFrame)
+        {
+            return new VoxelPreviewPartReference
+            {
+                RootPartName = rootPartName,
+                RootPartAnchorFrame = rootPartAnchorFrame,
+                TargetSocketFrame = targetSocketFrame
+            };
+        }
+
+        private static VoxelAssemblyAsset CreateReferenceRootAssembly(
+            Mesh mesh,
+            bool includeLeftHand)
+        {
+            var parts = new System.Collections.Generic.List<VoxelAssemblyPart>
+            {
+                new VoxelAssemblyPart(
+                    "Body", mesh, -1, Vector3.zero,
+                    Quaternion.identity, Vector3.one),
+                new VoxelAssemblyPart(
+                    "Hand.Right", mesh, 0, Vector3.right,
+                    Quaternion.identity, Vector3.one)
+            };
+            var sockets = new System.Collections.Generic.List<VoxelAssemblySocket>
+            {
+                new VoxelAssemblySocket(
+                    "Equip.Hand.Right.0", 0, Vector3.right,
+                    Quaternion.identity),
+                new VoxelAssemblySocket(
+                    "Hand.Right.Anchor", 1, Vector3.zero,
+                    Quaternion.identity)
+            };
+            if (includeLeftHand)
+            {
+                parts.Add(new VoxelAssemblyPart(
+                    "Hand.Left", mesh, 0, Vector3.left,
+                    Quaternion.identity, Vector3.one));
+                sockets.Add(new VoxelAssemblySocket(
+                    "Hand.Left.Anchor", 2, Vector3.zero,
+                    Quaternion.identity));
+            }
+            return VoxelAssemblyAsset.Create(
+                "reference-root",
+                16,
+                parts.ToArray(),
+                sockets.ToArray());
+        }
+
+        private static VoxelAssemblyAsset CreateReferenceChildAssembly(
+            Mesh mesh,
+            bool includeSecondaryGrip)
+        {
+            var sockets = new System.Collections.Generic.List<VoxelAssemblySocket>
+            {
+                new VoxelAssemblySocket(
+                    "Mount", 0, Vector3.zero,
+                    Quaternion.identity),
+                new VoxelAssemblySocket(
+                    "Grip.Primary", 0, Vector3.up,
+                    Quaternion.identity)
+            };
+            if (includeSecondaryGrip)
+            {
+                sockets.Add(new VoxelAssemblySocket(
+                    "Grip.Secondary", 0, Vector3.down,
+                    Quaternion.identity));
+            }
+            return VoxelAssemblyAsset.Create(
+                "reference-child",
+                16,
+                new[]
+                {
+                    new VoxelAssemblyPart(
+                        "Item", mesh, -1, Vector3.zero,
+                        Quaternion.identity, Vector3.one)
+                },
+                sockets.ToArray());
+        }
+
         private static VoxelPreviewRootSocket RootSocket(
             string frame,
             string capability,
@@ -2110,6 +2462,36 @@ namespace VoxelStore.Preview.Runtime.Tests
                 ChildModelId = modelId,
                 ChildAnchorFrame = anchor
             };
+        }
+
+        private static VoxelAnimationClip ReferenceInfluenceClip(string name)
+        {
+            return new VoxelAnimationClip(
+                name,
+                1f,
+                false,
+                new[]
+                {
+                    new VoxelAnimationTrack(
+                        0,
+                        new VoxelVectorChannel(
+                            VoxelAnimationInterpolation.Linear,
+                            new[]
+                            {
+                                new VoxelVectorKey(0f, Vector3.zero),
+                                new VoxelVectorKey(1f, Vector3.right * 4f)
+                            }),
+                        rotation: null,
+                        scale: null)
+                },
+                new VoxelScalarChannel(
+                    VoxelAnimationInterpolation.Linear,
+                    new[]
+                    {
+                        new VoxelScalarKey(0f, 1f),
+                        new VoxelScalarKey(0.5f, 0f),
+                        new VoxelScalarKey(1f, 1f)
+                    }));
         }
 
         private static VoxelAnimationTrack[] StaticTracks()

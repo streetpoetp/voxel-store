@@ -84,6 +84,21 @@ internal static class PoseLibraryTests
             "declared optional family resolves complete takes");
 
         // Synthetic proof records exercise the gate; no production approval is created.
+        Require(
+            PoseWorkflow.ResolvePoseAuthorityRevision(
+                new HeroVoxelLock
+                {
+                    HeroStudioRevision = "runtime-provider"
+                }) == "runtime-provider",
+            "legacy provider locks default pose authority to runtime revision");
+        Require(
+            PoseWorkflow.ResolvePoseAuthorityRevision(
+                new HeroVoxelLock
+                {
+                    HeroStudioRevision = "runtime-provider-v2",
+                    PoseAuthorityRevision = "reviewed-pose-provider"
+                }) == "reviewed-pose-provider",
+            "explicit pose authority is independent from runtime provider revision");
         var context = new PoseApprovalContext("fixture-provider", new string('a', 64), "fixture-adaptation.v1");
         var candidate = library.ResolveCandidate(equipment, equipment.Id, Array.Empty<string>());
         ExpectFailure(() => library.ResolveCandidate(equipment, "another.asset", Array.Empty<string>()),
@@ -119,6 +134,11 @@ internal static class PoseLibraryTests
         swingReview.ReviewedPoses.Add("Swing.Heavy");
         ExpectFailure(() => library.ResolveForProduction(equipment, Array.Empty<string>(),
             context with { AdaptationContract = "fixture-adaptation.v2" }, approvals), "Stale or incomplete");
+        ExpectFailure(() => library.ResolveForProduction(
+            equipment,
+            Array.Empty<string>(),
+            context with { ProviderRevision = "fixture-pose-authority-v2" },
+            approvals), "Stale or incomplete");
         specialized.Revision++;
         ExpectFailure(() => library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals),
             "Stale or incomplete");

@@ -215,6 +215,9 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.IsTrue(string.IsNullOrEmpty(unit.GeneratedAnimation));
             Assert.AreEqual(0, unit.RequiredPoses.Length);
             Assert.AreEqual(0, unit.Comparisons.Length);
+            Assert.AreEqual(0, unit.SocketFrames.Length);
+            Assert.AreEqual(0, unit.ParentSockets.Length);
+            Assert.AreEqual(0, unit.ChildAnchors.Length);
 
             PreviewBakePaths paths = PreviewBake.CreatePaths(
                 unit,
@@ -306,6 +309,47 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.AreEqual(
                 "Mount",
                 binding.ChildAnchor);
+        }
+
+        [Test]
+        public void ParsePlanCarriesOwnedPartReferencesAndFingerprintTracksReferenceInputs()
+        {
+            const string json =
+                "{\"Units\":[{\"Id\":\"model.parent\",\"Kind\":\"model\"," +
+                "\"UnitRef\":\"voxel-store/model/parent\",\"SourceBase\":\"Assets/Models/Parent/Source/Parent\"," +
+                "\"Palette\":\"Assets/Models/Parent/Source/Parent.palette.yaml\",\"GeneratedVox\":\"Assets/Models/Parent/Source/Parent.generated.vox\"," +
+                "\"GeneratedAnimation\":null,\"PoseProfile\":null,\"Presentation\":\"static\"," +
+                "\"Traits\":[],\"SocketFrames\":[\"Equip.Hand.Right.0\",\"Hand.Right.Anchor\"]," +
+                "\"ParentSockets\":[{\"Capability\":\"Hand\",\"Side\":\"Right\",\"Frame\":\"Equip.Hand.Right.0\"," +
+                "\"PartReferences\":[{\"RootPartName\":\"Hand.Right\",\"PartAnchor\":\"Hand.Right.Anchor\",\"TargetSocket\":\"Grip.Primary\"}]}]," +
+                "\"ChildAnchors\":[],\"RequiredPoses\":[],\"Comparisons\":[],\"Candidate\":false}]}";
+
+            PreviewPlanContract plan = PreviewPlanClient.Parse(json);
+            PreviewUnitContract unit = plan.Units.Single();
+            PreviewPartReferenceContract reference =
+                unit.ParentSockets.Single().PartReferences.Single();
+            Assert.AreEqual("Hand.Right", reference.RootPartName);
+            Assert.AreEqual("Hand.Right.Anchor", reference.PartAnchor);
+            Assert.AreEqual("Grip.Primary", reference.TargetSocket);
+            CollectionAssert.AreEqual(
+                new[] { "Equip.Hand.Right.0", "Hand.Right.Anchor" },
+                unit.SocketFrames);
+
+            string original = VoxelPreviewPreparation.ComputePlanFingerprint(plan);
+            reference.TargetSocket = "Grip.Secondary";
+            string changedReference =
+                VoxelPreviewPreparation.ComputePlanFingerprint(plan);
+            Assert.AreNotEqual(original, changedReference);
+            reference.TargetSocket = "Grip.Primary";
+            unit.SocketFrames = new[]
+            {
+                "Equip.Hand.Right.0",
+                "Grip.Debug",
+                "Hand.Right.Anchor"
+            };
+            string changedFrames =
+                VoxelPreviewPreparation.ComputePlanFingerprint(plan);
+            Assert.AreNotEqual(original, changedFrames);
         }
 
         [Test]
@@ -807,12 +851,6 @@ namespace VoxelStore.Preview.Editor.Tests
         [Test]
         public void CurrentBakedContentComposesDirectlyThroughProviderActor()
         {
-            VoxelStorePreviewCommand.BakeCandidatesForBatch(
-                new[]
-                {
-                    "avatar.skeleton-grunt-01",
-                    "equipment.axe-03"
-                });
             PreviewCatalogModel[] models =
                 PreviewCatalogDiscovery.Discover();
 
@@ -826,7 +864,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 root.AddComponent<VoxelRenderWorld>();
             VoxelRenderInstance body = null;
             VoxelRenderInstance equipment = null;
-            VoxelActorInstance actor = null;
+            VoxelCompositeInstance actor = null;
             try
             {
                 world.Initialize();
@@ -838,12 +876,12 @@ namespace VoxelStore.Preview.Editor.Tests
                     PreviewCatalogDiscovery.LoadAssembly(equipmentModel),
                     PreviewCatalogDiscovery.LoadAnimation(equipmentModel));
 
-                actor = new VoxelActorInstance(body);
-                VoxelActorBindingId binding = actor.Attach(
+                actor = new VoxelCompositeInstance(body);
+                VoxelCompositeBindingId binding = actor.Attach(
                     equipment,
                     "Equip.Hand.Right.0",
                     "Mount");
-                VoxelActorResolvedClip bodyPose =
+                VoxelModelResolvedClip bodyPose =
                     actor.RootTrack.ResolveRequired(
                         new[] { "Idle.ReadyLift" });
                 Assert.AreEqual("Idle", bodyPose.Clip.Family);
@@ -851,7 +889,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 actor.RootTrack.SampleNormalized(0.5f);
                 VoxelModelAnimationTrack equipmentTrack =
                     actor.GetAttachmentTrack(binding);
-                VoxelActorResolvedClip equipmentPose =
+                VoxelModelResolvedClip equipmentPose =
                     equipmentTrack.ResolveRequired(
                         new[] { "Idle.Sway" });
                 Assert.AreEqual("Idle", equipmentPose.Clip.Family);
@@ -878,11 +916,6 @@ namespace VoxelStore.Preview.Editor.Tests
         [Test]
         public void HeroVoxelEditorBuildsCurrentBakedModelDebugHierarchy()
         {
-            VoxelStorePreviewCommand.BakeCandidatesForBatch(
-                new[]
-                {
-                    "avatar.skeleton-grunt-01"
-                });
             PreviewCatalogModel model =
                 PreviewCatalogDiscovery.Discover().First();
             GameObject debug = VoxelSceneDebugBuilder.Create(

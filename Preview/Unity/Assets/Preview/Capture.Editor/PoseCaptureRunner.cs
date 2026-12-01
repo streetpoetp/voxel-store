@@ -534,7 +534,8 @@ namespace VoxelStore.Preview.Capture.Editor
                             holderModel,
                             holderPose,
                             binding.ParentSocket,
-                            binding.ChildAnchor);
+                            binding.ChildAnchor,
+                            binding.PartReferences);
                     }
                     else
                     {
@@ -597,7 +598,7 @@ namespace VoxelStore.Preview.Capture.Editor
                 return new AvatarSubject(
                     unit.Id,
                     instance,
-                    new VoxelActorInstance(instance));
+                    new VoxelCompositeInstance(instance));
             }
 
             private static ProofSubject CreateEquipmentSubject(
@@ -607,7 +608,8 @@ namespace VoxelStore.Preview.Capture.Editor
                 PreviewCatalogModel holderModel,
                 string holderPose,
                 string parentSocket,
-                string childAnchor)
+                string childAnchor,
+                PreviewPartReferenceContract[] partReferences)
             {
                 if (holderModel == null)
                     throw new InvalidOperationException(
@@ -629,7 +631,7 @@ namespace VoxelStore.Preview.Capture.Editor
                         holderAnimation);
                 holderInstance.RequirePart("Body");
                 var holder =
-                    new VoxelActorInstance(
+                    new VoxelCompositeInstance(
                         holderInstance);
 
                 VoxelAssemblyAsset equipmentAssembly =
@@ -642,11 +644,32 @@ namespace VoxelStore.Preview.Capture.Editor
                     world.Spawn(
                         equipmentAssembly,
                         equipmentAnimation);
-                VoxelActorBindingId binding =
+                VoxelCompositeBindingId binding =
                     holder.Attach(
                         attached,
                         parentSocket,
                         childAnchor);
+                try
+                {
+                    foreach (PreviewPartReferenceContract reference in
+                             partReferences ??
+                             Array.Empty<PreviewPartReferenceContract>())
+                    {
+                        holder.SetRootPartReference(
+                            reference.RootPartName,
+                            reference.PartAnchor,
+                            binding,
+                            reference.TargetSocket);
+                    }
+                }
+                catch
+                {
+                    holder.Remove(binding);
+                    holder.Dispose();
+                    attached.Dispose();
+                    holderInstance.Dispose();
+                    throw;
+                }
 
                 VoxelRenderInstance standalone =
                     world.Spawn(
@@ -882,12 +905,12 @@ namespace VoxelStore.Preview.Capture.Editor
             : ProofSubject
         {
             private readonly VoxelRenderInstance _instance;
-            private readonly VoxelActorInstance _actor;
+            private readonly VoxelCompositeInstance _actor;
 
             public AvatarSubject(
                 string assetId,
                 VoxelRenderInstance instance,
-                VoxelActorInstance actor)
+                VoxelCompositeInstance actor)
                 : base(assetId)
             {
                 _instance = instance;
@@ -906,13 +929,13 @@ namespace VoxelStore.Preview.Capture.Editor
                     Vector3.zero,
                     Quaternion.identity,
                     Vector3.one);
-                VoxelActorPoseOrchestrator.Apply(
+                VoxelCompositePoseOrchestrator.Apply(
                     _actor,
-                    new VoxelActorPosePlan(
+                    new VoxelCompositePosePlan(
                         new[]
                         {
-                            VoxelActorPoseCommand.Play(
-                                VoxelActorPoseTarget.Root,
+                            VoxelCompositePoseCommand.Play(
+                                VoxelCompositePoseTarget.Root,
                                 new VoxelPoseSelection(
                                     new[]
                                     {
@@ -974,9 +997,9 @@ namespace VoxelStore.Preview.Capture.Editor
                 new Vector3(1.5f, 0f, 0f);
 
             private readonly VoxelRenderInstance _holderInstance;
-            private readonly VoxelActorInstance _holder;
+            private readonly VoxelCompositeInstance _holder;
             private readonly VoxelRenderInstance _attached;
-            private readonly VoxelActorBindingId _binding;
+            private readonly VoxelCompositeBindingId _binding;
             private readonly VoxelRenderInstance _standalone;
             private readonly VoxelModelAnimationTrack _standaloneTrack;
             private readonly VoxelModelAnimationTrack _attachedTrack;
@@ -987,9 +1010,9 @@ namespace VoxelStore.Preview.Capture.Editor
             public EquipmentSubject(
                 string assetId,
                 VoxelRenderInstance holderInstance,
-                VoxelActorInstance holder,
+                VoxelCompositeInstance holder,
                 VoxelRenderInstance attached,
-                VoxelActorBindingId binding,
+                VoxelCompositeBindingId binding,
                 VoxelRenderInstance standalone,
                 VoxelModelAnimationTrack standaloneTrack,
                 string holderPose)
@@ -1035,13 +1058,13 @@ namespace VoxelStore.Preview.Capture.Editor
                     new[] { _holderPose });
                 _holder.RootTrack.SampleNormalized(
                     0.5f);
-                VoxelActorPoseOrchestrator.Apply(
+                VoxelCompositePoseOrchestrator.Apply(
                     _holder,
-                    new VoxelActorPosePlan(
+                    new VoxelCompositePosePlan(
                         new[]
                         {
-                            VoxelActorPoseCommand.Play(
-                                VoxelActorPoseTarget.Binding(
+                            VoxelCompositePoseCommand.Play(
+                                VoxelCompositePoseTarget.Binding(
                                     _binding),
                                 new VoxelPoseSelection(
                                     new[]
@@ -1112,21 +1135,21 @@ namespace VoxelStore.Preview.Capture.Editor
                     Quaternion.identity,
                     Vector3.one);
 
-                VoxelActorPoseOrchestrator.Apply(
+                VoxelCompositePoseOrchestrator.Apply(
                     _holder,
-                    new VoxelActorPosePlan(
+                    new VoxelCompositePosePlan(
                         new[]
                         {
-                            VoxelActorPoseCommand.Play(
-                                VoxelActorPoseTarget.Root,
+                            VoxelCompositePoseCommand.Play(
+                                VoxelCompositePoseTarget.Root,
                                 new VoxelPoseSelection(
                                     new[]
                                     {
                                         new VoxelPoseName(
                                             bodyPose)
                                     })),
-                            VoxelActorPoseCommand.Play(
-                                VoxelActorPoseTarget.Binding(
+                            VoxelCompositePoseCommand.Play(
+                                VoxelCompositePoseTarget.Binding(
                                     _binding),
                                 new VoxelPoseSelection(
                                     new[]

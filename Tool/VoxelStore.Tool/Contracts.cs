@@ -92,6 +92,13 @@ public sealed class AssetInterface
     public string Capability { get; set; } = string.Empty;
     public string Side { get; set; } = "Any";
     public string Frame { get; set; } = string.Empty;
+    public List<AssetPartReference> PartReferences { get; set; } = new();
+}
+
+public sealed class AssetPartReference
+{
+    public string PartAnchor { get; set; } = string.Empty;
+    public string TargetSocket { get; set; } = string.Empty;
 }
 
 public sealed class AssetAttachment
@@ -116,6 +123,7 @@ public sealed class HeroVoxelLock
 {
     public int Version { get; set; }
     public string HeroStudioRevision { get; set; } = string.Empty;
+    public string? PoseAuthorityRevision { get; set; }
     public string WorkflowSha256 { get; set; } = string.Empty;
     public string ToolProject { get; set; } = string.Empty;
     public string Workflow { get; set; } = string.Empty;

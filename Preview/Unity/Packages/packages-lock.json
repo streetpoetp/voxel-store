@@ -28,47 +28,6 @@
       "dependencies": {},
       "hash": "b0488a929ab3586177a074c59d95fc1cbece7817"
     },
-    "com.unity.2d.common": {
-      "version": "12.0.4",
-      "depth": 2,
-      "source": "registry",
-      "dependencies": {
-        "com.unity.burst": "1.8.4",
-        "com.unity.2d.sprite": "1.0.0",
-        "com.unity.collections": "2.4.3",
-        "com.unity.mathematics": "1.1.0",
-        "com.unity.modules.animation": "1.0.0",
-        "com.unity.modules.uielements": "1.0.0",
-        "com.unity.modules.imageconversion": "1.0.0"
-      },
-      "url": "https://packages.unity.com"
-    },
-    "com.unity.2d.psdimporter": {
-      "version": "12.0.2",
-      "depth": 1,
-      "source": "registry",
-      "dependencies": {
-        "com.unity.2d.common": "12.0.3",
-        "com.unity.2d.sprite": "1.0.0",
-        "com.unity.2d.tilemap": "1.0.0"
-      },
-      "url": "https://packages.unity.com"
-    },
-    "com.unity.2d.sprite": {
-      "version": "1.0.0",
-      "depth": 2,
-      "source": "builtin",
-      "dependencies": {}
-    },
-    "com.unity.2d.tilemap": {
-      "version": "1.0.0",
-      "depth": 2,
-      "source": "builtin",
-      "dependencies": {
-        "com.unity.modules.tilemap": "1.0.0",
-        "com.unity.modules.uielements": "1.0.0"
-      }
-    },
     "com.unity.burst": {
       "version": "1.8.30",
       "depth": 1,
@@ -107,13 +66,6 @@
     },
     "com.unity.nuget.mono-cecil": {
       "version": "1.11.6",
-      "depth": 1,
-      "source": "registry",
-      "dependencies": {},
-      "url": "https://packages.unity.com"
-    },
-    "com.unity.nuget.newtonsoft-json": {
-      "version": "3.2.2",
       "depth": 1,
       "source": "registry",
       "dependencies": {},
@@ -189,38 +141,11 @@
     },
     "com.unity.ugui": {
       "version": "2.0.0",
-      "depth": 1,
+      "depth": 0,
       "source": "builtin",
       "dependencies": {
         "com.unity.modules.ui": "1.0.0",
         "com.unity.modules.imgui": "1.0.0"
-      }
-    },
-    "hero.studio": {
-      "version": "file:hero.studio",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {
-        "hero.studio.build": "2.0.0",
-        "hero.studio.camera": "2.0.0",
-        "hero.studio.config": "2.0.0",
-        "hero.studio.content": "2.0.0",
-        "hero.studio.core": "2.0.0",
-        "hero.studio.debug": "2.0.0",
-        "hero.studio.dynamicload": "2.0.0",
-        "hero.studio.legacy": "2.0.0",
-        "hero.studio.logging": "2.0.0",
-        "hero.studio.mathematics": "2.0.0",
-        "hero.studio.navigation": "2.0.0",
-        "hero.studio.persistence": "2.0.0",
-        "hero.studio.realtime": "2.0.0",
-        "hero.studio.render": "2.0.0",
-        "hero.studio.rpc": "2.0.0",
-        "hero.studio.streaming": "2.0.0",
-        "hero.studio.streaming.json": "2.0.0",
-        "hero.studio.ui.workbench": "2.0.0",
-        "hero.studio.voxel": "2.0.0",
-        "hero.studio.voxel.workbench": "2.0.0"
       }
     },
     "hero.studio.build": {
@@ -229,6 +154,7 @@
       "source": "embedded",
       "dependencies": {
         "hero.studio.config": "2.0.0",
+        "hero.studio.consumer": "2.0.0",
         "hero.studio.logging": "2.0.0"
       }
     },
@@ -246,73 +172,15 @@
       "source": "embedded",
       "dependencies": {
         "hero.studio.logging": "2.0.0",
-        "hero.studio.mathematics": "2.0.0"
+        "hero.studio.mathematics": "2.0.0",
+        "hero.studio.yaml": "2.0.0"
       }
     },
-    "hero.studio.content": {
-      "version": "file:hero.studio.content",
+    "hero.studio.consumer": {
+      "version": "file:hero.studio.consumer",
       "depth": 0,
       "source": "embedded",
-      "dependencies": {
-        "com.cysharp.unitask": "2.5.11",
-        "com.unity.modules.androidjni": "1.0.0",
-        "hero.studio.streaming": "2.0.0"
-      }
-    },
-    "hero.studio.core": {
-      "version": "file:hero.studio.core",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {
-        "hero.studio.mathematics": "2.0.0"
-      }
-    },
-    "hero.studio.debug": {
-      "version": "file:hero.studio.debug",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {
-        "com.stompyrobot": "1.0.0",
-        "com.unity.modules.animation": "1.0.0",
-        "com.unity.modules.imageconversion": "1.0.0",
-        "com.unity.modules.jsonserialize": "1.0.0",
-        "com.unity.modules.physics": "1.0.0",
-        "com.unity.modules.physics2d": "1.0.0",
-        "com.unity.modules.ui": "1.0.0",
-        "com.unity.modules.unitywebrequest": "1.0.0",
-        "com.unity.ugui": "2.0.0"
-      }
-    },
-    "hero.studio.dynamicload": {
-      "version": "file:hero.studio.dynamicload",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {
-        "com.code-philosophy.hybridclr": "1.0.0",
-        "com.cysharp.unitask": "2.5.11",
-        "com.unity.modules.assetbundle": "1.0.0",
-        "com.unity.modules.uielements": "1.0.0",
-        "hero.studio.build": "2.0.0",
-        "hero.studio.content": "2.0.0",
-        "hero.studio.logging": "2.0.0"
-      }
-    },
-    "hero.studio.legacy": {
-      "version": "file:hero.studio.legacy",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {
-        "com.demigiant.dotweenpro": "1.0.0",
-        "com.unity.2d.psdimporter": "12.0.2",
-        "com.unity.modules.audio": "1.0.0",
-        "com.unity.modules.animation": "1.0.0",
-        "com.unity.modules.physics": "1.0.0",
-        "com.unity.modules.physics2d": "1.0.0",
-        "com.unity.ugui": "2.0.0",
-        "hero.studio.config": "2.0.0",
-        "hero.studio.core": "2.0.0",
-        "hero.studio.logging": "2.0.0"
-      }
+      "dependencies": {}
     },
     "hero.studio.logging": {
       "version": "file:hero.studio.logging",
@@ -332,28 +200,6 @@
         "com.unity.mathematics": "1.3.3"
       }
     },
-    "hero.studio.navigation": {
-      "version": "file:hero.studio.navigation",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {
-        "hero.studio.logging": "2.0.0",
-        "com.unity.modules.physics": "1.0.0",
-        "hero.studio.mathematics": "2.0.0"
-      }
-    },
-    "hero.studio.persistence": {
-      "version": "file:hero.studio.persistence",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {}
-    },
-    "hero.studio.realtime": {
-      "version": "file:hero.studio.realtime",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {}
-    },
     "hero.studio.render": {
       "version": "file:hero.studio.render",
       "depth": 0,
@@ -362,15 +208,6 @@
         "com.unity.collections": "2.6.8",
         "com.unity.mathematics": "1.3.3",
         "hero.studio.logging": "2.0.0"
-      }
-    },
-    "hero.studio.rpc": {
-      "version": "file:hero.studio.rpc",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {
-        "hero.studio.build": "2.0.0",
-        "hero.studio.persistence": "2.0.0"
       }
     },
     "hero.studio.streaming": {
@@ -382,37 +219,81 @@
         "hero.studio.logging": "2.0.0"
       }
     },
-    "hero.studio.streaming.json": {
-      "version": "file:hero.studio.streaming.json",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {
-        "com.unity.nuget.newtonsoft-json": "3.2.2",
-        "hero.studio.streaming": "2.0.0"
-      }
-    },
-    "hero.studio.ui.workbench": {
-      "version": "file:hero.studio.ui.workbench",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {}
-    },
     "hero.studio.voxel": {
       "version": "file:hero.studio.voxel",
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.cysharp.unitask": "2.5.11",
         "com.unity.burst": "1.8.30",
         "com.unity.collections": "2.6.8",
         "com.unity.mathematics": "1.3.3",
-        "com.unity.modules.particlesystem": "1.0.0",
-        "hero.studio.config": "2.0.0",
-        "hero.studio.core": "2.0.0",
         "hero.studio.logging": "2.0.0",
         "hero.studio.mathematics": "2.0.0",
+        "hero.studio.yaml": "2.0.0"
+      }
+    },
+    "hero.studio.voxel.actor": {
+      "version": "file:hero.studio.voxel.actor",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "hero.studio.voxel": "2.0.0",
+        "hero.studio.voxel.render": "2.0.0"
+      }
+    },
+    "hero.studio.voxel.actor.streaming": {
+      "version": "file:hero.studio.voxel.actor.streaming",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.cysharp.unitask": "2.5.11",
+        "hero.studio.voxel": "2.0.0",
+        "hero.studio.voxel.actor": "2.0.0",
+        "hero.studio.voxel.render": "2.0.0",
+        "hero.studio.voxel.render.streaming": "2.0.0"
+      }
+    },
+    "hero.studio.voxel.game": {
+      "version": "file:hero.studio.voxel.game",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "hero.studio.voxel": "2.0.0",
+        "hero.studio.voxel.actor": "2.0.0",
+        "hero.studio.voxel.actor.streaming": "2.0.0",
+        "hero.studio.voxel.render": "2.0.0",
+        "hero.studio.voxel.render.streaming": "2.0.0",
+        "hero.studio.voxel.streaming": "2.0.0"
+      }
+    },
+    "hero.studio.voxel.render": {
+      "version": "file:hero.studio.voxel.render",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
         "hero.studio.render": "2.0.0",
-        "hero.studio.streaming": "2.0.0"
+        "hero.studio.voxel": "2.0.0"
+      }
+    },
+    "hero.studio.voxel.render.streaming": {
+      "version": "file:hero.studio.voxel.render.streaming",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.cysharp.unitask": "2.5.11",
+        "hero.studio.voxel": "2.0.0",
+        "hero.studio.voxel.render": "2.0.0",
+        "hero.studio.voxel.streaming": "2.0.0"
+      }
+    },
+    "hero.studio.voxel.streaming": {
+      "version": "file:hero.studio.voxel.streaming",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.cysharp.unitask": "2.5.11",
+        "hero.studio.streaming": "2.0.0",
+        "hero.studio.voxel": "2.0.0"
       }
     },
     "hero.studio.voxel.workbench": {
@@ -425,10 +306,10 @@
         "hero.studio.voxel": "2.0.0"
       }
     },
-    "com.unity.modules.androidjni": {
-      "version": "1.0.0",
-      "depth": 1,
-      "source": "builtin",
+    "hero.studio.yaml": {
+      "version": "file:hero.studio.yaml",
+      "depth": 0,
+      "source": "embedded",
       "dependencies": {}
     },
     "com.unity.modules.animation": {
@@ -496,14 +377,6 @@
       "depth": 3,
       "source": "builtin",
       "dependencies": {}
-    },
-    "com.unity.modules.tilemap": {
-      "version": "1.0.0",
-      "depth": 3,
-      "source": "builtin",
-      "dependencies": {
-        "com.unity.modules.physics2d": "1.0.0"
-      }
     },
     "com.unity.modules.ui": {
       "version": "1.0.0",

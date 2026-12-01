@@ -43,6 +43,7 @@ namespace VoxelStore.Preview.Editor
             Array.Empty<PreviewInterfaceContract>();
         public PreviewInterfaceContract[] ChildAnchors =
             Array.Empty<PreviewInterfaceContract>();
+        public string[] SocketFrames = Array.Empty<string>();
         public PreviewPoseContract[] RequiredPoses =
             Array.Empty<PreviewPoseContract>();
         public PreviewPoseFamilyContract[] Comparisons =
@@ -53,11 +54,21 @@ namespace VoxelStore.Preview.Editor
     }
 
     [Serializable]
+    internal sealed class PreviewPartReferenceContract
+    {
+        public string RootPartName;
+        public string PartAnchor;
+        public string TargetSocket;
+    }
+
+    [Serializable]
     internal sealed class PreviewInterfaceContract
     {
         public string Capability;
         public string Side;
         public string Frame;
+        public PreviewPartReferenceContract[] PartReferences =
+            Array.Empty<PreviewPartReferenceContract>();
     }
 
     [Serializable]
@@ -259,6 +270,16 @@ namespace VoxelStore.Preview.Editor
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (PreviewUnitContract unit in plan.Units)
             {
+                if (unit != null)
+                {
+                    unit.Traits ??= Array.Empty<string>();
+                    unit.ParentSockets ??= Array.Empty<PreviewInterfaceContract>();
+                    unit.ChildAnchors ??= Array.Empty<PreviewInterfaceContract>();
+                    unit.SocketFrames ??= Array.Empty<string>();
+                    NormalizeInterfaces(unit.ParentSockets);
+                    NormalizeInterfaces(unit.ChildAnchors);
+                }
+
                 bool poseAuthored = string.Equals(
                     unit?.Presentation,
                     "pose-authored",
@@ -306,11 +327,49 @@ namespace VoxelStore.Preview.Editor
                         comparison.Views.Length < 2))
                     throw new InvalidDataException(
                         "preview-plan contains an incomplete comparison family.");
+                if (unit.SocketFrames.Any(string.IsNullOrWhiteSpace) ||
+                    unit.SocketFrames.Distinct(StringComparer.Ordinal).Count() !=
+                    unit.SocketFrames.Length ||
+                    !unit.SocketFrames.SequenceEqual(
+                        unit.SocketFrames.OrderBy(x => x, StringComparer.Ordinal),
+                        StringComparer.Ordinal))
+                {
+                    throw new InvalidDataException(
+                        "preview-plan contains invalid socket-frame inventory.");
+                }
+                foreach (PreviewInterfaceContract item in
+                         unit.ParentSockets.Concat(unit.ChildAnchors))
+                {
+                    if (item == null ||
+                        string.IsNullOrWhiteSpace(item.Capability) ||
+                        string.IsNullOrWhiteSpace(item.Side) ||
+                        string.IsNullOrWhiteSpace(item.Frame) ||
+                        item.PartReferences.Any(reference =>
+                            reference == null ||
+                            string.IsNullOrWhiteSpace(reference.RootPartName) ||
+                            string.IsNullOrWhiteSpace(reference.PartAnchor) ||
+                            string.IsNullOrWhiteSpace(reference.TargetSocket)))
+                    {
+                        throw new InvalidDataException(
+                            "preview-plan contains invalid physical-interface projection.");
+                    }
+                }
                 if (!ids.Add(unit.Id))
                     throw new InvalidDataException("preview-plan contains duplicate asset id: " + unit.Id);
             }
 
             return plan;
+        }
+
+        private static void NormalizeInterfaces(
+            PreviewInterfaceContract[] interfaces)
+        {
+            for (int i = 0; i < interfaces.Length; i++)
+            {
+                if (interfaces[i] != null)
+                    interfaces[i].PartReferences ??=
+                        Array.Empty<PreviewPartReferenceContract>();
+            }
         }
 
         internal static PreviewPlanContract CompleteProcess(

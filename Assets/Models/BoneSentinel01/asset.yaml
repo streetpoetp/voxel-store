@@ -15,9 +15,15 @@ interfaces:
     - capability: Hand
       side: Left
       frame: Equip.Hand.Left.0
+      partReferences:
+        - partAnchor: Hand.Left.Anchor
+          targetSocket: Grip.Primary
     - capability: Hand
       side: Right
       frame: Equip.Hand.Right.0
+      partReferences:
+        - partAnchor: Hand.Right.Anchor
+          targetSocket: Grip.Primary
   anchors: []
 source:
   base: ./Source/BoneSentinel01

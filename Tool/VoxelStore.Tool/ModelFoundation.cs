@@ -8,12 +8,18 @@ internal sealed record NormalizedModelClassification(
     string? Form,
     IReadOnlyList<string> Traits);
 
+internal sealed record ModelOwnedPartReference(
+    string RootPartName,
+    string PartAnchor,
+    string TargetSocket);
+
 internal sealed record ModelPhysicalInterface(
     string Capability,
     string Side,
     string Frame,
     bool IsParentSocket,
-    CompiledSocket Socket);
+    CompiledSocket Socket,
+    IReadOnlyList<ModelOwnedPartReference> PartReferences);
 
 internal static class ModelFoundation
 {
@@ -165,7 +171,8 @@ internal static class ModelFoundation
                     x.Side,
                     x.Socket.Name,
                     true,
-                    x.Socket))
+                    x.Socket,
+                    Array.Empty<ModelOwnedPartReference>()))
                 .ToArray();
         }
 
@@ -185,7 +192,8 @@ internal static class ModelFoundation
                     attachment.Side,
                     attachment.Anchor,
                     false,
-                    socket)
+                    socket,
+                    Array.Empty<ModelOwnedPartReference>())
             };
         }
 
@@ -193,23 +201,61 @@ internal static class ModelFoundation
         var result = new List<ModelPhysicalInterface>();
         foreach (AssetInterface declared in interfaces.Sockets)
         {
+            CompiledSocket socket = RequireSocket(
+                compilation,
+                declared.Frame,
+                manifest.Id);
+            IReadOnlyList<ModelOwnedPartReference> partReferences =
+                ResolveOwnedPartReferences(
+                    manifest,
+                    compilation,
+                    declared,
+                    socket);
             result.Add(new ModelPhysicalInterface(
                 declared.Capability,
                 declared.Side,
                 declared.Frame,
                 true,
-                RequireSocket(compilation, declared.Frame, manifest.Id)));
+                socket,
+                partReferences));
         }
         foreach (AssetInterface declared in interfaces.Anchors)
         {
+            if (declared.PartReferences is { Count: > 0 })
+            {
+                throw new InvalidDataException(
+                    $"General model child anchor '{declared.Frame}' cannot declare partReferences.");
+            }
             result.Add(new ModelPhysicalInterface(
                 declared.Capability,
                 declared.Side,
                 declared.Frame,
                 false,
-                RequireSocket(compilation, declared.Frame, manifest.Id)));
+                RequireSocket(compilation, declared.Frame, manifest.Id),
+                Array.Empty<ModelOwnedPartReference>()));
         }
         return result;
+    }
+
+    internal static IReadOnlyList<string>
+        MissingOwnedPartReferenceTargets(
+            ModelPhysicalInterface parentSocket,
+            VoxelCompilation childCompilation)
+    {
+        if (!parentSocket.IsParentSocket)
+            throw new ArgumentException(
+                "Owned-part references can only be checked from a parent socket.",
+                nameof(parentSocket));
+
+        HashSet<string> childSockets = childCompilation.Sockets
+            .Select(socket => socket.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        return parentSocket.PartReferences
+            .Select(reference => reference.TargetSocket)
+            .Where(target => !childSockets.Contains(target))
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(target => target, StringComparer.Ordinal)
+            .ToArray();
     }
 
     internal static bool InterfaceSidesCompatible(
@@ -299,8 +345,16 @@ internal static class ModelFoundation
     {
         if (interfaces == null)
             return;
-        ValidateInterfaceList(interfaces.Sockets, "socket", path);
-        ValidateInterfaceList(interfaces.Anchors, "anchor", path);
+        ValidateInterfaceList(
+            interfaces.Sockets,
+            "socket",
+            path,
+            allowPartReferences: true);
+        ValidateInterfaceList(
+            interfaces.Anchors,
+            "anchor",
+            path,
+            allowPartReferences: false);
         string? duplicate = interfaces.Sockets
             .Concat(interfaces.Anchors)
             .GroupBy(x => x.Frame, StringComparer.Ordinal)
@@ -315,7 +369,8 @@ internal static class ModelFoundation
     private static void ValidateInterfaceList(
         IReadOnlyList<AssetInterface> interfaces,
         string role,
-        string path)
+        string path,
+        bool allowPartReferences)
     {
         foreach (AssetInterface item in interfaces)
         {
@@ -330,7 +385,108 @@ internal static class ModelFoundation
                 throw new InvalidDataException(
                     $"General model {role} side '{item.Side}' is unsupported in {path}.");
             }
+
+            IReadOnlyList<AssetPartReference> references =
+                item.PartReferences ??
+                throw new InvalidDataException(
+                    $"General model {role} partReferences cannot be null in {path}.");
+            if (!allowPartReferences && references.Count > 0)
+            {
+                throw new InvalidDataException(
+                    $"General model {role} '{item.Frame}' cannot declare partReferences in {path}.");
+            }
+
+            var seenPartAnchors = new HashSet<string>(StringComparer.Ordinal);
+            foreach (AssetPartReference reference in references)
+            {
+                if (reference == null ||
+                    string.IsNullOrWhiteSpace(reference.PartAnchor) ||
+                    string.IsNullOrWhiteSpace(reference.TargetSocket))
+                {
+                    throw new InvalidDataException(
+                        $"General model {role} '{item.Frame}' partReferences require partAnchor and targetSocket in {path}.");
+                }
+                if (!seenPartAnchors.Add(reference.PartAnchor))
+                {
+                    throw new InvalidDataException(
+                        $"General model {role} '{item.Frame}' declares duplicate partAnchor '{reference.PartAnchor}' in {path}.");
+                }
+            }
         }
+    }
+
+    private static IReadOnlyList<ModelOwnedPartReference>
+        ResolveOwnedPartReferences(
+            AssetManifest manifest,
+            VoxelCompilation compilation,
+            AssetInterface declared,
+            CompiledSocket parentSocket)
+    {
+        IReadOnlyList<AssetPartReference> references =
+            declared.PartReferences ?? new List<AssetPartReference>();
+        if (references.Count == 0)
+            return Array.Empty<ModelOwnedPartReference>();
+
+        if (compilation.AssemblyOrigin == null ||
+            !string.Equals(
+                compilation.AssemblyOrigin.PartName,
+                "Body",
+                StringComparison.Ordinal))
+        {
+            throw new InvalidDataException(
+                $"Model '{manifest.Id}' partReferences require canonical assemblyOrigin 'Body'.");
+        }
+        if (!string.Equals(
+                parentSocket.ParentName,
+                "Body",
+                StringComparison.Ordinal))
+        {
+            throw new InvalidDataException(
+                $"Model '{manifest.Id}' parent socket '{declared.Frame}' with partReferences must be parented directly to Body.");
+        }
+
+        var result = new ModelOwnedPartReference[references.Count];
+        var seenParts = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < references.Count; i++)
+        {
+            AssetPartReference reference = references[i];
+            if (reference == null ||
+                string.IsNullOrWhiteSpace(reference.PartAnchor) ||
+                string.IsNullOrWhiteSpace(reference.TargetSocket))
+            {
+                throw new InvalidDataException(
+                    $"Model '{manifest.Id}' partReferences require non-blank partAnchor and targetSocket.");
+            }
+
+            CompiledSocket partAnchor = RequireSocket(
+                compilation,
+                reference.PartAnchor,
+                manifest.Id);
+            CompiledPart owner = compilation.Parts.SingleOrDefault(part =>
+                string.Equals(
+                    part.Name,
+                    partAnchor.ParentName,
+                    StringComparison.Ordinal))
+                ?? throw new InvalidDataException(
+                    $"Model '{manifest.Id}' part anchor '{reference.PartAnchor}' has no unambiguous owning part.");
+            if (string.Equals(owner.Name, "Body", StringComparison.Ordinal) ||
+                owner.ParentName == null)
+            {
+                throw new InvalidDataException(
+                    $"Model '{manifest.Id}' part anchor '{reference.PartAnchor}' must be parented directly to a non-root owned part.");
+            }
+            if (!seenParts.Add(owner.Name))
+            {
+                throw new InvalidDataException(
+                    $"Model '{manifest.Id}' parent socket '{declared.Frame}' references owned part '{owner.Name}' more than once.");
+            }
+
+            result[i] = new ModelOwnedPartReference(
+                owner.Name,
+                reference.PartAnchor,
+                reference.TargetSocket);
+        }
+        return result;
     }
 
     private static CompiledSocket RequireSocket(

@@ -3,36 +3,92 @@ using Hero.Voxel.Tool;
 
 namespace VoxelStore.Tool;
 
-// The current catalog contract is a single rigid part. Use provider-compiled
-// occupied cells, pivot, bind and Mount rather than inferred model dimensions.
+// Pose authority remains rooted in one canonical part. V4 general models may
+// own rigid visual descendants, while legacy avatar/equipment pose contracts
+// remain single-part. Use provider-compiled geometry rather than inferred size.
 internal sealed record PoseGeometry(
-    string PartName, int VoxelsPerUnit, Vector3 Pivot,
+    string PartName, int PartIndex, int VoxelsPerUnit, Vector3 Pivot,
     Vector3 BindPosition, Vector3? MountPosition,
     Vector3 Min, Vector3 Max, Vector3 TranslationScaleInVoxels)
 {
     internal static PoseGeometry Resolve(AssetManifest asset, VoxelCompilation compilation)
     {
-        if (compilation.Parts.Count != 1 || compilation.Parts[0].ParentName != null ||
-            compilation.VoxelsPerUnit <= 0)
-            throw new InvalidDataException($"Pose composition requires a single rigid root for '{asset.Id}'.");
+        if (compilation.VoxelsPerUnit <= 0)
+            throw new InvalidDataException(
+                $"Pose composition requires positive VPU for '{asset.Id}'.");
+        if (asset.Kind is not ("avatar" or "equipment" or "model"))
+            throw new InvalidDataException(
+                $"Unsupported pose-composition model kind '{asset.Kind}'.");
 
-        var part = compilation.Parts[0];
-        if (part.Voxels.Count == 0 || part.Transform.Rotation != default)
-            throw new InvalidDataException($"Pose composition requires occupied geometry and a neutral root bind rotation for '{asset.Id}'.");
+        int partIndex;
+        if (asset.Kind == "model")
+        {
+            if (compilation.AssemblyOrigin == null ||
+                !string.Equals(
+                    compilation.AssemblyOrigin.PartName,
+                    "Body",
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    $"Model pose composition requires canonical assemblyOrigin Body for '{asset.Id}'.");
+            }
+
+            int[] bodyMatches = Enumerable.Range(0, compilation.Parts.Count)
+                .Where(index =>
+                    string.Equals(
+                        compilation.Parts[index].Name,
+                        "Body",
+                        StringComparison.Ordinal))
+                .ToArray();
+            if (bodyMatches.Length != 1)
+            {
+                throw new InvalidDataException(
+                    $"Model pose composition requires exactly one Body part for '{asset.Id}'.");
+            }
+            partIndex = bodyMatches[0];
+            CompiledPart body = compilation.Parts[partIndex];
+            if (body.ParentName != null ||
+                compilation.Parts.Count(part => part.ParentName == null) != 1)
+            {
+                throw new InvalidDataException(
+                    $"Model pose composition requires Body as the single root for '{asset.Id}'.");
+            }
+            if (body.Transform.Translation != default ||
+                body.Transform.Rotation != default)
+            {
+                throw new InvalidDataException(
+                    $"Model pose composition requires an untransformed Body root for '{asset.Id}'.");
+            }
+        }
+        else
+        {
+            if (compilation.Parts.Count != 1 ||
+                compilation.Parts[0].ParentName != null)
+            {
+                throw new InvalidDataException(
+                    $"Pose composition requires a single rigid root for '{asset.Id}'.");
+            }
+            partIndex = 0;
+        }
+
+        CompiledPart part = compilation.Parts[partIndex];
+        if (part.Voxels.Count == 0 ||
+            part.Transform.Rotation != default)
+        {
+            throw new InvalidDataException(
+                $"Pose composition requires occupied geometry and a neutral root bind rotation for '{asset.Id}'.");
+        }
         if (asset.Kind is "avatar" or "model" &&
             part.Name != "Body")
         {
             throw new InvalidDataException(
                 $"{asset.Kind} pose composition requires Body for '{asset.Id}'.");
         }
-        if (asset.Kind is not ("avatar" or "equipment" or "model"))
-            throw new InvalidDataException($"Unsupported pose-composition model kind '{asset.Kind}'.");
 
         var bind = VoxelCompiledPoseEvaluator.Evaluate(compilation, null, 0);
         Vector3 pivot = new(part.Pivot.X, part.Pivot.Y, part.Pivot.Z);
-        Matrix4x4 matrix = bind.GetPartVoxelMatrix(0);
-        var (min, max) = OccupiedBounds(part, matrix);
-        Vector3 extent = max - min;
+        Matrix4x4 matrix = bind.GetPartVoxelMatrix(partIndex);
+        var (min, max) = OccupiedBounds(compilation, bind);        Vector3 extent = max - min;
         Vector3? mount = null;
         if (asset.Kind == "equipment")
         {
@@ -53,7 +109,7 @@ internal sealed record PoseGeometry(
         Vector3 scales = asset.Kind is "avatar" or "model"
             ? new Vector3(extent.X, extent.Z, extent.Z)
             : new Vector3(length);
-        return new(part.Name, compilation.VoxelsPerUnit, pivot,
+        return new(part.Name, partIndex, compilation.VoxelsPerUnit, pivot,
             matrix.Translation, mount, min, max, scales);
     }
 
@@ -72,6 +128,39 @@ internal sealed record PoseGeometry(
                 min = Vector3.Min(min, point);
                 max = Vector3.Max(max, point);
             }
+        }
+        return (min, max);
+    }
+
+    internal static (Vector3 Min, Vector3 Max) OccupiedBounds(
+        VoxelCompilation compilation,
+        VoxelCompiledPoseEvaluation pose)
+    {
+        if (compilation.Parts.Count == 0)
+            throw new InvalidDataException(
+                $"Pose geometry '{compilation.Name}' contains no parts.");
+
+        Vector3 min = new(float.PositiveInfinity);
+        Vector3 max = new(float.NegativeInfinity);
+        bool occupied = false;
+        for (int partIndex = 0;
+             partIndex < compilation.Parts.Count;
+             partIndex++)
+        {
+            CompiledPart part = compilation.Parts[partIndex];
+            if (part.Voxels.Count == 0)
+                continue;
+            var partBounds = OccupiedBounds(
+                part,
+                pose.GetPartVoxelMatrix(partIndex));
+            min = Vector3.Min(min, partBounds.Min);
+            max = Vector3.Max(max, partBounds.Max);
+            occupied = true;
+        }
+        if (!occupied)
+        {
+            throw new InvalidDataException(
+                $"Pose geometry '{compilation.Name}' contains no occupied cells.");
         }
         return (min, max);
     }
@@ -138,7 +227,16 @@ internal static class PoseApplicator
             Animations = new() { clip }
         }, palette);
         var compiled = compilation.Animations.Single();
-        var part = compilation.Parts.Single();
+        if (geometry.PartIndex < 0 ||
+            geometry.PartIndex >= compilation.Parts.Count ||
+            !string.Equals(
+                compilation.Parts[geometry.PartIndex].Name,
+                geometry.PartName,
+                StringComparison.Ordinal))
+        {
+            throw new InvalidDataException(
+                $"Pose root '{geometry.PartName}' changed while materializing '{clip.Clip}'.");
+        }
         var track = clip.Tracks!.Single();
         var phases = new SortedSet<float>(Enumerable.Range(0, 65).Select(i => i / 64f));
         foreach (var channel in new[] { track.Position, track.Rotation, track.Scale })
@@ -148,7 +246,8 @@ internal static class PoseApplicator
             foreach (var key in clip.ReferenceInfluence.Keys) phases.Add(key.Time);
 
         var terminal = VoxelCompiledPoseEvaluator.Evaluate(compilation, compiled, 1);
-        float terminalOffset = terminal.PartPoses[0].Position.Z;
+        float terminalOffset =
+            terminal.PartPoses[geometry.PartIndex].Position.Z;
         bool grounded = intent == "grounded-rest";
         if (grounded && MathF.Abs(terminalOffset) > 0.0001f)
             throw new InvalidDataException($"Grounded rest '{clip.Clip}' requires zero terminal authored clearance.");
@@ -157,16 +256,18 @@ internal static class PoseApplicator
         // as reference influence releases; never snap on the last frame.
         float relativePlane = geometry.Min.Z + terminalOffset;
         float relativeCorrection = relativePlane -
-            PoseGeometry.OccupiedBounds(part, terminal.GetPartVoxelMatrix(0)).Min.Z;
+            PoseGeometry.OccupiedBounds(compilation, terminal).Min.Z;
 
         var keys = new List<AnimationVectorKeySpec>();
         foreach (float phase in phases)
         {
             var pose = VoxelCompiledPoseEvaluator.Evaluate(compilation, compiled, phase);
-            Vector3 position = pose.PartPoses[0].Position;
+            Vector3 position = pose.PartPoses[geometry.PartIndex].Position;
             if (grounded)
             {
-                float min = PoseGeometry.OccupiedBounds(part, pose.GetPartVoxelMatrix(0)).Min.Z;
+                float min = PoseGeometry.OccupiedBounds(
+                    compilation,
+                    pose).Min.Z;
                 // Vertical reusable pose motion is clearance from the occupied
                 // support plane during collapse, including a possible rebound.
                 position.Z += geometry.Min.Z + MathF.Max(0, position.Z) - min;

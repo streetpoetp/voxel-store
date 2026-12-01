@@ -21,6 +21,8 @@ function Get-SemanticWorkflowHash([string]$path) {
     $text = [IO.File]::ReadAllText($path)
     $normalized = $text.Replace(
         'Packages/hero.studio.voxel/hero.voxel',
+        'Packages/hero.studio/hero.voxel').Replace(
+        'Packages/hero.studio.voxel',
         'Packages/hero.studio/hero.voxel')
     $sha = [Security.Cryptography.SHA256]::Create()
     try {
@@ -109,9 +111,20 @@ if (-not (Test-Path -LiteralPath $resolverPath -PathType Leaf)) {
 }
 . $resolverPath
 
-$packageNames = @(Resolve-HeroStudioCapabilityClosure -PackagesRoot $packagesSourceRoot -RootPackages @('hero.studio'))
-if ($packageNames.Count -eq 0 -or $packageNames -notcontains 'hero.studio') {
-    throw 'Hero Studio compatibility package closure did not contain hero.studio.'
+$capabilityRoots = @(
+    'hero.studio.build',
+    'hero.studio.camera',
+    'hero.studio.voxel.game',
+    'hero.studio.voxel.workbench'
+)
+$packageNames = @(
+    Resolve-HeroStudioCapabilityClosure `
+        -PackagesRoot $packagesSourceRoot `
+        -RootPackages $capabilityRoots)
+foreach ($capabilityRoot in $capabilityRoots) {
+    if ($packageNames -notcontains $capabilityRoot) {
+        throw "Hero Studio capability closure did not contain '$capabilityRoot'."
+    }
 }
 
 $packageHostRoot = Join-Path $PSScriptRoot 'Unity\Packages'

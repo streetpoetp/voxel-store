@@ -7,6 +7,7 @@ internal static class GeneralModelFoundationTests
     {
         TestIdentityAndStaticPresentation();
         TestCanonicalGeneralRoot();
+        TestOwnedPartReferences();
         TestGeneralPoseProfile();
         TestGeneralModelPoseProfiles(repositoryRoot);
         TestStaticProofContract();
@@ -941,6 +942,424 @@ internal static class GeneralModelFoundationTests
             "combat-foundation.v1",
             "target scan must not activate dungeon-city collection");
     }
+
+    private static void TestOwnedPartReferences()
+    {
+        AssetManifest parent =
+            Model("model.fixture-owned-part-01", "humanoid", "citizen", "grounded");
+        parent.Interfaces = new AssetInterfaces
+        {
+            Sockets = new()
+            {
+                new AssetInterface
+                {
+                    Capability = "Hand",
+                    Side = "Right",
+                    Frame = "Equip.Hand.Right.0",
+                    PartReferences = new()
+                    {
+                        new AssetPartReference
+                        {
+                            PartAnchor = "Hand.Right.Anchor",
+                            TargetSocket = "Grip.Primary"
+                        }
+                    }
+                }
+            }
+        };
+
+        VoxelCompilation compilation = OwnedPartFixtureCompilation();
+        ModelFoundation.ValidateGeneralManifest(
+            parent,
+            "fixture/asset.yaml");
+        ModelPhysicalInterface resolved =
+            ModelFoundation.ResolveInterfaces(parent, compilation).Single();
+        ModelOwnedPartReference reference =
+            resolved.PartReferences.Single();
+        Require(
+            resolved.Socket.ParentName == "Body" &&
+            reference.RootPartName == "Hand.Right" &&
+            reference.PartAnchor == "Hand.Right.Anchor" &&
+            reference.TargetSocket == "Grip.Primary",
+            "owned part references must resolve structurally from Body socket to direct child-part anchor");
+
+        AssetInterfaceProjection projection =
+            StoreEngine.ProjectInterface(resolved);
+        AssetPartReferenceProjection projectedReference =
+            projection.PartReferences!.Single();
+        Require(
+            projection.Capability == "Hand" &&
+            projection.Side == "Right" &&
+            projection.Frame == "Equip.Hand.Right.0" &&
+            projectedReference.RootPartName == "Hand.Right" &&
+            projectedReference.PartAnchor == "Hand.Right.Anchor" &&
+            projectedReference.TargetSocket == "Grip.Primary",
+            "health/catalog interface projection must carry Tool-resolved owned-part identities");
+
+        parent.Interfaces!.Sockets[0].PartReferences.Clear();
+        ModelPhysicalInterface ordinary =
+            ModelFoundation.ResolveInterfaces(parent, compilation).Single();
+        AssetInterfaceProjection ordinaryProjection =
+            StoreEngine.ProjectInterface(ordinary);
+        Require(
+            ordinaryProjection.PartReferences is { Count: 0 },
+            "ordinary sockets must project an explicit empty owned-part reference set");
+        parent.Interfaces.Sockets[0].PartReferences.Add(
+            new AssetPartReference
+            {
+                PartAnchor = "Hand.Right.Anchor",
+                TargetSocket = "Grip.Primary"
+            });
+
+        VoxelCompilation childWithGrip =
+            ReferenceTargetFixtureCompilation("Mount", "Grip.Primary");
+        string baselineReferenceHash =
+            StoreEngine.BuildOwnedPartReferenceContractSha256(
+                new[] { resolved },
+                childWithGrip);
+        var changedReference = resolved with
+        {
+            PartReferences = new[]
+            {
+                new ModelOwnedPartReference(
+                    "Hand.Right",
+                    "Hand.Right.Anchor",
+                    "Grip.Secondary")
+            }
+        };
+        string changedDeclarationHash =
+            StoreEngine.BuildOwnedPartReferenceContractSha256(
+                new[] { changedReference },
+                ReferenceTargetFixtureCompilation(
+                    "Mount",
+                    "Grip.Secondary"));
+        string changedTargetFrameHash =
+            StoreEngine.BuildOwnedPartReferenceContractSha256(
+                new[] { resolved },
+                MovedReferenceTargetFixtureCompilation());
+        Require(
+            baselineReferenceHash != changedDeclarationHash &&
+            baselineReferenceHash != changedTargetFrameHash,
+            "compatibility evidence identity must change for parent reference intent or child target-frame changes");
+
+        Require(
+            ModelFoundation.MissingOwnedPartReferenceTargets(
+                resolved,
+                childWithGrip).Count == 0,
+            "exact owned-part target socket must satisfy a capability-compatible pair");
+
+        VoxelCompilation childWithoutGrip =
+            ReferenceTargetFixtureCompilation("Mount", "Grip.Primaryish");
+        IReadOnlyList<string> missing =
+            ModelFoundation.MissingOwnedPartReferenceTargets(
+                resolved,
+                childWithoutGrip);
+        Require(
+            missing.SequenceEqual(
+                new[] { "Grip.Primary" },
+                StringComparer.Ordinal),
+            "owned-part target matching must require the exact authored socket without name fallback");
+
+        var previewParent = new AssetHealth
+        {
+            Id = "model.fixture-parent",
+            Kind = "model",
+            UnitRef = "voxel-store/model/fixture-parent"
+        };
+        previewParent.ParentSockets.Add(
+            StoreEngine.ProjectInterface(resolved));
+        var previewChild = new AssetHealth
+        {
+            Id = "model.fixture-child",
+            Kind = "model",
+            UnitRef = "voxel-store/model/fixture-child"
+        };
+        previewChild.ChildAnchors.Add(
+            new AssetInterfaceProjection("Hand", "Any", "Mount"));
+        previewChild.SocketFrames.Add("Mount");
+        Require(
+            StoreEngine.HasCompatiblePreviewInterface(
+                previewParent,
+                previewChild,
+                previewChild.SocketFrames.ToHashSet(StringComparer.Ordinal)),
+            "missing optional owned-part target sockets must not invalidate ordinary attachment compatibility");
+
+        var multiReferenceSocket = new ModelPhysicalInterface(
+            "Hand",
+            "Right",
+            "Equip.Hand.Right.0",
+            true,
+            compilation.Sockets.Single(socket =>
+                socket.Name == "Equip.Hand.Right.0"),
+            new[]
+            {
+                new ModelOwnedPartReference(
+                    "Hand.Right",
+                    "Hand.Right.Anchor",
+                    "Grip.Primary"),
+                new ModelOwnedPartReference(
+                    "Hand.Left",
+                    "Hand.Left.Anchor",
+                    "Grip.Secondary")
+            });
+        Require(
+            ModelFoundation.MissingOwnedPartReferenceTargets(
+                multiReferenceSocket,
+                ReferenceTargetFixtureCompilation(
+                    "Mount",
+                    "Grip.Primary",
+                    "Grip.Secondary")).Count == 0,
+            "multiple owned-part references may target distinct exact child sockets");
+
+        var ordinarySocket = resolved with
+        {
+            PartReferences = Array.Empty<ModelOwnedPartReference>()
+        };
+        Require(
+            ModelFoundation.MissingOwnedPartReferenceTargets(
+                ordinarySocket,
+                childWithoutGrip).Count == 0,
+            "ordinary zero-reference compatibility pairs must remain unchanged");
+
+        AssetManifest anchorReference =
+            Model("model.fixture-anchor-reference-01", "handheld", "sword", "rigid");
+        anchorReference.Interfaces = new AssetInterfaces
+        {
+            Anchors = new()
+            {
+                new AssetInterface
+                {
+                    Capability = "Hand",
+                    Side = "Any",
+                    Frame = "Mount",
+                    PartReferences = new()
+                    {
+                        new AssetPartReference
+                        {
+                            PartAnchor = "Hand.Right.Anchor",
+                            TargetSocket = "Grip.Primary"
+                        }
+                    }
+                }
+            }
+        };
+        ExpectInvalid(
+            () => ModelFoundation.ValidateGeneralManifest(
+                anchorReference,
+                "fixture/asset.yaml"),
+            "cannot declare partReferences");
+
+        parent.Interfaces!.Sockets[0].PartReferences =
+            new()
+            {
+                new AssetPartReference
+                {
+                    PartAnchor = "Hand.Right.Anchor",
+                    TargetSocket = string.Empty
+                }
+            };
+        ExpectInvalid(
+            () => ModelFoundation.ValidateGeneralManifest(
+                parent,
+                "fixture/asset.yaml"),
+            "require partAnchor and targetSocket");
+
+        parent.Interfaces.Sockets[0].PartReferences =
+            new()
+            {
+                new AssetPartReference
+                {
+                    PartAnchor = "Hand.Right.Anchor",
+                    TargetSocket = "Grip.Primary"
+                },
+                new AssetPartReference
+                {
+                    PartAnchor = "Hand.Right.Anchor",
+                    TargetSocket = "Grip.Secondary"
+                }
+            };
+        ExpectInvalid(
+            () => ModelFoundation.ValidateGeneralManifest(
+                parent,
+                "fixture/asset.yaml"),
+            "duplicate partAnchor");
+
+        parent.Interfaces.Sockets[0].PartReferences =
+            new()
+            {
+                new AssetPartReference
+                {
+                    PartAnchor = "Hand.Right.Anchor",
+                    TargetSocket = "Grip.Primary"
+                }
+            };
+        parent.Interfaces.Sockets[0].Frame = "Cycle.Right";
+        ExpectInvalid(
+            () => ModelFoundation.ResolveInterfaces(
+                parent,
+                compilation),
+            "must be parented directly to Body");
+
+        parent.Interfaces.Sockets[0].Frame = "Equip.Hand.Right.0";
+        parent.Interfaces.Sockets[0].PartReferences[0].PartAnchor =
+            "Body.Anchor";
+        ExpectInvalid(
+            () => ModelFoundation.ResolveInterfaces(
+                parent,
+                compilation),
+            "non-root owned part");
+
+        parent.Interfaces.Sockets[0].PartReferences =
+            new()
+            {
+                new AssetPartReference
+                {
+                    PartAnchor = "Hand.Right.Anchor",
+                    TargetSocket = "Grip.Primary"
+                },
+                new AssetPartReference
+                {
+                    PartAnchor = "Hand.Right.Anchor.Secondary",
+                    TargetSocket = "Grip.Secondary"
+                }
+            };
+        ExpectInvalid(
+            () => ModelFoundation.ResolveInterfaces(
+                parent,
+                compilation),
+            "references owned part 'Hand.Right' more than once");
+
+        parent.Interfaces.Sockets[0].PartReferences =
+            new()
+            {
+                new AssetPartReference
+                {
+                    PartAnchor = "Missing.Anchor",
+                    TargetSocket = "Grip.Primary"
+                }
+            };
+        ExpectInvalid(
+            () => ModelFoundation.ResolveInterfaces(
+                parent,
+                compilation),
+            "does not expose that socket");
+
+        Console.WriteLine(
+            "PASS: owned-part references require Body parent sockets and direct non-root authored anchors");
+    }
+
+    private static VoxelCompilation OwnedPartFixtureCompilation() =>
+        new(
+            "OwnedPartFixture",
+            8,
+            Array.Empty<PaletteEntry>(),
+            new[]
+            {
+                new CompiledPart(
+                    "Body",
+                    null,
+                    "opaque",
+                    new CompiledTransform(default),
+                    new Float3(0.5f, 0.5f, 0f),
+                    new Int3(1, 1, 1),
+                    new[] { new VoxelCell(0, 0, 0, 1) }),
+                new CompiledPart(
+                    "Hand.Right",
+                    "Body",
+                    "opaque",
+                    new CompiledTransform(new Int3(1, 0, 0)),
+                    new Float3(0.5f, 0.5f, 0f),
+                    new Int3(1, 1, 1),
+                    new[] { new VoxelCell(0, 0, 0, 1) })
+            },
+            new[]
+            {
+                new CompiledSocket(
+                    "Equip.Hand.Right.0",
+                    "Body",
+                    new CompiledTransform(new Int3(1, 0, 0))),
+                new CompiledSocket(
+                    "Cycle.Right",
+                    "Hand.Right",
+                    new CompiledTransform(default)),
+                new CompiledSocket(
+                    "Body.Anchor",
+                    "Body",
+                    new CompiledTransform(default)),
+                new CompiledSocket(
+                    "Hand.Right.Anchor",
+                    "Hand.Right",
+                    new CompiledTransform(default)),
+                new CompiledSocket(
+                    "Hand.Right.Anchor.Secondary",
+                    "Hand.Right",
+                    new CompiledTransform(new Int3(0, 1, 0)))
+            },
+            Array.Empty<CompiledAnimationClip>())
+        {
+            AssemblyOrigin = new CompiledAssemblyOrigin("Body")
+        };
+
+    private static VoxelCompilation ReferenceTargetFixtureCompilation(
+        params string[] socketNames) =>
+        new(
+            "ReferenceTargetFixture",
+            8,
+            Array.Empty<PaletteEntry>(),
+            new[]
+            {
+                new CompiledPart(
+                    "Body",
+                    null,
+                    "opaque",
+                    new CompiledTransform(default),
+                    new Float3(0.5f, 0.5f, 0f),
+                    new Int3(1, 1, 1),
+                    new[] { new VoxelCell(0, 0, 0, 1) })
+            },
+            socketNames
+                .Select(name =>
+                    new CompiledSocket(
+                        name,
+                        "Body",
+                        new CompiledTransform(default)))
+                .ToArray(),
+            Array.Empty<CompiledAnimationClip>())
+        {
+            AssemblyOrigin = new CompiledAssemblyOrigin("Body")
+        };
+
+    private static VoxelCompilation MovedReferenceTargetFixtureCompilation() =>
+        new(
+            "MovedReferenceTargetFixture",
+            8,
+            Array.Empty<PaletteEntry>(),
+            new[]
+            {
+                new CompiledPart(
+                    "Body",
+                    null,
+                    "opaque",
+                    new CompiledTransform(default),
+                    new Float3(0.5f, 0.5f, 0f),
+                    new Int3(1, 1, 1),
+                    new[] { new VoxelCell(0, 0, 0, 1) })
+            },
+            new[]
+            {
+                new CompiledSocket(
+                    "Mount",
+                    "Body",
+                    new CompiledTransform(default)),
+                new CompiledSocket(
+                    "Grip.Primary",
+                    "Body",
+                    new CompiledTransform(new Int3(1, 0, 0)))
+            },
+            Array.Empty<CompiledAnimationClip>())
+        {
+            AssemblyOrigin = new CompiledAssemblyOrigin("Body")
+        };
 
     private static void TestGenericInterfaces(string repositoryRoot)
     {

@@ -108,6 +108,96 @@ static void RunPoseProfilePolicyTests(string repositoryRoot)
     ExpectFailure(policy.Validate, "Invalid pose profile families");
 }
 
+static void RunOwnedPartReferenceContractTests()
+{
+    AssetManifest omitted = ContractYaml.Parse<AssetManifest>(
+        """
+        version: 4
+        id: model.fixture
+        kind: model
+        unitRef: voxel-store/model/fixture
+        interfaces:
+          sockets:
+          - capability: Hand
+            side: Right
+            frame: Equip.Hand.Right.0
+        source:
+          base: ./Source/Fixture
+          palette: ./Source/Fixture.palette.yaml
+        style:
+          family: low-resolution-voxel.v1
+        """);
+    Require(
+        omitted.Interfaces is not null &&
+        omitted.Interfaces.Sockets.Count == 1 &&
+        omitted.Interfaces.Sockets[0].PartReferences.Count == 0,
+        "omitted partReferences must deserialize as an empty list");
+
+    AssetManifest explicitEmpty = ContractYaml.Parse<AssetManifest>(
+        """
+        version: 4
+        id: model.fixture
+        kind: model
+        unitRef: voxel-store/model/fixture
+        interfaces:
+          sockets:
+          - capability: Hand
+            side: Right
+            frame: Equip.Hand.Right.0
+            partReferences: []
+        source:
+          base: ./Source/Fixture
+          palette: ./Source/Fixture.palette.yaml
+        style:
+          family: low-resolution-voxel.v1
+        """);
+    Require(
+        explicitEmpty.Interfaces!.Sockets[0].PartReferences.Count == 0,
+        "explicit empty partReferences must remain empty");
+
+    AssetManifest referenced = ContractYaml.Parse<AssetManifest>(
+        """
+        version: 4
+        id: model.fixture
+        kind: model
+        unitRef: voxel-store/model/fixture
+        interfaces:
+          sockets:
+          - capability: Hand
+            side: Right
+            frame: Equip.Hand.Right.0
+            partReferences:
+            - partAnchor: Hand.Right.Anchor
+              targetSocket: Grip.Primary
+        source:
+          base: ./Source/Fixture
+          palette: ./Source/Fixture.palette.yaml
+        style:
+          family: low-resolution-voxel.v1
+        """);
+    AssetPartReference reference =
+        referenced.Interfaces!.Sockets[0].PartReferences.Single();
+    Require(
+        reference.PartAnchor == "Hand.Right.Anchor" &&
+        reference.TargetSocket == "Grip.Primary",
+        "partReferences must deserialize exact authored frame names");
+
+    string serialized = ContractYaml.Serialize(referenced);
+    Require(
+        serialized.Contains("partReferences:", StringComparison.Ordinal) &&
+        serialized.Contains("partAnchor: Hand.Right.Anchor", StringComparison.Ordinal) &&
+        serialized.Contains("targetSocket: Grip.Primary", StringComparison.Ordinal),
+        "partReferences must serialize with camelCase fields");
+    Require(
+        serialized == ContractYaml.Serialize(referenced),
+        "partReferences serialization must be deterministic");
+    AssetManifest roundTrip = ContractYaml.Parse<AssetManifest>(serialized);
+    Require(
+        roundTrip.Interfaces!.Sockets[0].PartReferences.Single().TargetSocket ==
+        "Grip.Primary",
+        "partReferences must survive YAML round-trip");
+}
+
 static string TempRoot()
 {
     string path = Path.Combine(
@@ -3466,6 +3556,41 @@ static void RunPreviewPlanTests(string repositoryRoot)
             generalParent,
             generalChild),
         "general parent/child preview dependency matching must use explicit physical interfaces");
+
+    generalParent.ParentSockets.Clear();
+    generalParent.ParentSockets.Add(
+        new AssetInterfaceProjection(
+            "Decoration",
+            "Any",
+            "Socket.Decoration.0",
+            new[]
+            {
+                new AssetPartReferenceProjection(
+                    "Hand.Right",
+                    "Hand.Right.Anchor",
+                    "Grip.Primary")
+            }));
+    Require(
+        StoreEngine.HasCompatiblePreviewInterface(
+            generalParent,
+            generalChild),
+        "broad direct-relation matching must remain capability/side based before exact target validation");
+    Require(
+        !StoreEngine.HasCompatiblePreviewInterface(
+            generalParent,
+            generalChild,
+            new HashSet<string>(
+                new[] { "Mount", "Grip.Primaryish" },
+                StringComparer.Ordinal)),
+        "bounded preview peer closure must reject a capability-compatible child missing the exact part-reference target");
+    Require(
+        StoreEngine.HasCompatiblePreviewInterface(
+            generalParent,
+            generalChild,
+            new HashSet<string>(
+                new[] { "Mount", "Grip.Primary" },
+                StringComparer.Ordinal)),
+        "bounded preview peer closure must accept the exact required part-reference target");
     generalChild.ChildAnchors.Clear();
     generalChild.ChildAnchors.Add(
         new AssetInterfaceProjection(
@@ -4129,6 +4254,47 @@ StoreEngine.ValidateEquipmentCompositionFrame(
     },
     EquipmentManifest().Attachment!);
 
+var equipmentWithReferenceTarget =
+    highDensityEquipment with
+    {
+        Sockets = new[]
+        {
+            highDensityEquipment.Sockets.Single(),
+            new Hero.Voxel.Tool.CompiledSocket(
+                "Grip.Primary",
+                "Staff",
+                new Hero.Voxel.Tool.CompiledTransform(
+                    new Hero.Voxel.Tool.Int3(0, 2, 0)))
+        }
+    };
+StoreEngine.ValidateEquipmentCompositionFrame(
+    equipmentWithReferenceTarget,
+    EquipmentManifest().Attachment!);
+Require(
+    ModelFoundation.ResolveInterfaces(
+            EquipmentManifest(),
+            equipmentWithReferenceTarget)
+        .Single().Frame == "Mount",
+    "additional equipment target sockets must not become attachment anchors or compatibility interfaces");
+
+ExpectFailure(
+    () => StoreEngine.ValidateEquipmentCompositionFrame(
+        equipmentWithReferenceTarget with
+        {
+            Sockets = new[]
+            {
+                highDensityEquipment.Sockets.Single(),
+                new Hero.Voxel.Tool.CompiledSocket(
+                    "Mount",
+                    "Staff",
+                    new Hero.Voxel.Tool.CompiledTransform(
+                        new Hero.Voxel.Tool.Int3(0, 2, 0)))
+            }
+        },
+        EquipmentManifest().Attachment!),
+    "socket names must be unique");
+
+
 var variantEquipment = highDensityEquipment with
 {
     Animations = RequiredSemanticClips(
@@ -4539,6 +4705,22 @@ var articulatedBody = new Hero.Voxel.Tool.VoxelCompilation(
 ExpectFailure(
     () => StoreEngine.ValidateRigidBodyAvatar(articulatedBody),
     "exactly one authored part named 'Body'");
+StoreEngine.ValidateCompiledRequiredParts(
+    new ReferenceContract
+    {
+        Version = 3,
+        RequiredParts = new List<string> { "Body" }
+    },
+    articulatedBody);
+ExpectFailure(
+    () => StoreEngine.ValidateCompiledRequiredParts(
+        new ReferenceContract
+        {
+            Version = 3,
+            RequiredParts = new List<string> { "Body", "Missing.Part" }
+        },
+        articulatedBody),
+    "missing accepted RequiredParts");
 
 StorePolicy activePolicy = ContractYaml.Load<StorePolicy>(
     Path.Combine(repositoryRoot, "Store", "policy.yaml"));
@@ -4558,6 +4740,41 @@ Require(
         resolution.Root,
         resolution.Lock.Workflow.Replace('/', Path.DirectorySeparatorChar))),
     "provider workflow did not resolve");
+Require(
+    PoseWorkflow.ResolvePoseAuthorityRevision(resolution.Lock) ==
+        (string.IsNullOrWhiteSpace(resolution.Lock.PoseAuthorityRevision)
+            ? resolution.Lock.HeroStudioRevision
+            : resolution.Lock.PoseAuthorityRevision),
+    "provider pose authority revision did not resolve");
+
+string workflowHashRoot = TempRoot();
+try
+{
+    string oldWorkflow = Path.Combine(workflowHashRoot, "old-workflow.md");
+    string flatWorkflow = Path.Combine(workflowHashRoot, "flat-workflow.md");
+    string semanticWorkflow = Path.Combine(workflowHashRoot, "semantic-workflow.md");
+    File.WriteAllText(
+        oldWorkflow,
+        "run Packages/hero.studio.voxel/hero.voxel/Tool~/Hero.Voxel.Tool\nkeep-rule");
+    File.WriteAllText(
+        flatWorkflow,
+        "run Packages/hero.studio.voxel/Tool~/Hero.Voxel.Tool\nkeep-rule");
+    File.WriteAllText(
+        semanticWorkflow,
+        "run Packages/hero.studio.voxel/Tool~/Hero.Voxel.Tool\nchanged-rule");
+    Require(
+        HeroVoxelProvider.HashWorkflowFile(oldWorkflow) ==
+        HeroVoxelProvider.HashWorkflowFile(flatWorkflow),
+        "nested and flattened Hero.Voxel package paths must share semantic workflow authority");
+    Require(
+        HeroVoxelProvider.HashWorkflowFile(flatWorkflow) !=
+        HeroVoxelProvider.HashWorkflowFile(semanticWorkflow),
+        "non-path workflow changes must change semantic workflow authority");
+}
+finally
+{
+    Directory.Delete(workflowHashRoot, true);
+}
 
 string missingProviderRoot = TempRoot();
 try
@@ -5603,6 +5820,11 @@ try
                 fixtureName + Path.GetFileName(sourcePath)["Sword02".Length..]);
             File.Move(sourcePath, renamed, true);
         }
+        string copiedPoseOverride = Path.Combine(
+            sourceRoot,
+            fixtureName + ".pose-overrides.yaml");
+        if (File.Exists(copiedPoseOverride))
+            File.Delete(copiedPoseOverride);
         string manifestPath = Path.Combine(fixtureRoot, "asset.yaml");
         string manifest = File.ReadAllText(manifestPath)
             .Replace(
@@ -5934,6 +6156,7 @@ finally
     DeleteTree(sampleIsolationRoot);
 }
 
+RunOwnedPartReferenceContractTests();
 PoseLibraryTests.Run(repositoryRoot);
 PoseVisualReviewTests.Run();
 PoseWorkflowIntegrationTests.Run(repositoryRoot);

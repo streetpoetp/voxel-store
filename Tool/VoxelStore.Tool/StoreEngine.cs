@@ -74,10 +74,15 @@ public sealed record ReferenceStyleAuthority(
     IReadOnlyList<string> CommonReferencePaths,
     IReadOnlyList<string> KindReferencePaths,
     IReadOnlyList<string> Traits);
+public sealed record AssetPartReferenceProjection(
+    string RootPartName,
+    string PartAnchor,
+    string TargetSocket);
 public sealed record AssetInterfaceProjection(
     string Capability,
     string Side,
-    string Frame);
+    string Frame,
+    IReadOnlyList<AssetPartReferenceProjection>? PartReferences = null);
 
 public sealed class AssetHealth
 {
@@ -90,6 +95,7 @@ public sealed class AssetHealth
     public string Presentation { get; set; } = "pose-authored";
     public List<AssetInterfaceProjection> ParentSockets { get; } = new();
     public List<AssetInterfaceProjection> ChildAnchors { get; } = new();
+    public List<string> SocketFrames { get; } = new();
     public string? AttachmentCapability { get; set; }
     public string? AttachmentSide { get; set; }
     public string? AttachmentAnchor { get; set; }
@@ -154,6 +160,7 @@ public sealed record PreviewPlanUnit(
     IReadOnlyList<string>? Traits = null,
     IReadOnlyList<AssetInterfaceProjection>? ParentSockets = null,
     IReadOnlyList<AssetInterfaceProjection>? ChildAnchors = null,
+    IReadOnlyList<string>? SocketFrames = null,
     string? ProviderRevision = null,
     string? ProviderWorkflowSha256 = null);
 public sealed class PreviewPlan
@@ -186,7 +193,7 @@ public sealed class StoreEngine
     private const string CompatibilityEvidenceConvention =
         "profile-independent-motion-pairs.v5";
     private const string GeneralCompatibilityEvidenceConvention =
-        "generic-interface-pairs.v1";
+        "generic-interface-pairs.v2";
 
     public StoreEngine(string root, string? providerRoot = null)
     {
@@ -921,6 +928,13 @@ public sealed class StoreEngine
                      StringComparer.Ordinal))
         {
             AssetHealth child = healthById[id];
+            VoxelCompilation childCompilation = context.Compile(
+                    byId[id],
+                    allowProvisional: true)
+                .Compilation;
+            HashSet<string> childSocketFrames = childCompilation.Sockets
+                .Select(socket => socket.Name)
+                .ToHashSet(StringComparer.Ordinal);
             if (child.ChildAnchors.Count == 0 ||
                 healthById.Values.Any(parent =>
                     !string.Equals(
@@ -929,7 +943,8 @@ public sealed class StoreEngine
                         StringComparison.Ordinal) &&
                     HasCompatiblePreviewInterface(
                         parent,
-                        child)))
+                        child,
+                        childSocketFrames)))
                 continue;
 
             bool resolved = false;
@@ -950,7 +965,8 @@ public sealed class StoreEngine
                 if (!peerHealth.BasePublished ||
                     !HasCompatiblePreviewInterface(
                         peerHealth,
-                        child))
+                        child,
+                        childSocketFrames))
                     continue;
 
                 peerHealth.Published = true;
@@ -1046,6 +1062,12 @@ public sealed class StoreEngine
          select socket)
         .Any();
 
+    internal static bool HasCompatiblePreviewInterface(
+        AssetHealth parent,
+        AssetHealth child,
+        IReadOnlySet<string> childSocketFrames) =>
+        HasCompatiblePreviewInterface(parent, child);
+
     internal static PreviewPlan CreatePreviewPlan(
         string root,
         IReadOnlyList<AssetRecord> assets,
@@ -1112,6 +1134,7 @@ public sealed class StoreEngine
                         x.Traits.ToArray(),
                         x.ParentSockets.ToArray(),
                         x.ChildAnchors.ToArray(),
+                        x.SocketFrames.ToArray(),
                         providerResolution?.Lock.HeroStudioRevision,
                         providerResolution?.Lock.WorkflowSha256);
                 })
@@ -1611,7 +1634,8 @@ public sealed class StoreEngine
             PoseProfilesSha256 =
                 policy.AuthoritySha256(
                     asset.Manifest),
-            HeroStudioRevision = provider.Lock.HeroStudioRevision,
+            HeroStudioRevision =
+                PoseWorkflow.ResolvePoseAuthorityRevision(provider.Lock),
             HeroVoxelWorkflowSha256 = provider.Lock.WorkflowSha256,
             CaptureReportSha256 =
                 visualReview?.CaptureReportSha256 ??
@@ -1902,12 +1926,9 @@ public sealed class StoreEngine
 
             ReferenceContract reference = ContractYaml.Load<ReferenceContract>(
                 Path.Combine(asset.ReferenceDirectory, "reference.yaml"));
-            string[] expectedParts = reference.RequiredParts.OrderBy(x => x, StringComparer.Ordinal).ToArray();
-            string[] compiledParts = compiled.Compilation.Parts.Select(x => x.Name)
-                .OrderBy(x => x, StringComparer.Ordinal).ToArray();
-            if (!expectedParts.SequenceEqual(compiledParts, StringComparer.Ordinal))
-                throw new InvalidDataException(
-                    "Compiled rigid parts do not exactly match the accepted RequiredParts reference contract.");
+            ValidateCompiledRequiredParts(
+                reference,
+                compiled.Compilation);
             ValidateGeneratedArtifacts(
                 asset,
                 compiled);
@@ -2094,6 +2115,27 @@ public sealed class StoreEngine
                 "Target, provenance, fidelity, Composition, and Part mappings must resolve to unique files.");
 
         return contract;
+    }
+
+    internal static void ValidateCompiledRequiredParts(
+        ReferenceContract reference,
+        VoxelCompilation compilation)
+    {
+        ArgumentNullException.ThrowIfNull(reference);
+        ArgumentNullException.ThrowIfNull(compilation);
+        var compiled = compilation.Parts
+            .Select(part => part.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        string[] missing = reference.RequiredParts
+            .Where(part => !compiled.Contains(part))
+            .OrderBy(part => part, StringComparer.Ordinal)
+            .ToArray();
+        if (missing.Length != 0)
+        {
+            throw new InvalidDataException(
+                "Compiled assembly is missing accepted RequiredParts: " +
+                string.Join(", ", missing));
+        }
     }
 
     internal ReferenceTargetProvenance ValidateTargetProvenance(AssetRecord asset)
@@ -2530,7 +2572,7 @@ public sealed class StoreEngine
         }
         if (!string.Equals(
                 evidence.HeroStudioRevision,
-                provider.Lock.HeroStudioRevision,
+                PoseWorkflow.ResolvePoseAuthorityRevision(provider.Lock),
                 StringComparison.Ordinal) ||
             !string.Equals(
                 evidence.HeroVoxelWorkflowSha256,
@@ -2833,6 +2875,80 @@ public sealed class StoreEngine
         return Convert.ToHexString(
                 SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())))
             .ToLowerInvariant();
+    }
+
+    internal static string BuildOwnedPartReferenceContractSha256(
+        IEnumerable<ModelPhysicalInterface> parentSockets,
+        VoxelCompilation childCompilation)
+    {
+        var builder = new StringBuilder();
+        Dictionary<string, CompiledSocket> childSockets =
+            childCompilation.Sockets.ToDictionary(
+                socket => socket.Name,
+                StringComparer.Ordinal);
+
+        foreach (ModelPhysicalInterface parentSocket in parentSockets
+                     .Where(socket => socket.IsParentSocket)
+                     .GroupBy(socket => socket.Frame, StringComparer.Ordinal)
+                     .Select(group => group.First())
+                     .OrderBy(socket => socket.Frame, StringComparer.Ordinal))
+        {
+            builder.Append("parentSocket=")
+                .Append(parentSocket.Frame)
+                .Append('\n');            foreach (ModelOwnedPartReference reference in
+                     parentSocket.PartReferences
+                         .OrderBy(
+                             item => item.RootPartName,
+                             StringComparer.Ordinal)
+                         .ThenBy(
+                             item => item.PartAnchor,
+                             StringComparer.Ordinal)
+                         .ThenBy(
+                             item => item.TargetSocket,
+                             StringComparer.Ordinal))
+            {
+                builder.Append("reference=")
+                    .Append(reference.RootPartName).Append('|')
+                    .Append(reference.PartAnchor).Append('|')
+                    .Append(reference.TargetSocket);
+                if (childSockets.TryGetValue(
+                        reference.TargetSocket,
+                        out CompiledSocket? target))
+                {
+                    builder.Append('|')
+                        .Append(target.ParentName)
+                        .Append('|');
+                    AppendCompiledTransform(builder, target.Transform);
+                }
+                else
+                {
+                    builder.Append("|missing");
+                }
+                builder.Append('\n');            }
+        }
+
+        return Convert.ToHexString(
+                SHA256.HashData(
+                    Encoding.UTF8.GetBytes(builder.ToString())))
+            .ToLowerInvariant();
+    }
+
+    private static void AppendCompiledTransform(
+        StringBuilder builder,
+        CompiledTransform transform)
+    {
+        builder.Append(transform.Translation.X).Append(',')
+            .Append(transform.Translation.Y).Append(',')
+            .Append(transform.Translation.Z).Append('|')
+            .Append(transform.Rotation.X.ToString(
+                "R",
+                CultureInfo.InvariantCulture)).Append(',')
+            .Append(transform.Rotation.Y.ToString(
+                "R",
+                CultureInfo.InvariantCulture)).Append(',')
+            .Append(transform.Rotation.Z.ToString(
+                "R",
+                CultureInfo.InvariantCulture));
     }
 
     private List<CompatibilityResult> EvaluateCompatibility(
@@ -3305,6 +3421,10 @@ public sealed class StoreEngine
                 string expectedEvidence = JsonSerializer.Serialize(new
                 {
                     convention = GeneralCompatibilityEvidenceConvention,
+                    partReferenceContractSha256 =
+                        BuildOwnedPartReferenceContractSha256(
+                            interfacePairs.Select(pair => pair.Parent),
+                            childCompilation),
                     provider = new
                     {
                         heroStudioRevision = providerResolution.Lock.HeroStudioRevision,
@@ -3565,22 +3685,52 @@ public sealed class StoreEngine
                 "Equipment root part must remain the untransformed assembly origin.");
         }
 
-        if (compilation.Sockets.Count != 1)
-            throw new InvalidDataException("Equipment must declare exactly one Mount socket.");
-        CompiledSocket mount = compilation.Sockets[0];
-        if (!string.Equals(mount.Name, attachment.Anchor, StringComparison.Ordinal) ||
-            !string.Equals(mount.Name, "Mount", StringComparison.Ordinal) ||
-            !string.Equals(mount.ParentName, part.Name, StringComparison.Ordinal))
+        if (compilation.Sockets.Count == 0)
         {
             throw new InvalidDataException(
-                "Equipment Mount socket must match attachment.anchor and be parented to the root part.");
+                "Equipment must declare its authoritative Mount socket.");
         }
+        if (compilation.Sockets
+                .Select(socket => socket.Name)
+                .Distinct(StringComparer.Ordinal)
+                .Count() !=
+            compilation.Sockets.Count)
+        {
+            throw new InvalidDataException(
+                "Equipment socket names must be unique.");
+        }
+        if (compilation.Sockets.Any(socket =>
+                !string.Equals(
+                    socket.ParentName,
+                    part.Name,
+                    StringComparison.Ordinal)))
+        {
+            throw new InvalidDataException(
+                "Single-part equipment sockets must be parented to the root part.");
+        }
+
+        CompiledSocket[] mountMatches = compilation.Sockets
+            .Where(socket =>
+                string.Equals(
+                    socket.Name,
+                    attachment.Anchor,
+                    StringComparison.Ordinal) &&
+                string.Equals(
+                    socket.Name,
+                    "Mount",
+                    StringComparison.Ordinal))
+            .ToArray();
+        if (mountMatches.Length != 1)
+        {
+            throw new InvalidDataException(
+                "Equipment must declare exactly one authoritative Mount matching attachment.anchor.");
+        }
+        CompiledSocket mount = mountMatches[0];
         if (!Near(mount.Transform.Translation, part.Pivot))
         {
             throw new InvalidDataException(
                 "Current single-part equipment Mount position must coincide with the authored part pivot.");
         }
-
     }
 
     internal static CompatibilityPoseEvaluation EvaluateCompatibilityPose(
@@ -3758,19 +3908,36 @@ public sealed class StoreEngine
     {
         health.ParentSockets.Clear();
         health.ChildAnchors.Clear();
+        health.SocketFrames.Clear();
+        health.SocketFrames.AddRange(
+            compilation.Sockets
+                .Select(socket => socket.Name)
+                .OrderBy(name => name, StringComparer.Ordinal));
         foreach (ModelPhysicalInterface item in
                  ModelFoundation.ResolveInterfaces(manifest, compilation))
         {
-            var projection = new AssetInterfaceProjection(
-                item.Capability,
-                item.Side,
-                item.Frame);
+            AssetInterfaceProjection projection =
+                ProjectInterface(item);
             if (item.IsParentSocket)
                 health.ParentSockets.Add(projection);
             else
                 health.ChildAnchors.Add(projection);
         }
     }
+
+    internal static AssetInterfaceProjection ProjectInterface(
+        ModelPhysicalInterface item) =>
+        new(
+            item.Capability,
+            item.Side,
+            item.Frame,
+            item.PartReferences
+                .Select(reference =>
+                    new AssetPartReferenceProjection(
+                        reference.RootPartName,
+                        reference.PartAnchor,
+                        reference.TargetSocket))
+                .ToArray());
 
     internal static IReadOnlyList<string> ResolveCompatibleSlotNames(
         VoxelCompilation compilation,

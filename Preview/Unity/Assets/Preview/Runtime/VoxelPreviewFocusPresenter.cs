@@ -42,14 +42,14 @@ namespace VoxelStore.Preview.Runtime
         private VoxelPreviewCatalog _catalog;
         private VoxelPreviewModel _model;
         private VoxelPreviewModel _inspectedModel;
-        private VoxelActorInstance _actor;
+        private VoxelCompositeInstance _actor;
         private VoxelRenderInstance _rootInstance;
         private VoxelRenderInstance[] _socketInstances =
             Array.Empty<VoxelRenderInstance>();
         private VoxelPreviewModel[] _socketModels =
             Array.Empty<VoxelPreviewModel>();
-        private VoxelActorBindingId[] _socketBindings =
-            Array.Empty<VoxelActorBindingId>();
+        private VoxelCompositeBindingId[] _socketBindings =
+            Array.Empty<VoxelCompositeBindingId>();
         private VoxelPreviewReferenceMetrics[] _socketMetrics =
             Array.Empty<VoxelPreviewReferenceMetrics>();
         private VoxelPreviewReferenceMetrics _rootMetrics;
@@ -71,6 +71,8 @@ namespace VoxelStore.Preview.Runtime
         public int StructuralTargetIndex => _structuralTargetIndex;
         public int RenderInstanceCount => _instances.Count;
         public int BindingCount => _actor != null ? _actor.BindingCount : 0;
+        public int RootPartReferenceCount =>
+            _actor != null ? _actor.RootPartReferenceCount : 0;
         public bool HasReferenceMetrics => _actor != null;
         public VoxelPreviewReferenceMetrics ReferenceMetrics
         {
@@ -107,7 +109,7 @@ namespace VoxelStore.Preview.Runtime
             try
             {
                 _rootInstance = Spawn(model.Assembly, model.Animation);
-                _actor = new VoxelActorInstance(_rootInstance);
+                _actor = new VoxelCompositeInstance(_rootInstance);
                 _actor.SetWorldTransform(
                     Vector3.zero,
                     Quaternion.identity,
@@ -117,7 +119,7 @@ namespace VoxelStore.Preview.Runtime
                 int socketCount = model.RootSockets?.Length ?? 0;
                 _socketInstances = new VoxelRenderInstance[socketCount];
                 _socketModels = new VoxelPreviewModel[socketCount];
-                _socketBindings = new VoxelActorBindingId[socketCount];
+                _socketBindings = new VoxelCompositeBindingId[socketCount];
                 _socketMetrics = new VoxelPreviewReferenceMetrics[socketCount];
                 SelectInspectionTarget(0);
                 Refresh();
@@ -161,10 +163,30 @@ namespace VoxelStore.Preview.Runtime
                 VoxelRenderInstance child =
                     Spawn(childModel.Assembly, childModel.Animation);
                 VoxelPreviewReferenceMetrics metrics = CaptureMetrics(child);
-                VoxelActorBindingId binding = _actor.Attach(
+                VoxelCompositeBindingId binding = _actor.Attach(
                     child,
                     sockets[socketIndex].Frame,
                     choice.ChildAnchorFrame);
+                try
+                {
+                    foreach (VoxelPreviewPartReference reference in
+                             choice.PartReferences ??
+                             Array.Empty<VoxelPreviewPartReference>())
+                    {
+                        _actor.SetRootPartReference(
+                            reference.RootPartName,
+                            reference.RootPartAnchorFrame,
+                            binding,
+                            reference.TargetSocketFrame);
+                    }
+                }
+                catch
+                {
+                    _actor.Remove(binding);
+                    _instances.Remove(child);
+                    child.Dispose();
+                    throw;
+                }
                 _socketInstances[socketIndex] = child;
                 _socketModels[socketIndex] = childModel;
                 _socketBindings[socketIndex] = binding;
@@ -220,7 +242,7 @@ namespace VoxelStore.Preview.Runtime
                     nameof(planned));
             }
 
-            VoxelActorResolvedClip resolved =
+            VoxelModelResolvedClip resolved =
                 _activeTrack.ResolveRequired(new[] { planned.Name });
             if (!string.Equals(
                     resolved.Clip.Name,
@@ -265,7 +287,7 @@ namespace VoxelStore.Preview.Runtime
             float speed = _activeTrack.Speed;
             bool playing = _activeTrack.IsPlaying;
             bool loop = _activeTrack.EffectiveLoop;
-            VoxelActorResolvedClip activeClip = _activeTrack.SelectedClip;
+            VoxelModelResolvedClip activeClip = _activeTrack.SelectedClip;
 
             try
             {
@@ -369,7 +391,7 @@ namespace VoxelStore.Preview.Runtime
             _rootInstance = null;
             _socketInstances = Array.Empty<VoxelRenderInstance>();
             _socketModels = Array.Empty<VoxelPreviewModel>();
-            _socketBindings = Array.Empty<VoxelActorBindingId>();
+            _socketBindings = Array.Empty<VoxelCompositeBindingId>();
             _socketMetrics = Array.Empty<VoxelPreviewReferenceMetrics>();
             _rootMetrics = default;
             _structuralTargetIndex = 0;
@@ -426,7 +448,7 @@ namespace VoxelStore.Preview.Runtime
 
         private static void RestoreTrack(
             VoxelModelAnimationTrack track,
-            VoxelActorResolvedClip clip,
+            VoxelModelResolvedClip clip,
             float phase,
             float speed,
             bool loop,

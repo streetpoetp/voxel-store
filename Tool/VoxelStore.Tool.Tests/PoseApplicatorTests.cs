@@ -94,6 +94,231 @@ internal static class PoseApplicatorTests
             new Vector3(2, 1, 1),
             "general model retains authored Body pivot");
 
+        VoxelSpecDocument multipartModelSpec = Fixture(1, 8);
+        multipartModelSpec.Parts!.Add(
+            new PartSpec
+            {
+                Part = "Hand.Right",
+                Parent = "Body",
+                Transform = new TransformSpec
+                {
+                    Translate = new[] { 3, 1, 3 }
+                },
+                Pivot = new float[] { 0, 0, 0 },
+                Voxels = new()
+                {
+                    new PrimitiveSpec
+                    {
+                        Box = new BoxSpec
+                        {
+                            Min = new[] { 0, 0, 0 },
+                            Size = new[] { 2, 2, 2 },
+                            Color = "stone"
+                        }
+                    }
+                }
+            });
+        VoxelCompilation multipartModelCompiled =
+            VoxelSpecCompiler.Compile(
+                multipartModelSpec,
+                palette);
+        PoseGeometry multipartGeometry =
+            PoseGeometry.Resolve(
+                model,
+                multipartModelCompiled);
+        Require(
+            multipartGeometry.PartName == "Body" &&
+            multipartGeometry.PartIndex ==
+                multipartModelCompiled.Parts
+                    .Select((part, index) => (part, index))
+                    .Single(item => item.part.Name == "Body")
+                    .index,
+            "multipart general model pose authority must resolve canonical Body by assembly identity rather than part count/order");
+
+        var missingOrigin = new VoxelCompilation(
+            "MissingOrigin",
+            8,
+            multipartModelCompiled.Palette,
+            multipartModelCompiled.Parts,
+            multipartModelCompiled.Sockets,
+            multipartModelCompiled.Animations);
+        ExpectInvalid(
+            () => PoseGeometry.Resolve(model, missingOrigin),
+            "assemblyOrigin Body");
+
+        VoxelSpecDocument transformedRootSpec = Fixture(1, 8);
+        transformedRootSpec.Parts![0].Transform =
+            new TransformSpec { Translate = new[] { 1, 0, 0 } };
+        ExpectInvalid(
+            () => PoseGeometry.Resolve(
+                model,
+                VoxelSpecCompiler.Compile(
+                    transformedRootSpec,
+                    palette)),
+            "untransformed Body root");
+
+        VoxelSpecDocument singleEquivalent = new()
+        {
+            Name = "SingleEquivalent",
+            VoxelsPerUnit = 8,
+            AssemblyOrigin = new AssemblyOriginSpec { Part = "Body" },
+            Parts = new()
+            {
+                new PartSpec
+                {
+                    Part = "Body",
+                    Pivot = new float[] { 0, 0, 0 },
+                    Voxels = new()
+                    {
+                        new PrimitiveSpec
+                        {
+                            Box = new BoxSpec
+                            {
+                                Min = new[] { 0, 0, 0 },
+                                Size = new[] { 4, 4, 4 },
+                                Color = "stone"
+                            }
+                        },
+                        new PrimitiveSpec
+                        {
+                            Box = new BoxSpec
+                            {
+                                Min = new[] { 4, 0, 0 },
+                                Size = new[] { 2, 2, 2 },
+                                Color = "stone"
+                            }
+                        }
+                    }
+                }
+            }
+        };
+        VoxelSpecDocument multipartEquivalent = new()
+        {
+            Name = "MultipartEquivalent",
+            VoxelsPerUnit = 8,
+            AssemblyOrigin = new AssemblyOriginSpec { Part = "Body" },
+            Parts = new()
+            {
+                new PartSpec
+                {
+                    Part = "Body",
+                    Pivot = new float[] { 0, 0, 0 },
+                    Voxels = new()
+                    {
+                        new PrimitiveSpec
+                        {
+                            Box = new BoxSpec
+                            {
+                                Min = new[] { 0, 0, 0 },
+                                Size = new[] { 4, 4, 4 },
+                                Color = "stone"
+                            }
+                        }
+                    }
+                },
+                new PartSpec
+                {
+                    Part = "Hand.Right",
+                    Parent = "Body",
+                    Transform = new TransformSpec
+                    {
+                        Translate = new[] { 4, 0, 0 }
+                    },
+                    Pivot = new float[] { 0, 0, 0 },
+                    Voxels = new()
+                    {
+                        new PrimitiveSpec
+                        {
+                            Box = new BoxSpec
+                            {
+                                Min = new[] { 0, 0, 0 },
+                                Size = new[] { 2, 2, 2 },
+                                Color = "stone"
+                            }
+                        }
+                    }
+                }
+            }
+        };
+        PoseGeometry singleEquivalentGeometry = PoseGeometry.Resolve(
+            model,
+            VoxelSpecCompiler.Compile(singleEquivalent, palette));
+        PoseGeometry multipartEquivalentGeometry = PoseGeometry.Resolve(
+            model,
+            VoxelSpecCompiler.Compile(multipartEquivalent, palette));
+        Near(
+            multipartEquivalentGeometry.Min,
+            singleEquivalentGeometry.Min,
+            "part split preserves occupied minimum");
+        Near(
+            multipartEquivalentGeometry.Max,
+            singleEquivalentGeometry.Max,
+            "part split preserves occupied maximum");
+        Near(
+            multipartEquivalentGeometry.TranslationScaleInVoxels,
+            singleEquivalentGeometry.TranslationScaleInVoxels,
+            "part split preserves pose adaptation scale");
+
+        AnimationClipSpec singleEquivalentClip =
+            PoseApplicator.Materialize(
+                singleEquivalentGeometry,
+                singleEquivalent,
+                palette,
+                resolved);
+        AnimationClipSpec multipartEquivalentClip =
+            PoseApplicator.Materialize(
+                multipartEquivalentGeometry,
+                multipartEquivalent,
+                palette,
+                resolved);
+        Require(
+            singleEquivalentClip.Tracks is { Count: 1 } &&
+            multipartEquivalentClip.Tracks is { Count: 1 } &&
+            singleEquivalentClip.Tracks[0].Part == "Body" &&
+            multipartEquivalentClip.Tracks[0].Part == "Body",
+            "single and multipart models must generate exactly one Body pose track");
+
+        singleEquivalent.Animations = new() { singleEquivalentClip };
+        multipartEquivalent.Animations = new() { multipartEquivalentClip };
+        VoxelCompilation singleEquivalentCompiled =
+            VoxelSpecCompiler.Compile(singleEquivalent, palette);
+        VoxelCompilation multipartEquivalentCompiled =
+            VoxelSpecCompiler.Compile(multipartEquivalent, palette);
+        for (int i = 0; i <= 8; i++)
+        {
+            float phase = i / 8f;
+            VoxelCompiledPoseEvaluation singlePose =
+                VoxelCompiledPoseEvaluator.Evaluate(
+                    singleEquivalentCompiled,
+                    singleEquivalentCompiled.Animations.Single(),
+                    phase);
+            VoxelCompiledPoseEvaluation multipartPose =
+                VoxelCompiledPoseEvaluator.Evaluate(
+                    multipartEquivalentCompiled,
+                    multipartEquivalentCompiled.Animations.Single(),
+                    phase);
+            Near(
+                multipartPose.PartPoses[
+                    multipartEquivalentGeometry.PartIndex].Position,
+                singlePose.PartPoses[
+                    singleEquivalentGeometry.PartIndex].Position,
+                "part split preserves generated Body trajectory");
+            var singleBounds = PoseGeometry.OccupiedBounds(
+                singleEquivalentCompiled,
+                singlePose);
+            var multipartBounds = PoseGeometry.OccupiedBounds(
+                multipartEquivalentCompiled,
+                multipartPose);
+            Near(
+                multipartBounds.Min,
+                singleBounds.Min,
+                "part split preserves animated occupied minimum");
+            Near(
+                multipartBounds.Max,
+                singleBounds.Max,
+                "part split preserves animated occupied maximum");
+        }
+
         var equipment = new AssetManifest
         {
             Id = "fixture.equipment", Kind = "equipment", Attachment = new() { Anchor = "Mount" }
@@ -131,9 +356,12 @@ internal static class PoseApplicatorTests
             return VoxelSpecCompiler.Compile(spec, palette);
         }
         float Lowest(VoxelCompilation compiled, float phase) =>
-            PoseGeometry.OccupiedBounds(compiled.Parts.Single(),
-                VoxelCompiledPoseEvaluator.Evaluate(compiled, compiled.Animations.Single(), phase)
-                    .GetPartVoxelMatrix(0)).Min.Z;
+            PoseGeometry.OccupiedBounds(
+                compiled,
+                VoxelCompiledPoseEvaluator.Evaluate(
+                    compiled,
+                    compiled.Animations.Single(),
+                    phase)).Min.Z;
         void NearScalar(float actual, float expected, string message) =>
             Near(new Vector3(actual), new Vector3(expected), message);
 
@@ -151,6 +379,53 @@ internal static class PoseApplicatorTests
         NearScalar(Lowest(collapsed, 0.75f), collapseGeometry.Min.Z, "grounded terminal hold");
         foreach (float phase in Enumerable.Range(0, 65).Select(i => i / 64f))
             NearScalar(Lowest(collapsed, phase), collapseGeometry.Min.Z, "grounded support at sampled phase");
+
+        VoxelSpecDocument multipartCollapseSpec = Fixture(1, 8);
+        multipartCollapseSpec.Parts!.Add(
+            new PartSpec
+            {
+                Part = "Hand.Right",
+                Parent = "Body",
+                Transform = new TransformSpec
+                {
+                    Translate = new[] { 5, 0, -2 }
+                },
+                Pivot = new float[] { 0, 0, 0 },
+                Voxels = new()
+                {
+                    new PrimitiveSpec
+                    {
+                        Box = new BoxSpec
+                        {
+                            Min = new[] { 0, 0, 0 },
+                            Size = new[] { 2, 2, 2 },
+                            Color = "stone"
+                        }
+                    }
+                }
+            });
+        PoseGeometry multipartCollapseGeometry =
+            PoseGeometry.Resolve(
+                model,
+                VoxelSpecCompiler.Compile(
+                    multipartCollapseSpec,
+                    palette));
+        Require(
+            multipartCollapseGeometry.Min.Z <
+            collapseGeometry.Min.Z,
+            "multipart pose geometry bounds must include occupied child-part cells");
+        VoxelCompilation multipartCollapsed =
+            Apply(
+                multipartCollapseSpec,
+                multipartCollapseGeometry,
+                collapse);
+        foreach (float phase in Enumerable.Range(0, 65).Select(i => i / 64f))
+        {
+            NearScalar(
+                Lowest(multipartCollapsed, phase),
+                multipartCollapseGeometry.Min.Z,
+                "grounded multipart support at sampled phase");
+        }
         var collapsePose = VoxelCompiledPoseEvaluator.Evaluate(collapsed, collapsed.Animations.Single(), 1);
         Near(collapsePose.PartPoses.Single().Scale, Vector3.One, "ground alignment never compresses model");
 
@@ -202,6 +477,30 @@ internal static class PoseApplicatorTests
         }
         Console.WriteLine("PASS: geometry-aware pose composition uses actual occupied bounds, VPU, pivot and Mount");
         Console.WriteLine("PASS: grounded terminal contact, spectral scale and relative equipment release/settle");
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition)
+            throw new InvalidOperationException(message);
+    }
+
+    private static void ExpectInvalid(
+        Action action,
+        string expectedFragment)
+    {
+        try
+        {
+            action();
+            throw new InvalidOperationException(
+                $"Expected invalid-data failure containing '{expectedFragment}'.");
+        }
+        catch (InvalidDataException ex)
+            when (ex.Message.Contains(
+                expectedFragment,
+                StringComparison.Ordinal))
+        {
+        }
     }
 
     private static void Near(Vector3 actual, Vector3 expected, string message)

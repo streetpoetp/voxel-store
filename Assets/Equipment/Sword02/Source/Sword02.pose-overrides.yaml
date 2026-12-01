@@ -1,0 +1,37 @@
+version: 1
+takes:
+  - poseSetId: equipment.blade.core
+    revision: 1
+    poseSetSha256: eb36a8a0893afb722f7eaa53cdd6fab52536d661b4cb11c47eecbabfff7ba982
+    rationale: Sword02 owned-hand-reference pilot releases from the live hand socket during the committed slash and returns to the live reference by the terminal pose without changing shared blade choreography.
+    pose:
+      clip: Slash.DiagonalDown
+      family: Strike
+      duration: 0.62
+      loop: false
+      referenceInfluence:
+        interpolation: smoothstep
+        keys:
+          - { time: 0, value: 1 }
+          - { time: 0.2, value: 1 }
+          - { time: 0.46, value: 0.15 }
+          - { time: 0.72, value: 0.45 }
+          - { time: 1, value: 1 }
+      tracks:
+        - part: Sword
+          position:
+            interpolation: smoothstep
+            keys:
+              - { time: 0, value: [0, 0, 0] }
+              - { time: 0.2, value: [0, 0.59999996, 0.59999996] }
+              - { time: 0.46, value: [1.1999999, 2.7, 0.29999998] }
+              - { time: 0.72, value: [0.59999996, 1.35, 0] }
+              - { time: 1, value: [0, 0, 0] }
+          rotation:
+            interpolation: smoothstep
+            keys:
+              - { time: 0, value: [0, 0, 0] }
+              - { time: 0.2, value: [-18, -12, -8] }
+              - { time: 0.46, value: [46, 28, 18] }
+              - { time: 0.72, value: [18, 10, 8] }
+              - { time: 1, value: [0, 0, 0] }

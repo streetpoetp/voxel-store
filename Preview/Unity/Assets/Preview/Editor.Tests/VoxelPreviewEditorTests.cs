@@ -26,11 +26,86 @@ namespace VoxelStore.Preview.Editor.Tests
         [OneTimeSetUp]
         public void PrepareReviewer()
         {
+            _plan = new PreviewPlanContract
+            {
+                Units = new[]
+                {
+                    new PreviewUnitContract
+                    {
+                        Id = "avatar.skeleton-grunt-01",
+                        Kind = "avatar",
+                        UnitRef = "voxel-store/avatar/skeleton-grunt-01",
+                        SourceBase =
+                            "Assets/Avatars/SkeletonGrunt01/Source/SkeletonGrunt01",
+                        Palette =
+                            "Assets/Avatars/SkeletonGrunt01/Source/SkeletonGrunt01.palette.yaml",
+                        GeneratedVox =
+                            "Assets/Avatars/SkeletonGrunt01/Source/SkeletonGrunt01.generated.vox",
+                        GeneratedAnimation =
+                            "Assets/Avatars/SkeletonGrunt01/Source/SkeletonGrunt01.animation.generated.yaml",
+                        PoseProfile = "avatar.grounded",
+                        Presentation = "pose-authored",
+                        ParentSockets = new[]
+                        {
+                            new PreviewInterfaceContract
+                            {
+                                Capability = "Hand",
+                                Side = "Right",
+                                Frame = "Equip.Hand.Right.0"
+                            }
+                        },
+                        RequiredPoses = new[]
+                        {
+                            new PreviewPoseContract
+                            {
+                                Name = "Idle.ReadyLift",
+                                Loop = true
+                            }
+                        }
+                    },
+                    new PreviewUnitContract
+                    {
+                        Id = "equipment.axe-03",
+                        Kind = "equipment",
+                        UnitRef = "voxel-store/equipment/axe-03",
+                        SourceBase =
+                            "Assets/Equipment/Axe03/Source/Axe03",
+                        Palette =
+                            "Assets/Equipment/Axe03/Source/Axe03.palette.yaml",
+                        GeneratedVox =
+                            "Assets/Equipment/Axe03/Source/Axe03.generated.vox",
+                        GeneratedAnimation =
+                            "Assets/Equipment/Axe03/Source/Axe03.animation.generated.yaml",
+                        PoseProfile = "equipment.heavy",
+                        Presentation = "pose-authored",
+                        ChildAnchors = new[]
+                        {
+                            new PreviewInterfaceContract
+                            {
+                                Capability = "Hand",
+                                Side = "Any",
+                                Frame = "Mount"
+                            }
+                        },
+                        RequiredPoses = new[]
+                        {
+                            new PreviewPoseContract
+                            {
+                                Name = "Idle.Sway",
+                                Loop = true
+                            }
+                        }
+                    }
+                }
+            };
+
+            List<BakedPreviewUnit> baked =
+                PreviewBake.BakeFocused(_plan);
             _catalog =
-                VoxelPreviewPreparation.PrepareCurrent();
-            VoxelPreviewSceneAuthoring
-                .EnsureShellScene();
-            _plan = PreviewPlanClient.Load();
+                VoxelPreviewPreparation.RebuildCatalog(
+                    _plan,
+                    baked);
+            VoxelPreviewSceneAuthoring.EnsureShellScene();
         }
 
         [Test]
@@ -190,6 +265,148 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.IsFalse(
                 sockets.SelectMany(x => x.Choices)
                     .Any(x => x.ChildModelId == parent.Id));
+        }
+
+        [Test]
+        public void OwnedPartReferenceChoiceKeepsCompatibleChildrenAndCarriesSatisfiableReferences()
+        {
+            var parent = new PreviewUnitContract
+            {
+                Id = "model.parent-reference",
+                Kind = "model",
+                ParentSockets = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Hand",
+                        Side = "Right",
+                        Frame = "Equip.Hand.Right.0",
+                        PartReferences = new[]
+                        {
+                            new PreviewPartReferenceContract
+                            {
+                                RootPartName = "Hand.Right",
+                                PartAnchor = "Hand.Right.Anchor",
+                                TargetSocket = "Grip.Primary"
+                            },
+                            new PreviewPartReferenceContract
+                            {
+                                RootPartName = "Hand.Left",
+                                PartAnchor = "Hand.Left.Anchor",
+                                TargetSocket = "Grip.Secondary"
+                            }
+                        }
+                    }
+                }
+            };
+            var good = new PreviewUnitContract
+            {
+                Id = "model.good-child",
+                Kind = "model",
+                ChildAnchors = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Hand",
+                        Side = "Any",
+                        Frame = "Mount"
+                    }
+                },
+                SocketFrames = new[]
+                {
+                    "Grip.Primary",
+                    "Grip.Secondary",
+                    "Mount"
+                }
+            };
+            var missing = new PreviewUnitContract
+            {
+                Id = "model.missing-child",
+                Kind = "model",
+                ChildAnchors = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Hand",
+                        Side = "Any",
+                        Frame = "Mount"
+                    }
+                },
+                SocketFrames = new[]
+                {
+                    "Grip.Primary",
+                    "Grip.Secondaryish",
+                    "Mount"
+                }
+            };
+            var legacy = new PreviewUnitContract
+            {
+                Id = "model.legacy-child",
+                Kind = "model",
+                ChildAnchors = new[]
+                {
+                    new PreviewInterfaceContract
+                    {
+                        Capability = "Hand",
+                        Side = "Any",
+                        Frame = "Mount"
+                    }
+                },
+                SocketFrames = new[] { "Mount" }
+            };
+
+            VoxelPreviewRootSocket socket =
+                VoxelPreviewPreparation.BuildRootSockets(
+                    parent,
+                    new[] { parent, missing, legacy, good }).Single();
+
+            Assert.AreEqual(3, socket.Choices.Length);
+            VoxelPreviewSocketChoice goodChoice = socket.Choices.Single(
+                choice => choice.ChildModelId == "model.good-child");
+            VoxelPreviewSocketChoice missingChoice = socket.Choices.Single(
+                choice => choice.ChildModelId == "model.missing-child");
+            VoxelPreviewSocketChoice legacyChoice = socket.Choices.Single(
+                choice => choice.ChildModelId == "model.legacy-child");
+
+            Assert.AreEqual("Mount", goodChoice.ChildAnchorFrame);
+            Assert.AreEqual(2, goodChoice.PartReferences.Length);
+            Assert.AreEqual(
+                "Hand.Right",
+                goodChoice.PartReferences[0].RootPartName);
+            Assert.AreEqual(
+                "Hand.Right.Anchor",
+                goodChoice.PartReferences[0].RootPartAnchorFrame);
+            Assert.AreEqual(
+                "Grip.Primary",
+                goodChoice.PartReferences[0].TargetSocketFrame);
+            Assert.AreEqual(
+                "Grip.Secondary",
+                goodChoice.PartReferences[1].TargetSocketFrame);
+
+            Assert.AreEqual(1, missingChoice.PartReferences.Length);
+            Assert.AreEqual(
+                "Grip.Primary",
+                missingChoice.PartReferences[0].TargetSocketFrame);
+            Assert.AreEqual(0, legacyChoice.PartReferences.Length);
+
+            Assert.IsTrue(
+                VoxelPreviewPreparation.TryResolveAttachmentBinding(
+                    good,
+                    new[] { parent, good },
+                    out PreviewAttachmentBinding goodBinding));
+            Assert.AreEqual(2, goodBinding.PartReferences.Length);
+            Assert.IsTrue(
+                VoxelPreviewPreparation.TryResolveAttachmentBinding(
+                    missing,
+                    new[] { parent, missing },
+                    out PreviewAttachmentBinding missingBinding));
+            Assert.AreEqual(1, missingBinding.PartReferences.Length);
+            Assert.IsTrue(
+                VoxelPreviewPreparation.TryResolveAttachmentBinding(
+                    legacy,
+                    new[] { parent, legacy },
+                    out PreviewAttachmentBinding legacyBinding));
+            Assert.AreEqual(0, legacyBinding.PartReferences.Length);
         }
 
         [Test]
@@ -1096,6 +1313,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 "enable: 0",
                 settings);
         }
+
 
         private static List<BakedPreviewUnit> BakedFromCatalog(
             PreviewPlanContract plan,

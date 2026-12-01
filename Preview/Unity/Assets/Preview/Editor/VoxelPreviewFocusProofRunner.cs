@@ -1711,7 +1711,7 @@ namespace VoxelStore.Preview.Editor
             controller.SetContentAuto(true);
             controller.SetAutoNextModel(true);
             string model = controller.CurrentModelId;
-            VoxelActorResolvedClip selected =
+            VoxelModelResolvedClip selected =
                 controller.Session.ActiveTrack.SelectedClip;
             float delta = selected.Loop
                 ? selected.Duration * 2f + 0.01f
@@ -1771,7 +1771,7 @@ namespace VoxelStore.Preview.Editor
             }
 
             string content = controller.CurrentContentLabel;
-            VoxelActorResolvedClip? childSelected =
+            VoxelModelResolvedClip? childSelected =
                 controller.Session.ActiveTrack?.SelectedClip;
             delta = childSelected.HasValue
                 ? (childSelected.Value.Loop
