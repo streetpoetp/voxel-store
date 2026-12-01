@@ -421,6 +421,55 @@ internal static class GeneralModelFoundationTests
             return VoxelSpecCompiler.Compile(spec, palette);
         }
 
+        VoxelCompilation CompileSplitVisualEnvelope(float rootPivotY)
+        {
+            var spec = new VoxelSpecDocument
+            {
+                Name = "SplitVisualEnvelopeFixture",
+                VoxelsPerUnit = 8,
+                AssemblyOrigin = new AssemblyOriginSpec { Part = "Body" },
+                Parts = new()
+                {
+                    new PartSpec
+                    {
+                        Part = "Body",
+                        Pivot = new float[] { 2, rootPivotY, 0 },
+                        Voxels = new()
+                        {
+                            new PrimitiveSpec
+                            {
+                                Box = new BoxSpec
+                                {
+                                    Min = new[] { 0, 0, 0 },
+                                    Size = new[] { 4, 1, 8 },
+                                    Color = "stone"
+                                }
+                            }
+                        }
+                    },
+                    new PartSpec
+                    {
+                        Part = "UpperLimb.Right",
+                        Parent = "Body",
+                        Pivot = new float[] { 2, 1, 0 },
+                        Voxels = new()
+                        {
+                            new PrimitiveSpec
+                            {
+                                Box = new BoxSpec
+                                {
+                                    Min = new[] { 0, 0, 0 },
+                                    Size = new[] { 4, 2, 1 },
+                                    Color = "stone"
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            return VoxelSpecCompiler.Compile(spec, palette);
+        }
+
         ModelFoundation.ValidateGeneralRoot(
             Compile(
                 "Body",
@@ -431,6 +480,8 @@ internal static class GeneralModelFoundationTests
                 "Base",
                 new float[] { 2, 1, 0 },
                 multipart: true));
+        ModelFoundation.ValidateGeneralRoot(
+            CompileSplitVisualEnvelope(rootPivotY: 1f));
 
         ExpectInvalid(
             () => ModelFoundation.ValidateGeneralRoot(
@@ -438,6 +489,10 @@ internal static class GeneralModelFoundationTests
                     "Body",
                     new float[] { 0, 0, 0 },
                     multipart: false)),
+            "canonical bottom-center");
+        ExpectInvalid(
+            () => ModelFoundation.ValidateGeneralRoot(
+                CompileSplitVisualEnvelope(rootPivotY: 0.5f)),
             "canonical bottom-center");
         ExpectInvalid(
             () => ModelFoundation.ValidateGeneralRoot(

@@ -376,6 +376,7 @@ Every newly populated general model SHALL publish a stable assembly origin and r
 #### Scenario: Legitimate multipart model is authored
 - **WHEN** a reusable model requires multiple authored parts for generic composition or motion
 - **THEN** publication still requires one explicit assembly origin/root authority and does not require collapsing valid multipart structure into one rigid part
+- **AND** canonical root-pivot validation derives horizontal center and grounded minimum from the complete assembled occupied bounds in bind pose rather than from root-part-only geometry
 
 ### Requirement: Sealed evidence is checkout-portable for repository text
 Reference and proof evidence SHALL preserve content identity across Git checkout line-ending representation for repository text files while retaining byte-exact identity for binary files. Seal generation and verification SHALL use the same canonical evidence-hash rules.
@@ -640,8 +641,12 @@ Owned-part reference declarations SHALL be validated against current source hier
 For target-driven reusable models, every declared `RequiredParts` id SHALL exist in the compiled assembly and retain exactly one accepted Part Sheet, while additional owned rigid child parts MAY exist under the same model identity when accepted Composition/Product Target/fidelity evidence governs the complete assembled visual.
 
 #### Scenario: Body reference authority covers owned hand split
-- **WHEN** an accepted humanoid reference package declares `RequiredParts: [Body]` and the compiled v4 model splits existing hand geometry into owned child parts without changing the intended assembled visual
-- **THEN** publication accepts the rigid child parts without requiring fabricated standalone hand Part Sheets
+- **WHEN** an existing accepted humanoid package previously split only hand geometry into owned child parts under `RequiredParts: [Body]`
+- **THEN** migration to the upper-limb partition does not require new standalone limb Part Sheets or a new reference-authority model
+
+#### Scenario: Body reference authority covers owned upper-limb split
+- **WHEN** an accepted humanoid reference package declares `RequiredParts: [Body]` and the compiled v4 model moves existing shoulder-through-hand geometry into `UpperLimb.Left` and/or `UpperLimb.Right` without changing the intended assembled visual
+- **THEN** publication accepts those rigid owned upper-limb parts without requiring fabricated standalone upper-limb Part Sheets
 - **AND** the Composition Sheet, Product Target, fidelity evidence, and `Body` Part Sheet remain the visual construction authority for the assembled model
 
 #### Scenario: Declared required part is missing from compilation

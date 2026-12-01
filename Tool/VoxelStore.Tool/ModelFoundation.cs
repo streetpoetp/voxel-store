@@ -314,19 +314,18 @@ internal static class ModelFoundation
             throw new InvalidDataException(
                 "General model assemblyOrigin root part must contain voxel geometry.");
 
-        int minX = root.Voxels.Min(voxel => voxel.X);
-        int maxX = root.Voxels.Max(voxel => voxel.X);
-        int minY = root.Voxels.Min(voxel => voxel.Y);
-        int maxY = root.Voxels.Max(voxel => voxel.Y);
-        int minZ = root.Voxels.Min(voxel => voxel.Z);
+        VoxelCompiledPoseEvaluation bind =
+            VoxelCompiledPoseEvaluator.Evaluate(compilation, null, 0f);
+        var occupied = PoseGeometry.OccupiedBounds(compilation, bind);
         var expectedPivot = new Float3(
-            (minX + maxX + 1) / 2f,
-            (minY + maxY + 1) / 2f,
-            minZ);
-        if (root.Pivot != expectedPivot)
+            root.Pivot.X + (occupied.Min.X + occupied.Max.X) / 2f,
+            root.Pivot.Y + (occupied.Min.Y + occupied.Max.Y) / 2f,
+            root.Pivot.Z + occupied.Min.Z);
+        if (!NearlyEqual(root.Pivot, expectedPivot))
         {
             throw new InvalidDataException(
                 $"General model root pivot must be canonical bottom-center " +
+                $"of complete assembled occupied bounds " +
                 $"[{expectedPivot.X}, {expectedPivot.Y}, {expectedPivot.Z}], " +
                 $"actual=[{root.Pivot.X}, {root.Pivot.Y}, {root.Pivot.Z}].");
         }
@@ -338,6 +337,11 @@ internal static class ModelFoundation
                 "Standalone general model must use the canonical root part name 'Body'.");
         }
     }
+
+    private static bool NearlyEqual(Float3 left, Float3 right) =>
+        MathF.Abs(left.X - right.X) <= 0.0001f &&
+        MathF.Abs(left.Y - right.Y) <= 0.0001f &&
+        MathF.Abs(left.Z - right.Z) <= 0.0001f;
 
     private static void ValidateInterfaces(
         AssetInterfaces? interfaces,

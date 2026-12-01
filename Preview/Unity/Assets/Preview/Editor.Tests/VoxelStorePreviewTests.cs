@@ -914,6 +914,116 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
+        public void BoneSentinelUpperLimbFollowsSword02GripThroughProviderComposite()
+        {
+            PreviewPlanContract plan = PreviewPlanClient.Load(
+                new[]
+                {
+                    "model.bone-sentinel-01",
+                    "equipment.sword-02"
+                });
+            List<BakedPreviewUnit> baked = PreviewBake.BakeFocused(plan);
+            BakedPreviewUnit rootUnit = baked.Single(
+                x => x.Unit.Id == "model.bone-sentinel-01");
+            BakedPreviewUnit swordUnit = baked.Single(
+                x => x.Unit.Id == "equipment.sword-02");
+            PreviewInterfaceContract rightSocket = rootUnit.Unit.ParentSockets.Single(
+                x => x.Frame == "Equip.Hand.Right.0");
+            PreviewPartReferenceContract reference = rightSocket.PartReferences.Single();
+
+            Assert.AreEqual("UpperLimb.Right", reference.RootPartName);
+            Assert.AreEqual("Hand.Right.Anchor", reference.PartAnchor);
+            Assert.AreEqual("Grip.Primary", reference.TargetSocket);
+
+            var worldRoot = new GameObject("bone-sentinel-sword-reference-test");
+            VoxelRenderWorld world = worldRoot.AddComponent<VoxelRenderWorld>();
+            VoxelRenderInstance body = null;
+            VoxelRenderInstance sword = null;
+            VoxelCompositeInstance composite = null;
+            try
+            {
+                world.Initialize();
+                body = world.Spawn(rootUnit.Assembly, rootUnit.Animation);
+                sword = world.Spawn(swordUnit.Assembly, swordUnit.Animation);
+
+                int limbPart = body.RequirePart(reference.RootPartName);
+                int handAnchor = body.RequireSocket(reference.PartAnchor);
+                int grip = sword.RequireSocket(reference.TargetSocket);
+                Vector3 authoredLimbOrigin =
+                    body.GetPartWorldMatrix(limbPart).MultiplyPoint3x4(Vector3.zero);
+                Vector3 authoredHandAnchor =
+                    body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero);
+
+                composite = new VoxelCompositeInstance(body);
+                VoxelCompositeBindingId binding = composite.Attach(
+                    sword,
+                    rightSocket.Frame,
+                    "Mount");
+                composite.SetRootPartReference(
+                    reference.RootPartName,
+                    reference.PartAnchor,
+                    binding,
+                    reference.TargetSocket);
+
+                VoxelModelAnimationTrack swordTrack =
+                    composite.GetAttachmentTrack(binding);
+                VoxelModelResolvedClip slash = swordTrack.ResolveRequired(
+                    new[] { "Slash.DiagonalDown" });
+                swordTrack.Play(slash, false);
+
+                float[] phases = { 0f, 0.46f, 1f };
+                float[] expectedInfluence = { 1f, 0.15f, 1f };
+                var limbOrigins = new Vector3[phases.Length];
+                for (int i = 0; i < phases.Length; i++)
+                {
+                    swordTrack.SampleNormalized(phases[i]);
+                    composite.Refresh();
+                    Assert.That(
+                        swordTrack.ReferenceInfluence,
+                        Is.EqualTo(expectedInfluence[i]).Within(0.0001f));
+
+                    Vector3 hand =
+                        body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero);
+                    Vector3 target =
+                        sword.GetSocketWorldMatrix(grip).MultiplyPoint3x4(Vector3.zero);
+                    Assert.That(
+                        Vector3.Distance(hand, target),
+                        Is.LessThan(0.0001f),
+                        "the complete referenced upper limb must keep its hand anchor on Sword02 Grip.Primary");
+                    limbOrigins[i] =
+                        body.GetPartWorldMatrix(limbPart).MultiplyPoint3x4(Vector3.zero);
+                }
+
+                Assert.That(
+                    Vector3.Distance(limbOrigins[0], limbOrigins[1]),
+                    Is.GreaterThan(0.1f),
+                    "Sword02 release must move the complete UpperLimb.Right, not only a hand visual");
+                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(1));
+
+                Assert.IsTrue(composite.Remove(binding));
+                composite.Refresh();
+                Assert.That(composite.RootPartReferenceCount, Is.Zero);
+                Assert.That(
+                    Vector3.Distance(
+                        authoredLimbOrigin,
+                        body.GetPartWorldMatrix(limbPart).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
+                Assert.That(
+                    Vector3.Distance(
+                        authoredHandAnchor,
+                        body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
+            }
+            finally
+            {
+                composite?.Dispose();
+                sword?.Dispose();
+                body?.Dispose();
+                UnityEngine.Object.DestroyImmediate(worldRoot);
+            }
+        }
+
+        [Test]
         public void HeroVoxelEditorBuildsCurrentBakedModelDebugHierarchy()
         {
             PreviewCatalogModel model =
