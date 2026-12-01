@@ -41,11 +41,11 @@ Use this skill only inside the `voxel-store` repository after one asset job has 
 
 6. **Generate**
    - Owner: repository Tool and pinned Hero.Voxel generation contract.
-   - Generate/re-generate only from authoritative current source.
+   - Generate/re-generate deterministic VOX and generated animation metadata only from authoritative current source. Do not implicitly render proof at this stage.
 
 7. **Runtime Presentation Proof**
    - Owner: current `unity-baked-preview`, proof, and compatibility contracts.
-   - Run the Tool-planned provider-backed candidate/runtime capture when required, visually review every declared take, and record accepted animation review evidence before sealing. Capture attestation alone is not acceptance.
+   - Run explicit `proof <asset-id>` for current standalone/part evidence when required, then run the Tool-planned provider-backed candidate/runtime capture when required, visually review every declared take, and record accepted animation review evidence before sealing. Capture attestation alone is not acceptance.
 
 8. **Compatibility**
    - Owner: `asset-compatibility` plus deterministic Tool evaluation.

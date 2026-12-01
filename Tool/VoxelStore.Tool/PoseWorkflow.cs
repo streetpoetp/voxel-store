@@ -7,6 +7,10 @@ internal sealed class PoseWorkflow
 {
     private readonly string root;
     private readonly HeroVoxelProvider provider;
+    private PoseApprovalContext? cachedContext;
+    private IReadOnlyList<PoseApproval>? cachedApprovals;
+    private PoseLibrary? cachedLibrary;
+    private PoseProfilePolicy? cachedLibraryPolicy;
 
     internal PoseWorkflow(string root, HeroVoxelProvider provider)
     {
@@ -16,16 +20,25 @@ internal sealed class PoseWorkflow
 
     private PoseApprovalContext Context()
     {
+        if (cachedContext != null)
+            return cachedContext;
         var pinned = provider.Resolve().Lock;
-        return new(pinned.HeroStudioRevision, pinned.WorkflowSha256,
+        cachedContext = new(pinned.HeroStudioRevision, pinned.WorkflowSha256,
             PoseApplicator.AdaptationContract);
+        return cachedContext;
     }
 
     private IReadOnlyList<PoseApproval> ReadApprovals()
     {
+        if (cachedApprovals != null)
+            return cachedApprovals;
         string directory = Path.Combine(root, "Store", "Poses", "Approvals");
-        if (!Directory.Exists(directory)) return Array.Empty<PoseApproval>();
-        return Directory.EnumerateFiles(directory, "*.json")
+        if (!Directory.Exists(directory))
+        {
+            cachedApprovals = Array.Empty<PoseApproval>();
+            return cachedApprovals;
+        }
+        cachedApprovals = Directory.EnumerateFiles(directory, "*.json")
             .OrderBy(path => path, StringComparer.Ordinal)
             .Select(path =>
             {
@@ -38,6 +51,17 @@ internal sealed class PoseWorkflow
                 return approval;
             })
             .ToArray();
+        return cachedApprovals;
+    }
+
+    private PoseLibrary Library(PoseProfilePolicy policy)
+    {
+        if (cachedLibrary != null &&
+            ReferenceEquals(cachedLibraryPolicy, policy))
+            return cachedLibrary;
+        cachedLibraryPolicy = policy;
+        cachedLibrary = PoseLibrary.Load(root, policy);
+        return cachedLibrary;
     }
 
     private void RequireStoredApproval(
@@ -81,7 +105,7 @@ internal sealed class PoseWorkflow
         bool provisional)
     {
         policy.Resolve(asset.Manifest);
-        var library = PoseLibrary.Load(root, policy);
+        var library = Library(policy);
         return provisional
             ? library.ResolveCandidate(
                 asset.Manifest,

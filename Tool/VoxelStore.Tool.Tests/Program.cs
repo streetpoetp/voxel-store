@@ -687,6 +687,8 @@ static void AcceptFixturePoseReview(
             write: true);
         engine.Generate(
             assetId);
+        engine.Proof(
+            assetId);
     }
     engine.AcceptPoseReview(assetId, report, visualReview);
 }
@@ -751,9 +753,115 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
             EquipmentProfileVoxelSpec());
 
         var engine = new StoreEngine(root, HeroStudioSubmodule(repositoryRoot));
+        engine.SealReference("equipment.fixture-staff");
         engine.Generate("equipment.fixture-staff");
+        Require(
+            !Directory.Exists(
+                Path.Combine(
+                    assetRoot,
+                    "Proof",
+                    "Standalone")) &&
+            !Directory.Exists(
+                Path.Combine(
+                    assetRoot,
+                    "Proof",
+                    "Parts")),
+            "generate must refresh generated model output without rendering proof");
+
+        string generatedVox =
+            Path.Combine(
+                assetRoot,
+                "Source",
+                "FixtureStaff.generated.vox");
+        byte[] currentGeneratedVox =
+            File.ReadAllBytes(generatedVox);
+        File.Delete(generatedVox);
+        ExpectFailure(
+            () => engine.Proof("equipment.fixture-staff"),
+            "run generate before proof");
+        File.WriteAllBytes(
+            generatedVox,
+            currentGeneratedVox);
+
+        string sourcePath =
+            Path.Combine(
+                assetRoot,
+                "Source",
+                "FixtureStaff.voxel.yaml");
+        string currentSource =
+            File.ReadAllText(sourcePath);
+        string changedSource =
+            currentSource.Replace(
+                "size: [4, 4, 96]",
+                "size: [4, 4, 95]",
+                StringComparison.Ordinal);
+        Require(
+            !string.Equals(
+                currentSource,
+                changedSource,
+                StringComparison.Ordinal),
+            "source-currentness fixture must change generated geometry");
+        File.WriteAllText(
+            sourcePath,
+            changedSource);
+        ExpectFailure(
+            () => engine.Proof("equipment.fixture-staff"),
+            "run generate before proof");
+        File.WriteAllText(
+            sourcePath,
+            currentSource);
+
+        string generatedAnimation =
+            Path.Combine(
+                assetRoot,
+                "Source",
+                "FixtureStaff.animation.generated.yaml");
+        Require(
+            File.Exists(generatedAnimation),
+            "pose-authored fixture generation must emit an animation manifest");
+        File.AppendAllText(
+            generatedAnimation,
+            Environment.NewLine + "# stale");
+        bool staleProofRejected = false;
+        string staleProofError = "<no exception>";
+        try
+        {
+            engine.Proof("equipment.fixture-staff");
+        }
+        catch (Exception ex)
+        {
+            staleProofError = ex.ToString();
+            staleProofRejected =
+                ex.Message.Contains(
+                    "run generate before proof",
+                    StringComparison.OrdinalIgnoreCase);
+        }
+        Require(
+            staleProofRejected,
+            "proof must reject stale generated output instead of silently regenerating it: " +
+            staleProofError);
+
+        engine.Generate("equipment.fixture-staff");
+        engine.Proof("equipment.fixture-staff");
+        Require(
+            Directory.Exists(
+                Path.Combine(
+                    assetRoot,
+                    "Proof",
+                    "Standalone")) &&
+            Directory.Exists(
+                Path.Combine(
+                    assetRoot,
+                    "Proof",
+                    "Parts")),
+            "proof must render the canonical standalone and parts evidence after current generation");
         AcceptFixturePoseReview(engine, root, "equipment.fixture-staff");
         engine.Seal("equipment.fixture-staff");
+        AssetStatusSnapshot sealedStatus =
+            engine.AssetStatus("equipment.fixture-staff");
+        Require(
+            sealedStatus.Asset.Gates.All(gate => gate.Passed),
+            "focused status must pass every asset-owned gate after Generate -> Proof -> review -> Seal on the disposable fixture");
         return (root, assetRoot);
     }
     catch
@@ -3282,8 +3390,93 @@ static void RunPreviewPlanTests(string repositoryRoot)
     var engine = new StoreEngine(repositoryRoot);
     IReadOnlyList<AssetRecord> records = engine.DiscoverAssets();
     StoreSnapshot snapshot = engine.Scan(writeDerived: false, writeCompatibility: false);
+    AssetStatusSnapshot focusedStatus =
+        engine.AssetStatus(
+            "model.grave-warden-01",
+            "dungeon-city-foundation.v1");
+    AssetHealth fullGraveWarden =
+        snapshot.Assets.Single(
+            asset =>
+                asset.Id ==
+                "model.grave-warden-01");
+    Require(
+        focusedStatus.Asset.PoseProfile ==
+            fullGraveWarden.PoseProfile &&
+        focusedStatus.Asset.PoseCoverageComplete ==
+            fullGraveWarden.PoseCoverageComplete &&
+        JsonSerializer.Serialize(
+            focusedStatus.Asset.PoseCoverage) ==
+            JsonSerializer.Serialize(
+                fullGraveWarden.PoseCoverage) &&
+        JsonSerializer.Serialize(
+            focusedStatus.Asset.Gates) ==
+            JsonSerializer.Serialize(
+                fullGraveWarden.Gates),
+        "focused asset status must preserve the same gate and pose projection semantics as full scan for the same model");
     PreviewPlan first = engine.BuildPreviewPlan();
     PreviewPlan second = engine.BuildPreviewPlan();
+    PreviewPlan focused = engine.BuildPreviewPlan(
+        new[] { "model.grave-warden-01" });
+    Require(
+        focused.Units.Select(x => x.Id).SequenceEqual(
+            new[] { "model.grave-warden-01" },
+            StringComparer.Ordinal),
+        "standalone candidate preview planning must remain bounded to the requested model");
+    Require(
+        engine.LastEvaluationCompileCount == 1,
+        "standalone candidate planning must compile one equivalent candidate/composition key once per operation");
+
+    PreviewPlan legacyAttachment = engine.BuildPreviewPlan(
+        new[] { "equipment.sword-02" });
+    Require(
+        legacyAttachment.Units.Any(
+            unit => unit.Id == "equipment.sword-02") &&
+        legacyAttachment.Units.Count == 2 &&
+        legacyAttachment.Units.Any(
+            unit =>
+                unit.Id != "equipment.sword-02" &&
+                (unit.Kind == "avatar" ||
+                 unit.Kind == "model")),
+        "attachable equipment candidate planning must include exactly one deterministic compatible parent");
+
+    var generalParent = new AssetHealth
+    {
+        Id = "model.parent",
+        Kind = "model",
+        UnitRef = "voxel-store/model/parent"
+    };
+    generalParent.ParentSockets.Add(
+        new AssetInterfaceProjection(
+            "Decoration",
+            "Any",
+            "Socket.Decoration.0"));
+    var generalChild = new AssetHealth
+    {
+        Id = "model.child",
+        Kind = "model",
+        UnitRef = "voxel-store/model/child"
+    };
+    generalChild.ChildAnchors.Add(
+        new AssetInterfaceProjection(
+            "Decoration",
+            "Any",
+            "Mount"));
+    Require(
+        StoreEngine.HasCompatiblePreviewInterface(
+            generalParent,
+            generalChild),
+        "general parent/child preview dependency matching must use explicit physical interfaces");
+    generalChild.ChildAnchors.Clear();
+    generalChild.ChildAnchors.Add(
+        new AssetInterfaceProjection(
+            "Prop",
+            "Any",
+            "Mount"));
+    Require(
+        !StoreEngine.HasCompatiblePreviewInterface(
+            generalParent,
+            generalChild),
+        "general preview dependency matching must reject incompatible interface capabilities");
 
     string? originalPath = Environment.GetEnvironmentVariable("PATH");
     try
@@ -3316,6 +3509,156 @@ static void RunPreviewPlanTests(string repositoryRoot)
     Require(
         snapshot.Assets.Where(x => !x.Published).All(x => first.Units.All(u => u.Id != x.Id)),
         "unpublished assets must not appear in preview plan");
+
+    string focusedRoot = TempRoot();
+    try
+    {
+        CopyDirectory(
+            Path.Combine(repositoryRoot, "Store"),
+            Path.Combine(focusedRoot, "Store"));
+        CopyDirectory(
+            Path.Combine(repositoryRoot, "Collections"),
+            Path.Combine(focusedRoot, "Collections"));
+        CopyDirectory(
+            Path.Combine(repositoryRoot, "Styles"),
+            Path.Combine(focusedRoot, "Styles"));
+        CopyFile(
+            repositoryRoot,
+            focusedRoot,
+            "toolchain/hero-voxel.lock.yaml");
+        CopyDirectory(
+            Path.Combine(
+                repositoryRoot,
+                "Assets",
+                "Models",
+                "BrickTownhouse01"),
+            Path.Combine(
+                focusedRoot,
+                "Assets",
+                "Models",
+                "BrickTownhouse01"));
+
+        var focusedEngine = new StoreEngine(
+            focusedRoot,
+            HeroStudioSubmodule(repositoryRoot));
+        PreviewPlan initialFocused = focusedEngine.BuildPreviewPlan(
+            new[] { "model.brick-townhouse-01" });
+        Require(
+            initialFocused.Units.Count == 1 &&
+            focusedEngine.LastEvaluationCompileCount == 1,
+            "request-local candidate evaluation must compile a static standalone model once");
+
+        AssetRecord focusedAsset =
+            focusedEngine.DiscoverAssets().Single();
+        HeroVoxelProvider.CompiledAsset staticCompiled =
+            new HeroVoxelProvider(
+                    focusedRoot,
+                    HeroStudioSubmodule(repositoryRoot))
+                .Compile(
+                    focusedAsset,
+                    writeGenerated: false);
+        Require(
+            staticCompiled.GeneratedAnimationPath == null,
+            "static generated-currentness fixture must not expect animation output");
+        string staleStaticAnimation =
+            focusedAsset.SourceBase +
+            Hero.Voxel.Tool.GeneratedAnimationManifestWriter.Suffix;
+        File.WriteAllText(
+            staleStaticAnimation,
+            "version: 1");
+        ExpectFailure(
+            () => StoreEngine.ValidateGeneratedArtifacts(
+                focusedAsset,
+                staticCompiled),
+            "run generate before proof");
+        File.Delete(staleStaticAnimation);
+
+        byte[] generatedBytes =
+            File.ReadAllBytes(
+                focusedAsset.SourceBase +
+                ".generated.vox");
+        generatedBytes[generatedBytes.Length - 1] ^= 0x01;
+        File.WriteAllBytes(
+            focusedAsset.SourceBase +
+            ".generated.vox",
+            generatedBytes);
+        bool staleRejected = false;
+        try
+        {
+            _ = focusedEngine.BuildPreviewPlan(
+                new[] { "model.brick-townhouse-01" });
+        }
+        catch (InvalidDataException ex)
+        {
+            staleRejected =
+                ex.Message.Contains(
+                    "generation",
+                    StringComparison.OrdinalIgnoreCase) ||
+                ex.Message.Contains(
+                    "stale",
+                    StringComparison.OrdinalIgnoreCase);
+        }
+        Require(
+            staleRejected,
+            "a later candidate command must re-read changed generated authority instead of trusting a previous request-local result");
+    }
+    finally
+    {
+        DeleteTree(focusedRoot);
+    }
+
+    string missingPeerRoot = TempRoot();
+    try
+    {
+        CopyDirectory(
+            Path.Combine(repositoryRoot, "Store"),
+            Path.Combine(missingPeerRoot, "Store"));
+        CopyDirectory(
+            Path.Combine(repositoryRoot, "Collections"),
+            Path.Combine(missingPeerRoot, "Collections"));
+        CopyDirectory(
+            Path.Combine(repositoryRoot, "Styles"),
+            Path.Combine(missingPeerRoot, "Styles"));
+        CopyFile(
+            repositoryRoot,
+            missingPeerRoot,
+            "toolchain/hero-voxel.lock.yaml");
+        CopyDirectory(
+            Path.Combine(
+                repositoryRoot,
+                "Assets",
+                "Equipment",
+                "Sword02"),
+            Path.Combine(
+                missingPeerRoot,
+                "Assets",
+                "Equipment",
+                "Sword02"));
+
+        var missingPeerEngine = new StoreEngine(
+            missingPeerRoot,
+            HeroStudioSubmodule(repositoryRoot));
+        bool missingPeerRejected = false;
+        try
+        {
+            _ = missingPeerEngine.BuildPreviewPlan(
+                new[] { "equipment.sword-02" });
+        }
+        catch (InvalidDataException ex)
+        {
+            missingPeerRejected =
+                ex.Message.Contains(
+                    "compatible current parent",
+                    StringComparison.Ordinal);
+        }
+        Require(
+            missingPeerRejected,
+            "candidate planning must fail clearly when an attached model has no compatible current parent");
+    }
+    finally
+    {
+        DeleteTree(missingPeerRoot);
+    }
 
     string syntheticRoot = TempRoot();
     try

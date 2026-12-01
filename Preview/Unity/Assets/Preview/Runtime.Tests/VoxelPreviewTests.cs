@@ -119,6 +119,56 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
+        public void Catalog_TreatsDeserializedNullRootSocketsAsAbsent()
+        {
+            var model = new VoxelPreviewModel
+            {
+                Id = "model.town-hall-01",
+                Kind = VoxelPreviewModelKind.Model,
+                PoseAuthored = false,
+                Assembly = _assembly,
+                Animation = null,
+                Poses = Array.Empty<VoxelPreviewPose>(),
+                RootSockets = null
+            };
+            _catalog.Configure(
+                "plan-null-root-sockets",
+                new[] { model });
+
+            Assert.DoesNotThrow(_catalog.Validate);
+        }
+
+        [Test]
+        public void Catalog_RejectsPartiallyPopulatedRootSocket()
+        {
+            var model = new VoxelPreviewModel
+            {
+                Id = "model.town-hall-01",
+                Kind = VoxelPreviewModelKind.Model,
+                PoseAuthored = false,
+                Assembly = _assembly,
+                Animation = null,
+                Poses = Array.Empty<VoxelPreviewPose>(),
+                RootSockets = new[]
+                {
+                    new VoxelPreviewRootSocket
+                    {
+                        Frame = "Socket.A",
+                        Capability = "Hand",
+                        Side = string.Empty,
+                        Choices = Array.Empty<VoxelPreviewSocketChoice>()
+                    }
+                }
+            };
+            _catalog.Configure(
+                "plan-malformed-root-socket",
+                new[] { model });
+
+            Assert.Throws<InvalidOperationException>(
+                _catalog.Validate);
+        }
+
+        [Test]
         public void StaticGeneralModel_GridAndFocusRenderWithoutTrack()
         {
             _mesh.vertices = new[]

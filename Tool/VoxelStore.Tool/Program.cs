@@ -15,6 +15,24 @@ try
 
     switch (command)
     {
+        case "help":
+        case "--help":
+            {
+                Console.WriteLine(
+                    """
+                    VoxelStore.Tool commands:
+                      scan [--write]
+                      verify
+                      plan [--collection <collection-id>]
+                      preview-plan [--candidate <asset-id>]...
+                      asset-status <asset-id> [--collection <collection-id>]
+                      generate <asset-id>        Refresh generated VOX/animation only.
+                      proof <asset-id>           Render standalone/parts proof from current generated output.
+                      seal-reference <asset-id>
+                      seal <asset-id>|--all
+                    """);
+                return 0;
+            }
         case "scan":
             {
                 StoreSnapshot snapshot = engine.Scan(writeDerived: write, writeCompatibility: write);
@@ -185,6 +203,14 @@ try
                     throw new ArgumentException("generate requires <asset-id>.");
                 engine.Generate(args[1]);
                 Console.WriteLine($"generated {args[1]}");
+                return 0;
+            }
+        case "proof":
+            {
+                if (args.Length < 2)
+                    throw new ArgumentException("proof requires <asset-id>.");
+                engine.Proof(args[1]);
+                Console.WriteLine($"proof generated {args[1]}");
                 return 0;
             }
         case "seal-reference":

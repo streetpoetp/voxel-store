@@ -71,7 +71,7 @@ namespace VoxelStore.Preview.Capture.Editor
                 SessionState.SetString(
                     ReviewAssetIdsKey,
                     string.Join(";", candidateIds));
-                VoxelPreviewCommand.Open();
+                VoxelPreviewCommand.OpenCandidates(candidateIds);
             }
             catch (Exception exception)
             {

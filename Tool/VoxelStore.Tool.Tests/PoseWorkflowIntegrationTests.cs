@@ -75,6 +75,54 @@ internal static class PoseWorkflowIntegrationTests
             string provenancePath = PoseCompositionProvenance.PathFor(asset);
             byte[] provenance = File.ReadAllBytes(provenancePath);
 
+            PoseCompositionEvidence currentComposition =
+                JsonSerializer.Deserialize<PoseCompositionEvidence>(provenance)
+                ?? throw new InvalidOperationException(
+                    "fixture provenance cannot deserialize");
+            PoseSelection selectedPose =
+                currentComposition.Selections.First();
+            string poseSetPath =
+                Directory.EnumerateFiles(
+                        Path.Combine(temp, "Store", "Poses"),
+                        "*.yaml",
+                        SearchOption.TopDirectoryOnly)
+                    .Single(path =>
+                        File.ReadAllText(path).Contains(
+                            "id: " + selectedPose.PoseSetId,
+                            StringComparison.Ordinal));
+            byte[] poseAuthority = File.ReadAllBytes(poseSetPath);
+            string poseAuthorityText =
+                File.ReadAllText(poseSetPath);
+            string changedPoseAuthority =
+                poseAuthorityText.Replace(
+                    "revision: " + selectedPose.Revision,
+                    "revision: " + (selectedPose.Revision + 1),
+                    StringComparison.Ordinal);
+            Require(
+                !string.Equals(
+                    poseAuthorityText,
+                    changedPoseAuthority,
+                    StringComparison.Ordinal),
+                "pose-authority currentness fixture must change the selected reusable pose revision");
+            File.WriteAllText(
+                poseSetPath,
+                changedPoseAuthority);
+            bool poseAuthorityRejected = false;
+            try
+            {
+                engine.Proof(asset.Manifest.Id);
+            }
+            catch (InvalidDataException)
+            {
+                poseAuthorityRejected = true;
+            }
+            Require(
+                poseAuthorityRejected,
+                "proof must not proceed after reusable pose authority changes without current composition/approval authority");
+            File.WriteAllBytes(
+                poseSetPath,
+                poseAuthority);
+
             File.Delete(provenancePath);
             StoreSnapshot missing = engine.Scan(false, false);
             AssetHealth missingHealth = missing.Assets.Single();
@@ -314,6 +362,8 @@ internal static class PoseWorkflowIntegrationTests
             provisional: false,
             write: true);
         engine.Generate(
+            asset.Manifest.Id);
+        engine.Proof(
             asset.Manifest.Id);
         engine.AcceptPoseReview(
             asset.Manifest.Id,

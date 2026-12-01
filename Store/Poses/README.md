@@ -64,11 +64,12 @@ powershell -ExecutionPolicy Bypass -File tools\capture-game-view.ps1 -Scenario p
 dotnet run --project Tool/VoxelStore.Tool -- approve-poses <asset-id> <game-view-capture.json> <visual-review.json>
 dotnet run --project Tool/VoxelStore.Tool -- compose-poses <asset-id> --write
 dotnet run --project Tool/VoxelStore.Tool -- generate <asset-id>
+dotnet run --project Tool/VoxelStore.Tool -- proof <asset-id>
 dotnet run --project Tool/VoxelStore.Tool -- accept-pose-review <asset-id> <game-view-capture.json> <visual-review.json>
 dotnet run --project Tool/VoxelStore.Tool -- seal <asset-id>
 ```
 
-Visual-review JSON is human/agent review evidence over actual rendered comparison. For every declared family it records a written summary, an explicit PASS/FAIL judgment for every take, and all required pairwise distinctions. Capture attestation alone never approves a pose.
+`generate` refreshes only deterministic generated geometry/animation. `proof` is the explicit downstream standalone/parts render and refuses missing or stale generated output. Visual-review JSON is human/agent review evidence over actual rendered comparison. For every declared family it records a written summary, an explicit PASS/FAIL judgment for every take, and all required pairwise distinctions. Capture attestation alone never approves a pose.
 
 Approved reusable pose evidence is stored under `Store/Poses/Approvals/` and reviewed judgments under `Store/Poses/Reviews/`. Asset-specific accepted review is stored under `Proof/Pose/`. Changing a pose-set revision, effective geometry/adaptation input, composed provider animation, accepted visual review, or captured comparison invalidates the applicable downstream pose evidence.
 

@@ -153,7 +153,9 @@ public sealed record PreviewPlanUnit(
     string? Form = null,
     IReadOnlyList<string>? Traits = null,
     IReadOnlyList<AssetInterfaceProjection>? ParentSockets = null,
-    IReadOnlyList<AssetInterfaceProjection>? ChildAnchors = null);
+    IReadOnlyList<AssetInterfaceProjection>? ChildAnchors = null,
+    string? ProviderRevision = null,
+    string? ProviderWorkflowSha256 = null);
 public sealed class PreviewPlan
 {
     public List<PreviewPlanUnit> Units { get; set; } = new();
@@ -180,6 +182,7 @@ public sealed class StoreEngine
         new(StringComparer.Ordinal) { "Left", "Right", "Center" };
     private readonly string _root;
     private readonly HeroVoxelProvider _provider;
+    internal int LastEvaluationCompileCount { get; private set; }
     private const string CompatibilityEvidenceConvention =
         "profile-independent-motion-pairs.v5";
     private const string GeneralCompatibilityEvidenceConvention =
@@ -191,6 +194,110 @@ public sealed class StoreEngine
         _provider = new HeroVoxelProvider(_root, providerRoot);
     }
     public string Root => _root;
+
+    private sealed class EvaluationContext
+    {
+        private readonly StoreEngine engine;
+        private readonly Dictionary<(string AssetId, bool AllowProvisional), PoseCompositionPlan>
+            posePlans = new();
+        private readonly Dictionary<(string AssetId, bool AllowProvisional), HeroVoxelProvider.CompiledAsset>
+            compilations = new();
+        private readonly Dictionary<string, CollectionManifest> collections =
+            new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> fileHashes =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        internal EvaluationContext(StoreEngine engine)
+        {
+            this.engine = engine;
+            StorePolicy = engine.LoadStorePolicy();
+            PoseProfiles = PoseProfilePolicy.Load(engine._root);
+            ProviderResolution = engine._provider.Resolve();
+            PoseWorkflow = new PoseWorkflow(engine._root, engine._provider);
+        }
+
+        internal StorePolicy StorePolicy { get; }
+        internal PoseProfilePolicy PoseProfiles { get; }
+        internal HeroVoxelProvider.Resolution ProviderResolution { get; }
+        internal PoseWorkflow PoseWorkflow { get; }
+
+        internal string HashFile(string path)
+        {
+            string fullPath = Path.GetFullPath(path);
+            if (!fileHashes.TryGetValue(
+                    fullPath,
+                    out string? hash))
+            {
+                hash = EvidenceHash.HashFile(fullPath);
+                fileHashes.Add(fullPath, hash);
+            }
+            return hash;
+        }
+
+        internal CollectionManifest Collection(string id)
+        {
+            if (!collections.TryGetValue(id, out CollectionManifest? collection))
+            {
+                collection = engine.LoadCollection(id);
+                collections.Add(id, collection);
+            }
+            return collection;
+        }
+
+        internal PoseCompositionPlan PosePlan(
+            AssetRecord asset,
+            bool allowProvisional)
+        {
+            var key = (asset.Manifest.Id, allowProvisional);
+            if (!posePlans.TryGetValue(key, out PoseCompositionPlan? plan))
+            {
+                plan = PoseWorkflow.Validate(
+                    asset,
+                    PoseProfiles,
+                    allowProvisional);
+                posePlans.Add(key, plan);
+            }
+            return plan;
+        }
+
+        internal HeroVoxelProvider.CompiledAsset Compile(
+            AssetRecord asset,
+            bool allowProvisional)
+        {
+            var key = (asset.Manifest.Id, allowProvisional);
+            if (compilations.TryGetValue(
+                    key,
+                    out HeroVoxelProvider.CompiledAsset? compiled))
+                return compiled;
+
+            if (StorePolicy.Version != 3 ||
+                !ModelFoundation.IsPoseAuthored(asset.Manifest))
+            {
+                compiled = engine._provider.Compile(
+                    asset,
+                    writeGenerated: false);
+            }
+            else
+            {
+                PoseCompositionPlan plan =
+                    PosePlan(asset, allowProvisional);
+                compiled = engine._provider.Compile(
+                    asset,
+                    plan.Compilation,
+                    writeGenerated: false);
+            }
+
+            compilations.Add(key, compiled);
+            engine.LastEvaluationCompileCount++;
+            return compiled;
+        }
+    }
+
+    private EvaluationContext BeginEvaluation()
+    {
+        LastEvaluationCompileCount = 0;
+        return new EvaluationContext(this);
+    }
 
     public static string FindRoot(string? start = null)
     {
@@ -420,9 +527,8 @@ public sealed class StoreEngine
                 StringComparison.Ordinal))
             ?? throw new InvalidOperationException(
                 $"Unknown asset id '{assetId}'.");
-        StorePolicy policy = LoadStorePolicy();
-        PoseProfilePolicy poseProfiles =
-            PoseProfilePolicy.Load(_root);
+        EvaluationContext context = BeginEvaluation();
+        StorePolicy policy = context.StorePolicy;
 
         var healthById =
             new Dictionary<string, AssetHealth>(
@@ -430,8 +536,7 @@ public sealed class StoreEngine
         AssetHealth targetHealth =
             EvaluateBaseHealth(
                 target,
-                policy,
-                poseProfiles);
+                context);
         healthById.Add(
             target.Manifest.Id,
             targetHealth);
@@ -463,8 +568,7 @@ public sealed class StoreEngine
                 AssetHealth candidateHealth =
                     EvaluateBaseHealth(
                         candidate,
-                        policy,
-                        poseProfiles);
+                        context);
                 relatedAssets.Add(candidate);
                 healthById.Add(
                     candidate.Manifest.Id,
@@ -479,6 +583,7 @@ public sealed class StoreEngine
                 ? EvaluateCompatibility(
                         relatedAssets,
                         healthById,
+                        context,
                         write: false,
                         onlyAssetId: target.Manifest.Id)
                     .Where(row =>
@@ -507,7 +612,7 @@ public sealed class StoreEngine
                 ? policy.Collection
                 : collectionId.Trim();
         CollectionManifest collection =
-            LoadCollection(evaluatedCollectionId);
+            context.Collection(evaluatedCollectionId);
         List<CoverageStatus> contribution =
             EvaluateCoverage(
                 collection,
@@ -703,18 +808,24 @@ public sealed class StoreEngine
         bool writeCompatibility,
         string? collectionId = null)
     {
-        StorePolicy policy = LoadStorePolicy();
-        PoseProfilePolicy poseProfiles = PoseProfilePolicy.Load(_root);
+        EvaluationContext context = BeginEvaluation();
+        StorePolicy policy = context.StorePolicy;
         CollectionManifest collection = string.IsNullOrWhiteSpace(collectionId)
-            ? LoadCollection(policy)
-            : LoadCollection(collectionId);
+            ? context.Collection(policy.Collection)
+            : context.Collection(collectionId);
         var healthById = new Dictionary<string, AssetHealth>(StringComparer.Ordinal);
 
         foreach (AssetRecord asset in assets)
-            healthById.Add(asset.Manifest.Id, EvaluateBaseHealth(asset, policy, poseProfiles));
+            healthById.Add(
+                asset.Manifest.Id,
+                EvaluateBaseHealth(asset, context));
 
         List<CompatibilityResult> compatibility =
-            EvaluateCompatibility(assets, healthById, writeCompatibility);
+            EvaluateCompatibility(
+                assets,
+                healthById,
+                context,
+                writeCompatibility);
 
         foreach (AssetHealth health in healthById.Values)
         {
@@ -761,82 +872,191 @@ public sealed class StoreEngine
         IEnumerable<string>? candidateIds = null)
     {
         IReadOnlyList<AssetRecord> assets = DiscoverAssets();
-        StoreSnapshot snapshot = Scan(
-            assets,
-            writeDerived: false,
-            writeCompatibility: false);
         var candidates = new HashSet<string>(
             candidateIds ?? Array.Empty<string>(),
             StringComparer.Ordinal);
-        if (candidates.Count != 0)
+        if (candidates.Count == 0)
         {
-            var byId = assets.ToDictionary(
-                x => x.Manifest.Id,
-                StringComparer.Ordinal);
-            StorePolicy storePolicy = LoadStorePolicy();
-            foreach (string id in candidates)
-            {
-                if (!byId.TryGetValue(id, out AssetRecord? asset))
-                    throw new InvalidDataException(
-                        $"Unknown preview candidate asset '{id}'.");
-                AssetHealth health = snapshot.Assets.Single(
-                    x => string.Equals(
-                        x.Id,
-                        id,
-                        StringComparison.Ordinal));
-                string[] upstreamGates =
-                {
-                    "manifest",
-                    "reference",
-                    "density",
-                    "source",
-                    "generation"
-                };
-                GateResult? failed = health.Gates.FirstOrDefault(
-                    gate =>
-                        upstreamGates.Contains(
-                            gate.Id,
-                            StringComparer.Ordinal) &&
-                        !gate.Passed &&
-                        !string.Equals(
-                            gate.Message,
-                            "Blocked by earlier gate.",
-                            StringComparison.Ordinal));
-                if (failed != null)
-                    throw new InvalidDataException(
-                        $"Preview candidate '{id}' fails upstream gate '{failed.Id}': {failed.Message}");
-                GateResult? generation = health.Gates.FirstOrDefault(
-                    x => x.Id == "generation");
-                if (generation == null || !generation.Passed)
-                    throw new InvalidDataException(
-                        $"Preview candidate '{id}' does not have current valid generated content.");
-                HeroVoxelProvider.CompiledAsset compiled =
-                    CompileEffective(
-                        asset,
-                        writeGenerated: false,
-                        allowProvisional: true);
-                ValidatePublicationBudget(
-                    compiled.Compilation.Parts.Sum(
-                        x => x.Voxels.Count),
-                    compiled.Compilation.Parts.Count,
-                    storePolicy.Budget);
-            }
+            StoreSnapshot fullSnapshot = Scan(
+                assets,
+                writeDerived: false,
+                writeCompatibility: false);
+            return CreatePreviewPlan(
+                _root,
+                assets,
+                fullSnapshot,
+                candidates,
+                providerResolution: _provider.Resolve());
         }
+
+        EvaluationContext context = BeginEvaluation();
+        var byId = assets.ToDictionary(
+            x => x.Manifest.Id,
+            StringComparer.Ordinal);
+        var healthById = new Dictionary<string, AssetHealth>(
+            StringComparer.Ordinal);
+        var plannedAssets = new Dictionary<string, AssetRecord>(
+            StringComparer.Ordinal);
+
+        foreach (string id in candidates.OrderBy(
+                     value => value,
+                     StringComparer.Ordinal))
+        {
+            if (!byId.TryGetValue(id, out AssetRecord? asset))
+                throw new InvalidDataException(
+                    $"Unknown preview candidate asset '{id}'.");
+            AssetHealth health = EvaluateBaseHealth(
+                asset,
+                context);
+            ValidatePreviewCandidate(
+                asset,
+                health,
+                context);
+            healthById.Add(id, health);
+            plannedAssets.Add(id, asset);
+        }
+
+        foreach (string id in candidates.OrderBy(
+                     value => value,
+                     StringComparer.Ordinal))
+        {
+            AssetHealth child = healthById[id];
+            if (child.ChildAnchors.Count == 0 ||
+                healthById.Values.Any(parent =>
+                    !string.Equals(
+                        parent.Id,
+                        child.Id,
+                        StringComparison.Ordinal) &&
+                    HasCompatiblePreviewInterface(
+                        parent,
+                        child)))
+                continue;
+
+            bool resolved = false;
+            foreach (AssetRecord peer in assets
+                         .Where(peer =>
+                             !plannedAssets.ContainsKey(
+                                 peer.Manifest.Id) &&
+                             MayDirectlyRelate(
+                                 child,
+                                 peer.Manifest))
+                         .OrderBy(
+                             peer => peer.Manifest.Id,
+                             StringComparer.Ordinal))
+            {
+                AssetHealth peerHealth = EvaluateBaseHealth(
+                    peer,
+                    context);
+                if (!peerHealth.BasePublished ||
+                    !HasCompatiblePreviewInterface(
+                        peerHealth,
+                        child))
+                    continue;
+
+                peerHealth.Published = true;
+                healthById.Add(
+                    peer.Manifest.Id,
+                    peerHealth);
+                plannedAssets.Add(
+                    peer.Manifest.Id,
+                    peer);
+                resolved = true;
+                break;
+            }
+
+            if (!resolved)
+                throw new InvalidDataException(
+                    $"Preview candidate '{id}' requires a compatible current parent, but no bounded preview peer could be resolved.");
+        }
+
+        var snapshot = new StoreSnapshot
+        {
+            Store = context.StorePolicy.Name,
+            Collection = context.StorePolicy.Collection,
+            Assets = healthById.Values
+                .OrderBy(
+                    health => health.Id,
+                    StringComparer.Ordinal)
+                .ToList()
+        };
         return CreatePreviewPlan(
             _root,
-            assets,
+            plannedAssets.Values.ToArray(),
             snapshot,
-            candidates);
+            candidates,
+            context.PoseProfiles,
+            context.ProviderResolution);
     }
+
+    private void ValidatePreviewCandidate(
+        AssetRecord asset,
+        AssetHealth health,
+        EvaluationContext context)
+    {
+        string[] upstreamGates =
+        {
+            "manifest",
+            "reference",
+            "density",
+            "source",
+            "generation"
+        };
+        GateResult? failed = health.Gates.FirstOrDefault(
+            gate =>
+                upstreamGates.Contains(
+                    gate.Id,
+                    StringComparer.Ordinal) &&
+                !gate.Passed &&
+                !string.Equals(
+                    gate.Message,
+                    "Blocked by earlier gate.",
+                    StringComparison.Ordinal));
+        if (failed != null)
+            throw new InvalidDataException(
+                $"Preview candidate '{asset.Manifest.Id}' fails upstream gate '{failed.Id}': {failed.Message}");
+        GateResult? generation = health.Gates.FirstOrDefault(
+            gate => gate.Id == "generation");
+        if (generation == null || !generation.Passed)
+            throw new InvalidDataException(
+                $"Preview candidate '{asset.Manifest.Id}' does not have current valid generated content.");
+
+        HeroVoxelProvider.CompiledAsset compiled =
+            context.Compile(
+                asset,
+                allowProvisional: true);
+        ValidatePublicationBudget(
+            compiled.Compilation.Parts.Sum(
+                part => part.Voxels.Count),
+            compiled.Compilation.Parts.Count,
+            context.StorePolicy.Budget);
+    }
+
+    internal static bool HasCompatiblePreviewInterface(
+        AssetHealth parent,
+        AssetHealth child) =>
+        (from socket in parent.ParentSockets
+         from anchor in child.ChildAnchors
+         where string.Equals(
+                   socket.Capability,
+                   anchor.Capability,
+                   StringComparison.Ordinal) &&
+               ModelFoundation.InterfaceSidesCompatible(
+                   socket.Side,
+                   anchor.Side)
+         select socket)
+        .Any();
 
     internal static PreviewPlan CreatePreviewPlan(
         string root,
         IReadOnlyList<AssetRecord> assets,
         StoreSnapshot snapshot,
-        IReadOnlySet<string>? candidateIds = null)
+        IReadOnlySet<string>? candidateIds = null,
+        PoseProfilePolicy? poseProfilesOverride = null,
+        HeroVoxelProvider.Resolution? providerResolution = null)
     {
         var byId = assets.ToDictionary(x => x.Manifest.Id, StringComparer.Ordinal);
         PoseProfilePolicy poseProfiles =
+            poseProfilesOverride ??
             PoseProfilePolicy.Load(root);
         candidateIds ??= new HashSet<string>(
             StringComparer.Ordinal);
@@ -891,7 +1111,9 @@ public sealed class StoreEngine
                         x.Form,
                         x.Traits.ToArray(),
                         x.ParentSockets.ToArray(),
-                        x.ChildAnchors.ToArray());
+                        x.ChildAnchors.ToArray(),
+                        providerResolution?.Lock.HeroStudioRevision,
+                        providerResolution?.Lock.WorkflowSha256);
                 })
                 .ToList()
         };
@@ -1119,16 +1341,86 @@ public sealed class StoreEngine
                 asset,
                 plan.Compilation,
                 writeGenerated: true);
-            _provider.GenerateProof(
-                asset,
-                plan.EffectiveSource);
         }
         else
         {
             _provider.Compile(
                 asset,
                 writeGenerated: true);
+        }
+    }
+
+    public void Proof(string assetId)
+    {
+        AssetRecord asset = RequireAsset(assetId);
+        EvaluationContext context = BeginEvaluation();
+        ValidateManifest(asset);
+        ValidateReference(asset);
+        if (IsReferenceDrivenDensity(asset.Manifest))
+            ValidateDensityEvidence(
+                asset,
+                context.StorePolicy);
+        ValidateSource(asset);
+
+        HeroVoxelProvider.CompiledAsset compiled =
+            context.Compile(
+                asset,
+                allowProvisional: true);
+        ValidateGeneratedArtifacts(
+            asset,
+            compiled);
+
+        if (context.StorePolicy.Version == 3 &&
+            ModelFoundation.IsPoseAuthored(asset.Manifest))
+        {
+            PoseCompositionPlan plan =
+                context.PosePlan(
+                    asset,
+                    allowProvisional: true);
+            _provider.GenerateProof(
+                asset,
+                plan.EffectiveSource);
+        }
+        else
+        {
             _provider.GenerateProof(asset);
+        }
+    }
+
+    internal static void ValidateGeneratedArtifacts(
+        AssetRecord asset,
+        HeroVoxelProvider.CompiledAsset compiled)
+    {
+        byte[] expected =
+            MagicaVoxelWriter.WriteToBytes(
+                compiled.Compilation);
+        if (!File.Exists(compiled.GeneratedVoxPath))
+            throw new InvalidDataException(
+                "Generated VOX is missing; run generate before proof.");
+        if (!File.ReadAllBytes(compiled.GeneratedVoxPath)
+                .SequenceEqual(expected))
+            throw new InvalidDataException(
+                "Generated VOX is stale or manually modified; run generate before proof.");
+        if (compiled.GeneratedAnimationPath == null)
+        {
+            string staleAnimationPath =
+                asset.SourceBase +
+                GeneratedAnimationManifestWriter.Suffix;
+            if (File.Exists(staleAnimationPath))
+                throw new InvalidDataException(
+                    "Generated animation manifest is stale or unexpected; run generate before proof.");
+            return;
+        }
+
+        string expectedAnimation =
+            GeneratedAnimationManifestWriter.Serialize(
+                compiled.Compilation);
+        if (!EvidenceHash.TextFileEquals(
+                compiled.GeneratedAnimationPath,
+                expectedAnimation))
+        {
+            throw new InvalidDataException(
+                "Generated animation manifest is stale or missing; run generate before proof.");
         }
     }
 
@@ -1507,9 +1799,10 @@ public sealed class StoreEngine
 
     private AssetHealth EvaluateBaseHealth(
         AssetRecord asset,
-        StorePolicy policy,
-        PoseProfilePolicy poseProfiles)
+        EvaluationContext context)
     {
+        StorePolicy policy = context.StorePolicy;
+        PoseProfilePolicy poseProfiles = context.PoseProfiles;
         NormalizedModelClassification classification =
             ModelFoundation.NormalizeClassification(asset.Manifest);
         bool poseAuthored = ModelFoundation.IsPoseAuthored(asset.Manifest);
@@ -1535,18 +1828,16 @@ public sealed class StoreEngine
         {
             string source = ValidateSource(asset);
             if (policy.Version == 3 && poseAuthored)
-                ValidatePoseComposition(
+                _ = context.PosePlan(
                     asset,
-                    poseProfiles,
                     allowProvisional: true);
             return source;
         });
         HeroVoxelProvider.CompiledAsset? compiled = null;
         AddGate(health, "generation", () =>
         {
-            compiled = CompileEffective(
+            compiled = context.Compile(
                 asset,
-                writeGenerated: false,
                 allowProvisional: true);
             if (asset.Manifest.Kind == "avatar")
                 ValidateRigidBodyAvatar(compiled.Compilation);
@@ -1617,33 +1908,21 @@ public sealed class StoreEngine
             if (!expectedParts.SequenceEqual(compiledParts, StringComparer.Ordinal))
                 throw new InvalidDataException(
                     "Compiled rigid parts do not exactly match the accepted RequiredParts reference contract.");
-            byte[] expected = MagicaVoxelWriter.WriteToBytes(compiled.Compilation);
-            if (!File.Exists(compiled.GeneratedVoxPath))
-                throw new InvalidDataException("Generated VOX is missing.");
-            if (!File.ReadAllBytes(compiled.GeneratedVoxPath).SequenceEqual(expected))
-                throw new InvalidDataException("Generated VOX is stale or manually modified.");
-            if (compiled.GeneratedAnimationPath != null)
-            {
-                string expectedAnimation = GeneratedAnimationManifestWriter.Serialize(compiled.Compilation);
-                if (!EvidenceHash.TextFileEquals(
-                        compiled.GeneratedAnimationPath,
-                        expectedAnimation))
-                    throw new InvalidDataException("Generated animation manifest is stale or missing.");
-            }
+            ValidateGeneratedArtifacts(
+                asset,
+                compiled);
             return compiled.GeneratedVoxPath;
         });
         if (poseAuthored)
         {
             AddGate(health, "pose-proof", () =>
             {
-                compiled ??= CompileEffective(
+                compiled ??= context.Compile(
                     asset,
-                    writeGenerated: false,
                     allowProvisional: true);
                 if (policy.Version == 3)
-                    ValidatePoseComposition(
+                    _ = context.PosePlan(
                         asset,
-                        poseProfiles,
                         allowProvisional: false);
                 return ValidatePoseReview(
                     asset,
@@ -1654,9 +1933,8 @@ public sealed class StoreEngine
         AddGate(health, "proof", () => ValidateProof(asset));
         AddGate(health, "budget", () =>
         {
-            compiled ??= CompileEffective(
+            compiled ??= context.Compile(
                 asset,
-                writeGenerated: false,
                 allowProvisional: true);
             int voxels = compiled.Compilation.Parts.Sum(x => x.Voxels.Count);
             ValidatePublicationBudget(voxels, compiled.Compilation.Parts.Count, policy.Budget);
@@ -2560,36 +2838,23 @@ public sealed class StoreEngine
     private List<CompatibilityResult> EvaluateCompatibility(
         IReadOnlyList<AssetRecord> assets,
         IReadOnlyDictionary<string, AssetHealth> health,
+        EvaluationContext context,
         bool write,
         string? onlyAssetId = null)
     {
         var result = new List<CompatibilityResult>();
-        PoseProfilePolicy poseProfiles = PoseProfilePolicy.Load(_root);
+        PoseProfilePolicy poseProfiles = context.PoseProfiles;
         HeroVoxelProvider.Resolution providerResolution =
-            _provider.Resolve();
+            context.ProviderResolution;
         AssetRecord[] equipmentAssets = assets
             .Where(x => x.Manifest.Kind == "equipment" && health[x.Manifest.Id].BasePublished)
             .OrderBy(x => x.Manifest.Id, StringComparer.Ordinal)
             .ToArray();
-        var compilations =
-            new Dictionary<string, VoxelCompilation>(
-                StringComparer.Ordinal);
-        VoxelCompilation Compile(AssetRecord asset)
-        {
-            if (compilations.TryGetValue(
-                    asset.Manifest.Id,
-                    out VoxelCompilation? cached))
-                return cached;
-            VoxelCompilation compiled = CompileEffective(
+        VoxelCompilation Compile(AssetRecord asset) =>
+            context.Compile(
                     asset,
-                    writeGenerated: false,
                     allowProvisional: false)
                 .Compilation;
-            compilations.Add(
-                asset.Manifest.Id,
-                compiled);
-            return compiled;
-        }
         var validatedEquipmentIds =
             new HashSet<string>(StringComparer.Ordinal);
 
@@ -2765,22 +3030,22 @@ public sealed class StoreEngine
                         inputs = new
                         {
                             avatarSourceSha256 =
-                                EvidenceHash.HashFile(
+                                context.HashFile(
                                     avatar.SourceBase + ".voxel.yaml"),
                             avatarPaletteSha256 =
-                                EvidenceHash.HashFile(
+                                context.HashFile(
                                     avatar.PalettePath),
                             equipmentSourceSha256 =
-                                EvidenceHash.HashFile(
+                                context.HashFile(
                                     equipment.SourceBase + ".voxel.yaml"),
                             equipmentPaletteSha256 =
-                                EvidenceHash.HashFile(
+                                context.HashFile(
                                     equipment.PalettePath),
                             avatarManifestSha256 =
-                                EvidenceHash.HashFile(
+                                context.HashFile(
                                     avatar.ManifestPath),
                             equipmentManifestSha256 =
-                                EvidenceHash.HashFile(
+                                context.HashFile(
                                     equipment.ManifestPath),
                             avatarPoseAuthoritySha256 =
                                 BuildPoseAuthoritySha256(
@@ -2855,8 +3120,7 @@ public sealed class StoreEngine
                 assets,
                 health,
                 write,
-                poseProfiles,
-                providerResolution,
+                context,
                 result,
                 onlyAssetId);
         }
@@ -2867,28 +3131,22 @@ public sealed class StoreEngine
         IReadOnlyList<AssetRecord> assets,
         IReadOnlyDictionary<string, AssetHealth> health,
         bool write,
-        PoseProfilePolicy poseProfiles,
-        HeroVoxelProvider.Resolution providerResolution,
+        EvaluationContext context,
         List<CompatibilityResult> result,
         string? onlyAssetId = null)
     {
+        PoseProfilePolicy poseProfiles = context.PoseProfiles;
+        HeroVoxelProvider.Resolution providerResolution =
+            context.ProviderResolution;
         AssetRecord[] candidates = assets
             .Where(asset => health[asset.Manifest.Id].BasePublished)
             .OrderBy(asset => asset.Manifest.Id, StringComparer.Ordinal)
             .ToArray();
-        var compilations = new Dictionary<string, VoxelCompilation>(StringComparer.Ordinal);
-        VoxelCompilation Compile(AssetRecord asset)
-        {
-            if (compilations.TryGetValue(asset.Manifest.Id, out VoxelCompilation? cached))
-                return cached;
-            VoxelCompilation compiled = CompileEffective(
+        VoxelCompilation Compile(AssetRecord asset) =>
+            context.Compile(
                     asset,
-                    writeGenerated: false,
                     allowProvisional: false)
                 .Compilation;
-            compilations.Add(asset.Manifest.Id, compiled);
-            return compiled;
-        }
 
         foreach (AssetRecord parent in candidates)
         {
@@ -3054,17 +3312,17 @@ public sealed class StoreEngine
                     },
                     inputs = new
                     {
-                        parentSourceSha256 = EvidenceHash.HashFile(
+                        parentSourceSha256 = context.HashFile(
                             parent.SourceBase + ".voxel.yaml"),
-                        parentPaletteSha256 = EvidenceHash.HashFile(parent.PalettePath),
-                        parentManifestSha256 = EvidenceHash.HashFile(parent.ManifestPath),
+                        parentPaletteSha256 = context.HashFile(parent.PalettePath),
+                        parentManifestSha256 = context.HashFile(parent.ManifestPath),
                         parentPoseAuthoritySha256 = BuildPoseAuthoritySha256(
                             poseProfiles,
                             parent.Manifest),
-                        childSourceSha256 = EvidenceHash.HashFile(
+                        childSourceSha256 = context.HashFile(
                             child.SourceBase + ".voxel.yaml"),
-                        childPaletteSha256 = EvidenceHash.HashFile(child.PalettePath),
-                        childManifestSha256 = EvidenceHash.HashFile(child.ManifestPath),
+                        childPaletteSha256 = context.HashFile(child.PalettePath),
+                        childManifestSha256 = context.HashFile(child.ManifestPath),
                         childPoseAuthoritySha256 = BuildPoseAuthoritySha256(
                             poseProfiles,
                             child.Manifest)

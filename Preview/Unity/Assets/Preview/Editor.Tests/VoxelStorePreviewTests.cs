@@ -383,6 +383,77 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.EndsWith(
                 "Fixture.animation.asset",
                 paths.AnimationAsset);
+            Assert.AreEqual(
+                "Assets/__VoxelStorePreview/Baked/Avatars/Fixture/bake.fingerprint.json",
+                paths.MetadataAsset);
+        }
+
+        [Test]
+        public void BakeFingerprintCoversGeneratedProviderAndIdentityInputs()
+        {
+            string root = Path.Combine(
+                Path.GetTempPath(),
+                "voxel-store-preview-fingerprint-" +
+                Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            string vox = Path.Combine(root, "model.vox");
+            string animation = Path.Combine(root, "animation.yaml");
+            File.WriteAllBytes(vox, new byte[] { 1, 2, 3, 4 });
+            File.WriteAllText(animation, "pose: one");
+
+            try
+            {
+                var unit = new PreviewUnitContract
+                {
+                    UnitRef = "voxel-store/model/fingerprint-a",
+                    ProviderRevision = "provider-a",
+                    ProviderWorkflowSha256 = "workflow-a"
+                };
+                var paths = new PreviewBakePaths
+                {
+                    SourceVox = vox,
+                    AnimationManifest = animation
+                };
+
+                string baseline =
+                    PreviewBake.ComputeFingerprint(unit, paths);
+                Assert.AreEqual(
+                    baseline,
+                    PreviewBake.ComputeFingerprint(unit, paths));
+
+                unit.UnitRef = "voxel-store/model/fingerprint-b";
+                Assert.AreNotEqual(
+                    baseline,
+                    PreviewBake.ComputeFingerprint(unit, paths));
+                unit.UnitRef = "voxel-store/model/fingerprint-a";
+
+                unit.ProviderRevision = "provider-b";
+                Assert.AreNotEqual(
+                    baseline,
+                    PreviewBake.ComputeFingerprint(unit, paths));
+                unit.ProviderRevision = "provider-a";
+
+                unit.ProviderWorkflowSha256 = "workflow-b";
+                Assert.AreNotEqual(
+                    baseline,
+                    PreviewBake.ComputeFingerprint(unit, paths));
+                unit.ProviderWorkflowSha256 = "workflow-a";
+
+                File.WriteAllBytes(vox, new byte[] { 1, 2, 3, 5 });
+                string changedVox =
+                    PreviewBake.ComputeFingerprint(unit, paths);
+                Assert.AreNotEqual(baseline, changedVox);
+
+                File.WriteAllBytes(vox, new byte[] { 1, 2, 3, 4 });
+                File.WriteAllText(animation, "pose: two");
+                Assert.AreNotEqual(
+                    baseline,
+                    PreviewBake.ComputeFingerprint(unit, paths));
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
         }
 
         [Test]
@@ -414,6 +485,78 @@ namespace VoxelStore.Preview.Editor.Tests
                 BakedPreviewUnit baked = PreviewBake.BakeUnit(unit);
                 Assert.That(baked.Assembly, Is.Not.Null);
                 Assert.That(baked.Animation, Is.Null);
+                string fingerprint =
+                    PreviewBake.ComputeFingerprint(
+                        unit,
+                        paths);
+                Assert.IsTrue(
+                    PreviewBake.TryReuse(
+                        unit,
+                        paths,
+                        fingerprint,
+                        out BakedPreviewUnit reused));
+                Assert.AreSame(
+                    baked.Assembly,
+                    reused.Assembly);
+                Assert.That(reused.Animation, Is.Null);
+                BakedPreviewUnit cachedBake =
+                    PreviewBake.BakeUnit(unit);
+                Assert.AreSame(
+                    baked.Assembly,
+                    cachedBake.Assembly,
+                    "a repeated bake with the same fingerprint must reuse the imported assembly");
+
+                Assert.IsTrue(
+                    AssetDatabase.DeleteAsset(
+                        paths.AssemblyAsset));
+                Assert.IsFalse(
+                    PreviewBake.TryReuse(
+                        unit,
+                        paths,
+                        fingerprint,
+                        out _),
+                    "missing derived assembly must invalidate an otherwise matching fingerprint");
+                baked = PreviewBake.BakeUnit(unit);
+                Assert.That(baked.Assembly, Is.Not.Null);
+
+                string absoluteMetadata =
+                    Path.Combine(
+                        VoxelStorePreviewPaths.ProjectRoot,
+                        paths.MetadataAsset.Replace(
+                            '/',
+                            Path.DirectorySeparatorChar));
+                File.WriteAllText(
+                    absoluteMetadata,
+                    JsonUtility.ToJson(
+                        new PreviewBakeMetadata
+                        {
+                            Version =
+                                PreviewBake.BakeSchemaVersion + 1,
+                            Fingerprint =
+                                fingerprint
+                        }));
+                Assert.IsFalse(
+                    PreviewBake.TryReuse(
+                        unit,
+                        paths,
+                        fingerprint,
+                        out _));
+                BakedPreviewUnit rebuilt =
+                    PreviewBake.BakeUnit(unit);
+                Assert.That(rebuilt.Assembly, Is.Not.Null);
+                baked = rebuilt;
+
+                AssetDatabase.DeleteAsset(
+                    paths.OutputDirectory);
+                AssetDatabase.Refresh();
+                Assert.IsFalse(
+                    AssetDatabase.IsValidFolder(
+                        paths.OutputDirectory));
+                baked = PreviewBake.BakeUnit(unit);
+                Assert.That(
+                    baked.Assembly,
+                    Is.Not.Null,
+                    "deleting the disposable baked root for a model must allow a deterministic clean rebuild");
                 Assert.DoesNotThrow(
                     () => PreviewVariantCoverage.ValidateAll(
                         new[] { baked }));
@@ -518,6 +661,52 @@ namespace VoxelStore.Preview.Editor.Tests
                 });
             Assert.AreEqual(0, calls);
             Assert.AreEqual(0, baked.Count);
+        }
+
+        [Test]
+        public void FocusedBakeDoesNotRunGlobalStaleCleanup()
+        {
+            string assetDirectory =
+                "Assets/__VoxelStorePreview/Baked/Models/FocusedKeepFixture";
+            string absoluteDirectory =
+                Path.Combine(
+                    VoxelStorePreviewPaths.ProjectRoot,
+                    assetDirectory.Replace(
+                        '/',
+                        Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(absoluteDirectory);
+            AssetDatabase.Refresh();
+            string markerAssetPath =
+                assetDirectory +
+                "/stale.assembly.asset";
+            var markerAsset =
+                ScriptableObject.CreateInstance<VoxelPreviewCatalog>();
+            AssetDatabase.CreateAsset(
+                markerAsset,
+                markerAssetPath);
+            AssetDatabase.SaveAssets();
+
+            try
+            {
+                List<BakedPreviewUnit> baked =
+                    PreviewBake.BakeFocused(
+                        new PreviewPlanContract
+                        {
+                            Units =
+                                Array.Empty<PreviewUnitContract>()
+                        });
+                Assert.AreEqual(0, baked.Count);
+                Assert.That(
+                    AssetDatabase.LoadAssetAtPath<VoxelPreviewCatalog>(
+                        markerAssetPath),
+                    Is.Not.Null,
+                    "focused bake must leave unrelated derived directories untouched");
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(assetDirectory);
+                AssetDatabase.Refresh();
+            }
         }
 
         [Test]

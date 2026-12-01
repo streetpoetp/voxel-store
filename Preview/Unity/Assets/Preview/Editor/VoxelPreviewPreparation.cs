@@ -73,6 +73,26 @@ namespace VoxelStore.Preview.Editor
             return RebuildCatalog(plan, baked);
         }
 
+        internal static VoxelPreviewCatalog PrepareCandidates(
+            IEnumerable<string> candidateIds)
+        {
+            if (candidateIds == null)
+                throw new ArgumentNullException(nameof(candidateIds));
+
+            PreviewPlanContract plan =
+                PreviewPlanClient.Load(candidateIds);
+            List<BakedPreviewUnit> baked =
+                PreviewBake.BakeFocused(plan);
+            PreviewVariantCoverage.ValidateAll(baked);
+            if (baked.Count != plan.Units.Length)
+            {
+                throw new InvalidOperationException(
+                    "Focused Voxel Preview bake count differs from preview plan.");
+            }
+
+            return RebuildCatalog(plan, baked);
+        }
+
         internal static VoxelPreviewCatalog RebuildCatalog(
             PreviewPlanContract plan,
             IReadOnlyList<BakedPreviewUnit> baked)

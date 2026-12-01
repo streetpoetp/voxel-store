@@ -67,7 +67,7 @@ namespace VoxelStore.Preview.Capture.Editor
                 PreviewPlanContract plan =
                     PreviewPlanClient.Load(candidateIds);
                 List<BakedPreviewUnit> baked =
-                    PreviewBake.BakeAll(plan);
+                    PreviewBake.BakeFocused(plan);
                 PreviewVariantCoverage.ValidateAll(baked);
                 if (baked.Count != plan.Units.Length)
                     throw new InvalidOperationException(

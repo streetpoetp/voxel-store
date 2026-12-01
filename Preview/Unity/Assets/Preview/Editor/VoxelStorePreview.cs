@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using Hero.Voxel.Editor.Baking;
 using Hero.Voxel.Actor.Runtime.Unity;
 using Hero.Voxel.Render.Runtime.Unity;
@@ -46,6 +48,8 @@ namespace VoxelStore.Preview.Editor
         public PreviewPoseFamilyContract[] Comparisons =
             Array.Empty<PreviewPoseFamilyContract>();
         public bool Candidate;
+        public string ProviderRevision;
+        public string ProviderWorkflowSha256;
     }
 
     [Serializable]
@@ -87,6 +91,14 @@ namespace VoxelStore.Preview.Editor
         public string OutputDirectory;
         public string AssemblyAsset;
         public string AnimationAsset;
+        public string MetadataAsset;
+    }
+
+    [Serializable]
+    internal sealed class PreviewBakeMetadata
+    {
+        public int Version;
+        public string Fingerprint;
     }
 
     internal static class VoxelStorePreviewPaths
@@ -362,6 +374,8 @@ namespace VoxelStore.Preview.Editor
 
     internal static class PreviewBake
     {
+        internal const int BakeSchemaVersion = 1;
+
         internal static PreviewBakePaths CreatePaths(
             PreviewUnitContract unit,
             string storeRoot)
@@ -384,12 +398,129 @@ namespace VoxelStore.Preview.Editor
                 AssemblyAsset =
                     output + "/" + modelName + ".assembly.asset",
                 AnimationAsset =
-                    output + "/" + modelName + ".animation.asset"
+                    output + "/" + modelName + ".animation.asset",
+                MetadataAsset =
+                    output + "/bake.fingerprint.json"
             };
+        }
+
+        internal static string ComputeFingerprint(
+            PreviewUnitContract unit,
+            PreviewBakePaths paths)
+        {
+            if (unit == null)
+                throw new ArgumentNullException(nameof(unit));
+            if (paths == null)
+                throw new ArgumentNullException(nameof(paths));
+            if (!File.Exists(paths.SourceVox))
+                throw new FileNotFoundException(
+                    "Generated VOX is missing.",
+                    paths.SourceVox);
+
+            string sourceHash = HashFile(paths.SourceVox);
+            string animationHash =
+                string.IsNullOrWhiteSpace(paths.AnimationManifest)
+                    ? "<none>"
+                    : File.Exists(paths.AnimationManifest)
+                        ? HashFile(paths.AnimationManifest)
+                        : throw new FileNotFoundException(
+                            "Generated animation manifest is missing.",
+                            paths.AnimationManifest);
+            string material =
+                BakeSchemaVersion + "\n" +
+                (unit.UnitRef ?? string.Empty) + "\n" +
+                (unit.ProviderRevision ?? string.Empty) + "\n" +
+                (unit.ProviderWorkflowSha256 ?? string.Empty) + "\n" +
+                sourceHash + "\n" +
+                animationHash;
+            using SHA256 sha = SHA256.Create();
+            return ToHex(
+                sha.ComputeHash(
+                    Encoding.UTF8.GetBytes(material)));
+        }
+
+        private static string HashFile(string path)
+        {
+            using SHA256 sha = SHA256.Create();
+            using FileStream stream = File.OpenRead(path);
+            return ToHex(sha.ComputeHash(stream));
+        }
+
+        private static string ToHex(byte[] bytes) =>
+            BitConverter.ToString(bytes)
+                .Replace("-", string.Empty)
+                .ToLowerInvariant();
+
+        private static string AssetPathToAbsolute(
+            string assetPath) =>
+            Path.Combine(
+                VoxelStorePreviewPaths.ProjectRoot,
+                assetPath.Replace(
+                    '/',
+                    Path.DirectorySeparatorChar));
+
+        internal static bool TryReuse(
+            PreviewUnitContract unit,
+            PreviewBakePaths paths,
+            string fingerprint,
+            out BakedPreviewUnit baked)
+        {
+            baked = null;
+            string metadataPath =
+                AssetPathToAbsolute(paths.MetadataAsset);
+            if (!File.Exists(metadataPath))
+                return false;
+
+            PreviewBakeMetadata metadata;
+            try
+            {
+                metadata = JsonUtility.FromJson<PreviewBakeMetadata>(
+                    File.ReadAllText(metadataPath));
+            }
+            catch
+            {
+                return false;
+            }
+            if (metadata == null ||
+                metadata.Version != BakeSchemaVersion ||
+                !string.Equals(
+                    metadata.Fingerprint,
+                    fingerprint,
+                    StringComparison.Ordinal))
+                return false;
+
+            VoxelAssemblyAsset assembly =
+                AssetDatabase.LoadAssetAtPath<VoxelAssemblyAsset>(
+                    paths.AssemblyAsset);
+            if (assembly == null)
+                return false;
+
+            bool expectsAnimation =
+                !string.IsNullOrWhiteSpace(
+                    paths.AnimationManifest);
+            VoxelAnimationAsset animation =
+                AssetDatabase.LoadAssetAtPath<VoxelAnimationAsset>(
+                    paths.AnimationAsset);
+            if (expectsAnimation && animation == null)
+                return false;
+            if (!expectsAnimation && animation != null)
+                return false;
+
+            baked = new BakedPreviewUnit
+            {
+                Unit = unit,
+                Assembly = assembly,
+                Animation = animation
+            };
+            return true;
         }
 
         internal static List<BakedPreviewUnit> BakeAll(PreviewPlanContract plan) =>
             BakeAll(plan, CleanupStale, BakeUnit);
+
+        internal static List<BakedPreviewUnit> BakeFocused(
+            PreviewPlanContract plan) =>
+            BakeAll(plan, _ => { }, BakeUnit);
 
         internal static List<BakedPreviewUnit> BakeAll(
             PreviewPlanContract plan,
@@ -426,6 +557,17 @@ namespace VoxelStore.Preview.Editor
                     "Published generated animation manifest is missing.",
                     paths.AnimationManifest);
 
+            string fingerprint =
+                ComputeFingerprint(
+                    unit,
+                    paths);
+            if (TryReuse(
+                    unit,
+                    paths,
+                    fingerprint,
+                    out BakedPreviewUnit reused))
+                return reused;
+
             VoxelStorePreviewPaths.RequireDerivedAssetPath(paths.OutputDirectory);
             if (AssetDatabase.IsValidFolder(paths.OutputDirectory))
                 AssetDatabase.DeleteAsset(paths.OutputDirectory);
@@ -452,6 +594,18 @@ namespace VoxelStore.Preview.Editor
             }
 
             AssetDatabase.SaveAssets();
+            File.WriteAllText(
+                AssetPathToAbsolute(
+                    paths.MetadataAsset),
+                JsonUtility.ToJson(
+                    new PreviewBakeMetadata
+                    {
+                        Version =
+                            BakeSchemaVersion,
+                        Fingerprint =
+                            fingerprint
+                    },
+                    prettyPrint: true));
             AssetDatabase.Refresh();
             return new BakedPreviewUnit
             {
@@ -560,7 +714,7 @@ namespace VoxelStore.Preview.Editor
             PreviewPlanContract plan =
                 PreviewPlanClient.Load(candidateIds);
             List<BakedPreviewUnit> baked =
-                PreviewBake.BakeAll(plan);
+                PreviewBake.BakeFocused(plan);
             PreviewVariantCoverage.ValidateAll(baked);
             return baked;
         }

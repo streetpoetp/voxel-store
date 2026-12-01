@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Hero.Camera.Control;
 using Hero.Voxel.Render.Runtime.Unity;
@@ -473,6 +474,26 @@ namespace VoxelStore.Preview.Editor
         [MenuItem("Voxel Store/Open Preview")]
         public static void Open()
         {
+            OpenPrepared(
+                PrepareForBatch,
+                "Voxel Preview ready; entering Play Mode in Grid mode.");
+        }
+
+        public static void OpenCandidates(
+            IEnumerable<string> candidateIds)
+        {
+            if (candidateIds == null)
+                throw new ArgumentNullException(nameof(candidateIds));
+
+            OpenPrepared(
+                () => PrepareCandidatesForBatch(candidateIds),
+                "Voxel Preview candidate review ready; entering Play Mode in Grid mode.");
+        }
+
+        private static void OpenPrepared(
+            Action prepare,
+            string readyMessage)
+        {
             try
             {
                 if (EditorApplication
@@ -482,13 +503,12 @@ namespace VoxelStore.Preview.Editor
                         "Exit Play Mode before opening Voxel Preview.");
                 }
 
-                PrepareForBatch();
+                prepare();
                 EditorSceneManager.OpenScene(
                     VoxelPreviewPaths.Scene,
                     OpenSceneMode.Single);
                 EditorApplication.isPlaying = true;
-                Debug.Log(
-                    "Voxel Preview ready; entering Play Mode in Grid mode.");
+                Debug.Log(readyMessage);
             }
             catch (Exception ex)
             {
@@ -505,6 +525,15 @@ namespace VoxelStore.Preview.Editor
         {
             VoxelPreviewPreparation
                 .PrepareCurrent();
+            VoxelPreviewSceneAuthoring
+                .EnsureShellScene();
+        }
+
+        internal static void PrepareCandidatesForBatch(
+            IEnumerable<string> candidateIds)
+        {
+            VoxelPreviewPreparation
+                .PrepareCandidates(candidateIds);
             VoxelPreviewSceneAuthoring
                 .EnsureShellScene();
         }

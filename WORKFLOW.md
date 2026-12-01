@@ -79,7 +79,7 @@ pose-profile-resolution
 ```
 
 Do not create choreography-named global families when an existing pose family already owns the capability. Bite/pounce/chop may remain choreography under an existing family such as `Attack`; a new global family is justified only when the presentation capability itself is missing.
-- **Generate:** Tool/Hero.Voxel generation plus the current proof contracts for derived output.
+- **Generate:** Tool/Hero.Voxel generation refreshes only deterministic generated VOX plus generated animation metadata from current authoritative source. It does not render standalone/part proof.
 - **Runtime Presentation Proof:** `unity-baked-preview` and current proof/compatibility contracts when they require provider-backed runtime evidence.
 - **Compatibility:** `asset-compatibility` plus Tool evaluation.
 - **Seal:** current accepted reference/proof evidence plus Tool sealing commands.
@@ -146,6 +146,7 @@ dotnet run --project Tool/VoxelStore.Tool -- density <asset-id> [--write]
 dotnet run --project Tool/VoxelStore.Tool -- compose-poses <asset-id> [--candidate] [--write]
 dotnet run --project Tool/VoxelStore.Tool -- strip-inline-animations <asset-id>|--all [--write]
 dotnet run --project Tool/VoxelStore.Tool -- generate <asset-id>
+dotnet run --project Tool/VoxelStore.Tool -- proof <asset-id>
 dotnet run --project Tool/VoxelStore.Tool -- approve-poses <asset-id> <game-view-capture.json> <visual-review.json>
 dotnet run --project Tool/VoxelStore.Tool -- accept-pose-review <asset-id> <game-view-capture.json> [<visual-review.json>]
 dotnet run --project Tool/VoxelStore.Tool -- seal-reference <asset-id>
@@ -153,6 +154,10 @@ dotnet run --project Tool/VoxelStore.Tool -- seal <asset-id>
 ```
 
 Current Tool builds resolve Hero.Voxel directly from `Dependencies/hero-studio`; no `HERO_STUDIO_ROOT` or developer-local provider checkout is required.
+
+`preview-plan` has two deliberately different scopes. With no `--candidate`, it derives the complete currently published preview plan for full Grid review. With one or more `--candidate <asset-id>` arguments, it validates only those candidates plus the smallest deterministic compatible peer set required by their requested presentation. Focused planning does not regenerate Catalog/health state and a passing result does not claim whole-store or Collection health; wave/cutover acceptance still requires full verification.
+
+During source iteration run `generate <asset-id>` as often as needed. Run `proof <asset-id>` only when current generated output is ready for standalone/part evidence; `proof` fails if generated output is missing or stale rather than repairing it implicitly.
 
 ## Unity baked preview
 The Unity workspace under `Preview/Unity/` is Editor-owned inspection/validation tooling for real baked Hero.Voxel outputs. Its canonical all-model review grid executes the pinned provider runtime only while Unity is in Play Mode; the workspace is not voxel-store source authority, publication authority, a production game runtime, or a reusable voxel runtime API.
@@ -177,7 +182,7 @@ The visible `Voxel Store` menu exposes two store-owned interactive review action
 
 Avatar grid entries also show deterministic carried equipment for composition review: the first selected equipment is attached by Hero Studio as `Equip.Hand.Right.0 -> Mount`, and when more than one equipment model exists a second deterministic equipment model is attached as `Equip.Hand.Left.0 -> Mount`. No GameObject transform correction or pair-specific placement record is maintained by voxel-store. Equipment models still keep their own standalone grid entries, so the grid remains a complete published-content review surface.
 
-Preview bake paths mirror the authoritative model directory, never the asset id. Canonical source `Assets/<Catalog>/<Model>/Source/<Model>` bakes to `Assets/__VoxelStorePreview/Baked/<Catalog>/<Model>/<Model>.assembly.asset` plus sibling `<Model>.animation.asset`. Baked output remains disposable and reconstructable from authoritative voxel-store source.
+Preview bake paths mirror the authoritative model directory, never the asset id. Canonical source `Assets/<Catalog>/<Model>/Source/<Model>` bakes to `Assets/__VoxelStorePreview/Baked/<Catalog>/<Model>/<Model>.assembly.asset` plus sibling `<Model>.animation.asset`. Each derived model directory also records a disposable bake fingerprint over generated geometry, generated animation when present, UnitRef, pinned provider identity/workflow, and the preview bake-schema version. Matching current inputs reuse the existing bake; any mismatch or missing derived asset rebakes that model. Focused candidate preparation never performs global stale-directory cleanup, while explicit full Grid refresh may remove derived directories absent from the complete published plan. Deleting `Assets/__VoxelStorePreview/Baked` remains a valid clean-rebuild escape hatch. Baked output remains disposable and reconstructable from authoritative voxel-store source.
 
 Published avatars own a `Body` part and authored equipment sockets such as `Equip.Hand.Left.0` and `Equip.Hand.Right.0`; equipment owns an exact `Mount` socket. These are content contracts. Generic socket-to-Mount composition, reference influence, model animation tracks, bounds, and render lifetime are Hero Studio responsibilities.
 
@@ -186,6 +191,8 @@ Pose-authored reusable models satisfy the Tool-resolved pose profile: every decl
 ### Runtime model reviewer
 
 `Voxel Store/Open Model Reviewer` is an additive, non-authoritative Play Mode review surface for inspecting one current published model in motion. Editor preparation reuses the current preview-plan and baked assets to regenerate an ignored `Assets/__VoxelStorePreview/Reviewer/Resources/RuntimeModelReviewerCatalog.asset`; the authored `Assets/Preview/Runtime/RuntimeModelReviewer.unity` shell contains no serialized model content. The private Player-compatible `VoxelStore.Preview.Runtime` assembly consumes exact Tool-planned pose names/loop flags and direct Hero.Voxel runtime assets. It does not create Store/source/pose-profile/pose/proof/publication authority and does not replace the canonical grid or Runtime Inspector delegation.
+
+Automated reviewer capture with explicit candidate ids uses the focused candidate preview plan and focused bake path, so it prepares only the requested models plus required compatible peers and does not run full-grid stale cleanup. Interactive full-grid launch remains the explicit path for complete published-catalog review.
 
 The reviewer UI is runtime UI Toolkit. `Auto Next Model` works for every reviewable model. `Autoplay Poses`, pose buttons, and left/right pose navigation are enabled only for pose-authored subjects; static subjects have no synthetic pose and may auto-advance after their static hold. Looping poses advance after roughly two cycles; non-looping poses play once and hold the terminal pose for roughly 0.4 seconds. Up/down and model buttons move between models. A model change auto-fits the new review envelope, while a pose-only change preserves the camera. Explicit Fit and viewport double-click recompute the current motion envelope. Composition/context controls appear only when current preview data exposes compatible physical interfaces. Legacy avatars retain deterministic carried-equipment pairing; legacy equipment can switch between mounted and isolated review.
 
