@@ -198,10 +198,10 @@ namespace VoxelStore.Preview.Editor
                 }
 
                 ValidateProjectionSwitch(controller);
-                ValidatePosePreservesCamera(controller);
+                ValidatePosePreservesCamera(controller, document);
                 ValidateSocketContentPreservesCamera(controller, document);
                 ValidateRepeatedChildAssignments(controller);
-                ValidateModelChangeFits(controller);
+                ValidateModelChangeFits(controller, document);
                 ValidateFitAndKeyboard(controller);
                 ValidateReferenceToggleAndFit(controller);
                 ValidateAutoplay(controller);
@@ -330,6 +330,10 @@ namespace VoxelStore.Preview.Editor
             {
                 "previous-model",
                 "next-model",
+                "previous-socket",
+                "next-socket",
+                "previous-content",
+                "next-content",
                 "previous-pose",
                 "next-pose",
                 "model-auto",
@@ -366,29 +370,30 @@ namespace VoxelStore.Preview.Editor
                 root.Q<Label>("model-tris") == null ||
                 root.Q<Label>("model-facing") == null ||
                 root.Q<VisualElement>("orientation-compass") == null ||
-                deck.Q<Label>(
-                    "model-navigation-current") == null ||
+                deck.Q<DropdownField>("model-selector") == null ||
                 deck.Q<DropdownField>("socket-selector") == null ||
                 deck.Q<DropdownField>("content-selector") == null ||
-                deck.Q<Label>("pose-name") == null ||
+                deck.Q<DropdownField>("pose-selector") == null ||
                 deck.Q<VisualElement>("tool-strip") == null)
             {
                 throw new InvalidOperationException(
                     "Voxel Preview Focus UI is missing passive status or navigation state.");
             }
+            DropdownField modelSelector =
+                deck.Q<DropdownField>("model-selector");
             DropdownField socketSelector =
                 deck.Q<DropdownField>("socket-selector");
             DropdownField contentSelector =
                 deck.Q<DropdownField>("content-selector");
-            if (!IsInside(socketSelector, deck) ||
+            DropdownField poseSelector =
+                deck.Q<DropdownField>("pose-selector");
+            if (!IsInside(modelSelector, deck) ||
+                !IsInside(socketSelector, deck) ||
                 !IsInside(contentSelector, deck) ||
-                root.Q<Button>("previous-socket") != null ||
-                root.Q<Button>("next-socket") != null ||
-                root.Q<Button>("previous-content") != null ||
-                root.Q<Button>("next-content") != null)
+                !IsInside(poseSelector, deck))
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus did not converge Socket/Content onto direct selectors.");
+                    "Voxel Preview Focus did not converge all four rows onto direct selectors.");
             }
 
             List<Button> allButtons =
@@ -669,56 +674,80 @@ namespace VoxelStore.Preview.Editor
             VisualElement root = document.rootVisualElement;
             VisualElement deck =
                 root.Q<VisualElement>("bottom-interaction-deck");
+            DropdownField model =
+                root.Q<DropdownField>("model-selector");
             DropdownField socket =
                 root.Q<DropdownField>("socket-selector");
             DropdownField content =
                 root.Q<DropdownField>("content-selector");
-            if (deck == null || socket == null || content == null)
+            DropdownField pose =
+                root.Q<DropdownField>("pose-selector");
+            if (deck == null ||
+                model == null ||
+                socket == null ||
+                content == null ||
+                pose == null)
             {
                 throw new InvalidOperationException(
                     "Responsive reviewer selector proof is missing its deck or selectors.");
             }
 
+            List<string> modelChoices = model.choices;
             List<string> socketChoices = socket.choices;
             List<string> contentChoices = content.choices;
+            List<string> poseChoices = pose.choices;
+            string modelValue = model.value;
             string socketValue = socket.value;
             string contentValue = content.value;
+            string poseValue = pose.value;
             float deckHeight = deck.resolvedStyle.height;
 
+            var manyModels = new List<string>(336);
             var manySockets = new List<string>(128);
             var manyContents = new List<string>(192);
+            var manyPoses = new List<string>(128);
+            for (int i = 0; i < 336; i++)
+                manyModels.Add("model.catalog.long-model-" + i);
             for (int i = 0; i < 128; i++)
-            {
                 manySockets.Add(
                     "Socket.Namespace.VeryLongStructuralTarget." + i);
-            }
             for (int i = 0; i < 192; i++)
-            {
                 manyContents.Add(
                     "model.catalog.long-child-" + i + " · Anchor." + i);
-            }
+            for (int i = 0; i < 128; i++)
+                manyPoses.Add("Pose.Profile.Long.Variant." + i);
 
             try
             {
+                model.choices = manyModels;
                 socket.choices = manySockets;
                 content.choices = manyContents;
+                pose.choices = manyPoses;
+                model.SetValueWithoutNotify(manyModels[335]);
                 socket.SetValueWithoutNotify(manySockets[127]);
                 content.SetValueWithoutNotify(manyContents[191]);
+                pose.SetValueWithoutNotify(manyPoses[127]);
 
-                if (socket.choices.Count != 128 ||
+                if (model.choices.Count != 336 ||
+                    socket.choices.Count != 128 ||
                     content.choices.Count != 192 ||
+                    pose.choices.Count != 128 ||
                     Mathf.Abs(deck.resolvedStyle.height - deckHeight) > 0.25f)
                 {
                     throw new InvalidOperationException(
-                        "Long selector inventories expanded the bottom deck or lost reachable choices.");
+                        "Long four-row selector inventories expanded the bottom deck or lost reachable choices.");
                 }
             }
             finally
             {
+                model.choices = modelChoices;
                 socket.choices = socketChoices;
                 content.choices = contentChoices;
+                pose.choices = poseChoices;
+                model.SetValueWithoutNotify(modelValue);
                 socket.SetValueWithoutNotify(socketValue);
                 content.SetValueWithoutNotify(contentValue);
+                pose.SetValueWithoutNotify(poseValue);
             }
         }
 
@@ -990,8 +1019,62 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidatePosePreservesCamera(
-            VoxelPreviewController controller)
+            VoxelPreviewController controller,
+            UIDocument document)
         {
+            DropdownField selector =
+                document.rootVisualElement.Q<DropdownField>("pose-selector");
+            if (selector == null ||
+                selector.choices.Count != controller.PoseSelectorChoiceCount ||
+                !string.Equals(
+                    selector.value,
+                    controller.CurrentPoseName,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Pose selector did not expose the current inspected instance's planned poses.");
+            }
+
+            bool autoplay = controller.AutoplayPoses;
+            controller.SetAutoplayPoses(true);
+            if (selector.choices.Count > 1)
+            {
+                string currentPose = controller.CurrentPoseName;
+                int currentIndex = selector.choices.IndexOf(currentPose);
+                int nextIndex = (currentIndex + 1) % selector.choices.Count;
+                string selectedPose = selector.choices[nextIndex];
+                int directFitCount = controller.FitCount;
+                CameraState directCamera =
+                    CameraState.Capture(controller.CameraControl);
+
+                selector.value = selectedPose;
+                if (!string.Equals(
+                        controller.CurrentPoseName,
+                        selectedPose,
+                        StringComparison.Ordinal) ||
+                    !controller.AutoplayPoses ||
+                    controller.FitCount != directFitCount)
+                {
+                    throw new InvalidOperationException(
+                        "Direct Pose selection did not preserve Auto or avoid an unnecessary fit.");
+                }
+                directCamera.RequireSame(
+                    controller.CameraControl,
+                    "Direct Pose selection changed the camera.");
+
+                selector.value = currentPose;
+                if (!string.Equals(
+                        controller.CurrentPoseName,
+                        currentPose,
+                        StringComparison.Ordinal) ||
+                    !controller.AutoplayPoses)
+                {
+                    throw new InvalidOperationException(
+                        "Pose selector could not restore the previous pose while Auto remained enabled.");
+                }
+            }
+            controller.SetAutoplayPoses(autoplay);
+
             CameraState camera =
                 CameraState.Capture(controller.CameraControl);
             int fitCount = controller.FitCount;
@@ -1046,8 +1129,54 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidateModelChangeFits(
-            VoxelPreviewController controller)
+            VoxelPreviewController controller,
+            UIDocument document)
         {
+            DropdownField selector =
+                document.rootVisualElement.Q<DropdownField>("model-selector");
+            if (selector == null ||
+                selector.choices.Count != controller.ModelSelectorChoiceCount ||
+                !selector.choices.Contains(controller.CurrentModelId))
+            {
+                throw new InvalidOperationException(
+                    "Model selector did not expose the complete catalog order and current model.");
+            }
+
+            if (selector.choices.Count > 1)
+            {
+                string originalModel = controller.CurrentModelId;
+                bool autoplay = controller.AutoNextModel;
+                controller.SetAutoNextModel(true);
+                int currentIndex = selector.choices.IndexOf(originalModel);
+                string selectedModel =
+                    selector.choices[(currentIndex + 1) % selector.choices.Count];
+                int directFitCount = controller.FitCount;
+
+                selector.value = selectedModel;
+                if (!string.Equals(
+                        controller.CurrentModelId,
+                        selectedModel,
+                        StringComparison.Ordinal) ||
+                    !controller.AutoNextModel ||
+                    controller.FitCount <= directFitCount)
+                {
+                    throw new InvalidOperationException(
+                        "Direct Model selection did not use the model-load/fit transition or preserve Auto.");
+                }
+
+                selector.value = originalModel;
+                if (!string.Equals(
+                        controller.CurrentModelId,
+                        originalModel,
+                        StringComparison.Ordinal) ||
+                    !controller.AutoNextModel)
+                {
+                    throw new InvalidOperationException(
+                        "Model selector could not restore the original model while Auto remained enabled.");
+                }
+                controller.SetAutoNextModel(autoplay);
+            }
+
             string model = controller.CurrentModelId;
             int fitCount = controller.FitCount;
             int referenceRevision =
@@ -1134,6 +1263,24 @@ namespace VoxelStore.Preview.Editor
                 controller.CameraControl,
                 "Direct Socket selection changed the camera.");
 
+            int socketBindingCount = controller.Session.BindingCount;
+            controller.NextSocket();
+            controller.PreviousSocket();
+            if (!string.Equals(
+                    controller.CurrentSocketName,
+                    target.Frame,
+                    StringComparison.Ordinal) ||
+                controller.Session.BindingCount != socketBindingCount ||
+                !controller.SocketAuto ||
+                controller.FitCount != fitCount)
+            {
+                throw new InvalidOperationException(
+                    "Socket arrows did not cycle back to the selected frame without changing assignments or Auto.");
+            }
+            camera.RequireSame(
+                controller.CameraControl,
+                "Socket arrow navigation changed the camera.");
+
             string authoritativeContent =
                 VoxelPreviewResponsiveUi.FormatContentAuthoritative(
                     target.Choices[0]);
@@ -1179,6 +1326,25 @@ namespace VoxelStore.Preview.Editor
                 throw new InvalidOperationException(
                     "Attached child expanded structural navigation beyond root sockets.");
             }
+
+            string selectedContentLabel = controller.CurrentContentLabel;
+            int selectedBindingCount = controller.Session.BindingCount;
+            controller.NextContent();
+            controller.PreviousContent();
+            if (!string.Equals(
+                    controller.CurrentContentLabel,
+                    selectedContentLabel,
+                    StringComparison.Ordinal) ||
+                controller.Session.BindingCount != selectedBindingCount ||
+                !controller.ContentAuto ||
+                controller.FitCount != fitCount)
+            {
+                throw new InvalidOperationException(
+                    "Content arrows did not return to the selected attachment while preserving Auto and other state.");
+            }
+            camera.RequireSame(
+                controller.CameraControl,
+                "Content arrow navigation changed the camera.");
 
             string closedContent =
                 contentSelector.formatSelectedValueCallback(

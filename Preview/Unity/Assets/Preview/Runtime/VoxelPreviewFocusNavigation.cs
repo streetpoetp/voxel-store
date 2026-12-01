@@ -137,17 +137,18 @@ namespace VoxelStore.Preview.Runtime
             !IsRootTarget && CurrentSocketChoices.Length > 0;
         public bool HasPoses => CurrentPoseCount > 0;
 
-        public void SelectModel(int index)
+        public VoxelPreviewAdvanceResult SelectModel(int index)
         {
             if (index < 0 || index >= _models.Length)
                 throw new ArgumentOutOfRangeException(nameof(index));
             ModelIndex = index;
             ResetCurrentModelState();
+            return VoxelPreviewAdvanceResult.ModelChanged;
         }
 
         public VoxelPreviewAdvanceResult MoveModel(int delta)
         {
-            if (delta == 0)
+            if (delta == 0 || _models.Length <= 1)
                 return VoxelPreviewAdvanceResult.None;
             ModelIndex = Wrap(
                 ModelIndex + Math.Sign(delta),
@@ -210,12 +211,27 @@ namespace VoxelStore.Preview.Runtime
 
         public VoxelPreviewAdvanceResult MovePose(int delta)
         {
-            if (delta == 0 || !HasPoses)
+            if (delta == 0 || CurrentPoseCount <= 1)
                 return VoxelPreviewAdvanceResult.None;
             SetCurrentPoseIndex(
                 Wrap(
                     PoseIndex + Math.Sign(delta),
                     CurrentPoseCount));
+            _poseElapsed = 0f;
+            return VoxelPreviewAdvanceResult.PoseChanged;
+        }
+
+        public VoxelPreviewAdvanceResult SelectPose(int index)
+        {
+            if (!HasPoses)
+                throw new InvalidOperationException(
+                    "The current review target has no authored poses.");
+            if (index < 0 || index >= CurrentPoseCount)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            if (index == PoseIndex)
+                return VoxelPreviewAdvanceResult.None;
+
+            SetCurrentPoseIndex(index);
             _poseElapsed = 0f;
             return VoxelPreviewAdvanceResult.PoseChanged;
         }

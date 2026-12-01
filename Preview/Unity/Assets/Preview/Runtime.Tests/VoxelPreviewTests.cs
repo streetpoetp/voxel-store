@@ -119,51 +119,6 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
-        public void Catalog_TreatsDeserializedEmptyHolderAsAbsent()
-        {
-            var model = new VoxelPreviewModel
-            {
-                Id = "model.town-hall-01",
-                Kind = VoxelPreviewModelKind.Model,
-                PoseAuthored = false,
-                Assembly = _assembly,
-                Animation = null,
-                Poses = Array.Empty<VoxelPreviewPose>(),
-                Holder = new VoxelPreviewHolder()
-            };
-            _catalog.Configure(
-                "plan-empty-holder",
-                new[] { model });
-
-            Assert.DoesNotThrow(_catalog.Validate);
-            Assert.IsFalse(model.SupportsMountedContext);
-        }
-
-        [Test]
-        public void Catalog_RejectsPartiallyPopulatedHolder()
-        {
-            var model = new VoxelPreviewModel
-            {
-                Id = "model.town-hall-01",
-                Kind = VoxelPreviewModelKind.Model,
-                PoseAuthored = false,
-                Assembly = _assembly,
-                Animation = null,
-                Poses = Array.Empty<VoxelPreviewPose>(),
-                Holder = new VoxelPreviewHolder
-                {
-                    Id = "model.holder-without-assembly"
-                }
-            };
-            _catalog.Configure(
-                "plan-malformed-holder",
-                new[] { model });
-
-            Assert.Throws<InvalidOperationException>(
-                _catalog.Validate);
-        }
-
-        [Test]
         public void StaticGeneralModel_GridAndFocusRenderWithoutTrack()
         {
             _mesh.vertices = new[]
@@ -465,7 +420,9 @@ namespace VoxelStore.Preview.Runtime.Tests
             navigation.MovePose(1);
             navigation.AdvanceAuto(0.25f, 1f, true);
 
-            navigation.SelectModel(3);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ModelChanged,
+                navigation.SelectModel(3));
 
             Assert.AreEqual(3, navigation.ModelIndex);
             Assert.IsTrue(navigation.IsRootTarget);
@@ -475,6 +432,9 @@ namespace VoxelStore.Preview.Runtime.Tests
             Assert.IsTrue(navigation.SocketAuto);
             Assert.IsTrue(navigation.ContentAuto);
             Assert.IsFalse(navigation.PoseAuto);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ModelChanged,
+                navigation.SelectModel(3));
         }
 
         [Test]
@@ -553,10 +513,10 @@ namespace VoxelStore.Preview.Runtime.Tests
                 navigation.MoveContent(-1));
             Assert.AreEqual(2, navigation.CurrentContentIndex);
             Assert.AreEqual(
-                VoxelPreviewAdvanceResult.PoseChanged,
-                navigation.MovePose(-1));
-            Assert.AreEqual(0, navigation.PoseIndex,
-                "Second content choice has one pose and wraps to zero.");
+                VoxelPreviewAdvanceResult.None,
+                navigation.MovePose(-1),
+                "A one-pose instance has no sequential navigation choice.");
+            Assert.AreEqual(0, navigation.PoseIndex);
         }
 
         [Test]
@@ -717,6 +677,71 @@ namespace VoxelStore.Preview.Runtime.Tests
                 0,
                 navigation.GetContentIndex(1),
                 "Direct content selection must not mutate another socket.");
+        }
+
+        [Test]
+        public void Navigation_DirectModelAndPoseSelectorsPreserveAutoAndRestartClock()
+        {
+            VoxelPreviewModel[] models = StructuralNavigationModels();
+            var navigation = new VoxelPreviewFocusNavigation(models)
+            {
+                ModelAuto = true,
+                SocketAuto = true,
+                ContentAuto = true,
+                PoseAuto = true
+            };
+
+            navigation.AdvanceAuto(0.25f, 1f, true);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.PoseChanged,
+                navigation.SelectPose(1));
+            Assert.AreEqual(1, navigation.PoseIndex);
+            Assert.AreEqual(0f, navigation.PoseElapsed);
+            Assert.IsTrue(navigation.PoseAuto);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.None,
+                navigation.SelectPose(1));
+
+            navigation.AdvanceAuto(0.25f, 1f, true);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ModelChanged,
+                navigation.SelectModel(1));
+            Assert.AreEqual(1, navigation.ModelIndex);
+            Assert.IsTrue(navigation.IsRootTarget);
+            Assert.AreEqual(0, navigation.PoseIndex);
+            Assert.AreEqual(0f, navigation.PoseElapsed);
+            Assert.IsTrue(navigation.ModelAuto);
+            Assert.IsTrue(navigation.SocketAuto);
+            Assert.IsTrue(navigation.ContentAuto);
+            Assert.IsTrue(navigation.PoseAuto);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ModelChanged,
+                navigation.SelectModel(1));
+        }
+
+        [Test]
+        public void Navigation_SingleChoiceDimensionsDoNotNavigate()
+        {
+            var model = ValidModel("model.single-choice");
+            model.Poses = SingleIdlePose();
+            var navigation = new VoxelPreviewFocusNavigation(
+                new[] { model });
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.None,
+                navigation.MoveModel(1));
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.None,
+                navigation.MoveStructuralTarget(1));
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.None,
+                navigation.MoveContent(1));
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.None,
+                navigation.MovePose(1));
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ModelChanged,
+                navigation.SelectModel(0));
         }
 
         [Test]

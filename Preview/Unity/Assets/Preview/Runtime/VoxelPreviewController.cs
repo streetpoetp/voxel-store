@@ -176,28 +176,35 @@ namespace VoxelStore.Preview.Runtime
         private int _fitCount;
 
         private Label _modelLabel;
-        private Label _poseLabel;
         private Label _positionLabel;
         private Label _modelKeyLabel;
         private Label _socketKeyLabel;
         private Label _contentKeyLabel;
         private Label _poseKeyLabel;
+        private DropdownField _modelSelector;
         private DropdownField _socketSelector;
         private DropdownField _contentSelector;
+        private DropdownField _poseSelector;
         private Label _modelNavigationPositionLabel;
         private Label _trisLabel;
         private VisualElement _viewportIdentity;
         private VisualElement _socketRow;
         private VisualElement _contentRow;
         private VisualElement _poseRow;
+        private Button _previousModelButton;
+        private Button _nextModelButton;
+        private Button _previousSocketButton;
+        private Button _nextSocketButton;
+        private Button _previousContentButton;
+        private Button _nextContentButton;
+        private Button _previousPoseButton;
+        private Button _nextPoseButton;
         private Button _modelAutoButton;
         private Button _socketAutoButton;
         private Button _contentAutoButton;
         private Button _poseAutoButton;
         private Button _referenceButton;
         private Button _projectionButton;
-        private Button _previousPoseButton;
-        private Button _nextPoseButton;
         private Button _fitButton;
         private VisualElement _toolStrip;
         private Label _sizeLabel;
@@ -214,20 +221,23 @@ namespace VoxelStore.Preview.Runtime
         private Label _compassYLabel;
         private Label _compassZLabel;
         private VisualElement _bottomDeck;
-        private Label _modelNavigationLabel;
         private Label _modeLabel;
         private Label _gridSelectionLabel;
         private VisualElement _gridControls;
         private VisualElement _focusControls;
         private Button _focusButton;
         private Button _gridButton;
-        private VoxelPreviewTextFitter _modelTextFitter;
+        private VoxelPreviewTextFitter _modelSelectorTextFitter;
         private VoxelPreviewTextFitter _socketSelectorTextFitter;
         private VoxelPreviewTextFitter _contentSelectorTextFitter;
-        private VoxelPreviewTextFitter _poseTextFitter;
+        private VoxelPreviewTextFitter _poseSelectorTextFitter;
+        private readonly List<string> _modelSelectorChoices =
+            new List<string>();
         private readonly List<string> _socketSelectorChoices =
             new List<string>();
         private readonly List<string> _contentSelectorChoices =
+            new List<string>();
+        private readonly List<string> _poseSelectorChoices =
             new List<string>();
         private bool _syncingSelectors;
         private VoxelPreviewLabelDensity _rowLabelDensity =
@@ -301,10 +311,14 @@ namespace VoxelStore.Preview.Runtime
             _toolLabelDensity;
         public int ResponsiveLayoutApplyCount =>
             _responsiveLayoutApplyCount;
+        public int ModelSelectorChoiceCount =>
+            _modelSelectorChoices.Count;
         public int SocketSelectorChoiceCount =>
             _socketSelectorChoices.Count;
         public int ContentSelectorChoiceCount =>
             _contentSelectorChoices.Count;
+        public int PoseSelectorChoiceCount =>
+            _poseSelectorChoices.Count;
 
         private VoxelPreviewModel CurrentModel =>
             _catalog != null && _navigation != null
@@ -384,8 +398,10 @@ namespace VoxelStore.Preview.Runtime
 
         private void RefreshSelectors()
         {
-            if (_socketSelector == null ||
+            if (_modelSelector == null ||
+                _socketSelector == null ||
                 _contentSelector == null ||
+                _poseSelector == null ||
                 _navigation == null)
             {
                 return;
@@ -394,6 +410,15 @@ namespace VoxelStore.Preview.Runtime
             _syncingSelectors = true;
             try
             {
+                _modelSelectorChoices.Clear();
+                IReadOnlyList<VoxelPreviewModel> models =
+                    _catalog.Models;
+                for (int i = 0; i < models.Count; i++)
+                    _modelSelectorChoices.Add(models[i].Id);
+                _modelSelector.choices = _modelSelectorChoices;
+                _modelSelector.SetValueWithoutNotify(CurrentModel.Id);
+                _modelSelector.tooltip = CurrentModel.Id;
+
                 _socketSelectorChoices.Clear();
                 _socketSelectorChoices.Add("Root");
                 VoxelPreviewRootSocket[] sockets =
@@ -430,13 +455,39 @@ namespace VoxelStore.Preview.Runtime
                 _contentSelector.SetValueWithoutNotify(
                     _contentSelectorChoices[contentSelection]);
                 _contentSelector.tooltip = CurrentContentLabel;
+
+                _poseSelectorChoices.Clear();
+                VoxelPreviewModel inspectedModel = CurrentInspectedModel;
+                VoxelPreviewPose[] poses =
+                    inspectedModel?.Poses ??
+                    Array.Empty<VoxelPreviewPose>();
+                for (int i = 0; i < poses.Length; i++)
+                    _poseSelectorChoices.Add(poses[i].Name);
+                if (_poseSelectorChoices.Count == 0)
+                    _poseSelectorChoices.Add("-");
+                _poseSelector.choices = _poseSelectorChoices;
+                string poseName = CurrentPose?.Name ?? "-";
+                _poseSelector.SetValueWithoutNotify(poseName);
+                _poseSelector.tooltip = poseName;
+
+                _modelSelectorTextFitter?.RefitCurrent();
                 _socketSelectorTextFitter?.RefitCurrent();
                 _contentSelectorTextFitter?.RefitCurrent();
+                _poseSelectorTextFitter?.RefitCurrent();
             }
             finally
             {
                 _syncingSelectors = false;
             }
+        }
+
+        private void OnModelSelectorChanged(ChangeEvent<string> evt)
+        {
+            if (_syncingSelectors)
+                return;
+            int index = _modelSelectorChoices.IndexOf(evt.newValue);
+            if (index >= 0)
+                SelectModelIndex(index);
         }
 
         private void OnSocketSelectorChanged(ChangeEvent<string> evt)
@@ -455,6 +506,15 @@ namespace VoxelStore.Preview.Runtime
             int index = _contentSelectorChoices.IndexOf(evt.newValue);
             if (index >= 0)
                 SelectContentIndex(index);
+        }
+
+        private void OnPoseSelectorChanged(ChangeEvent<string> evt)
+        {
+            if (_syncingSelectors)
+                return;
+            int index = _poseSelectorChoices.IndexOf(evt.newValue);
+            if (index >= 0)
+                SelectPoseIndex(index);
         }
 
         private string FormatSelectedSocketValue(string value) =>
@@ -543,14 +603,14 @@ namespace VoxelStore.Preview.Runtime
 
         private void OnDestroy()
         {
-            _modelTextFitter?.Dispose();
-            _modelTextFitter = null;
+            _modelSelectorTextFitter?.Dispose();
+            _modelSelectorTextFitter = null;
             _socketSelectorTextFitter?.Dispose();
             _socketSelectorTextFitter = null;
             _contentSelectorTextFitter?.Dispose();
             _contentSelectorTextFitter = null;
-            _poseTextFitter?.Dispose();
-            _poseTextFitter = null;
+            _poseSelectorTextFitter?.Dispose();
+            _poseSelectorTextFitter = null;
             _gridPresenter?.Dispose();
             _gridPresenter = null;
             _focusPresenter?.Dispose();
@@ -668,6 +728,17 @@ namespace VoxelStore.Preview.Runtime
                 _navigation.MoveModel(1));
         }
 
+        public void SelectModelIndex(int index)
+        {
+            if (_state.Mode != VoxelPreviewMode.Focus ||
+                index == _navigation.ModelIndex)
+            {
+                return;
+            }
+            ApplyNavigationResult(
+                _navigation.SelectModel(index));
+        }
+
         public void PreviousPose()
         {
             if (_state.Mode != VoxelPreviewMode.Focus)
@@ -682,6 +753,14 @@ namespace VoxelStore.Preview.Runtime
                 return;
             ApplyNavigationResult(
                 _navigation.MovePose(1));
+        }
+
+        public void SelectPoseIndex(int index)
+        {
+            if (_state.Mode != VoxelPreviewMode.Focus)
+                return;
+            ApplyNavigationResult(
+                _navigation.SelectPose(index));
         }
 
         public void PreviousSocket()
@@ -1180,14 +1259,15 @@ namespace VoxelStore.Preview.Runtime
                     "Runtime reviewer UIDocument has no root.");
 
             _modelLabel = root.Q<Label>("model-name");
-            _poseLabel = root.Q<Label>("pose-name");
             _positionLabel = root.Q<Label>("model-position");
             _modelKeyLabel = root.Q<Label>("model-key");
             _socketKeyLabel = root.Q<Label>("socket-key");
             _contentKeyLabel = root.Q<Label>("content-key");
             _poseKeyLabel = root.Q<Label>("pose-key");
+            _modelSelector = root.Q<DropdownField>("model-selector");
             _socketSelector = root.Q<DropdownField>("socket-selector");
             _contentSelector = root.Q<DropdownField>("content-selector");
+            _poseSelector = root.Q<DropdownField>("pose-selector");
             _modelNavigationPositionLabel =
                 root.Q<Label>("model-navigation-position");
             _viewportIdentity =
@@ -1195,6 +1275,14 @@ namespace VoxelStore.Preview.Runtime
             _socketRow = root.Q<VisualElement>("socket-row");
             _contentRow = root.Q<VisualElement>("content-row");
             _poseRow = root.Q<VisualElement>("pose-row");
+            _previousModelButton = root.Q<Button>("previous-model");
+            _nextModelButton = root.Q<Button>("next-model");
+            _previousSocketButton = root.Q<Button>("previous-socket");
+            _nextSocketButton = root.Q<Button>("next-socket");
+            _previousContentButton = root.Q<Button>("previous-content");
+            _nextContentButton = root.Q<Button>("next-content");
+            _previousPoseButton = root.Q<Button>("previous-pose");
+            _nextPoseButton = root.Q<Button>("next-pose");
             _modelAutoButton = root.Q<Button>("model-auto");
             _socketAutoButton = root.Q<Button>("socket-auto");
             _contentAutoButton = root.Q<Button>("content-auto");
@@ -1202,10 +1290,6 @@ namespace VoxelStore.Preview.Runtime
             _referenceButton = root.Q<Button>("reference");
             _projectionButton =
                 root.Q<Button>("projection");
-            _previousPoseButton =
-                root.Q<Button>("previous-pose");
-            _nextPoseButton =
-                root.Q<Button>("next-pose");
             _fitButton = root.Q<Button>("fit");
             _toolStrip = root.Q<VisualElement>("tool-strip");
             _sizeLabel =
@@ -1239,9 +1323,6 @@ namespace VoxelStore.Preview.Runtime
             _bottomDeck =
                 root.Q<VisualElement>(
                     "bottom-interaction-deck");
-            _modelNavigationLabel =
-                root.Q<Label>(
-                    "model-navigation-current");
             _modeLabel =
                 root.Q<Label>("mode-name");
             _gridSelectionLabel =
@@ -1259,14 +1340,15 @@ namespace VoxelStore.Preview.Runtime
                 root.Q<Button>("grid");
 
             RequireElement(_modelLabel, "model-name");
-            RequireElement(_poseLabel, "pose-name");
             RequireElement(_positionLabel, "model-position");
             RequireElement(_modelKeyLabel, "model-key");
             RequireElement(_socketKeyLabel, "socket-key");
             RequireElement(_contentKeyLabel, "content-key");
             RequireElement(_poseKeyLabel, "pose-key");
+            RequireElement(_modelSelector, "model-selector");
             RequireElement(_socketSelector, "socket-selector");
             RequireElement(_contentSelector, "content-selector");
+            RequireElement(_poseSelector, "pose-selector");
             RequireElement(
                 _modelNavigationPositionLabel,
                 "model-navigation-position");
@@ -1274,14 +1356,20 @@ namespace VoxelStore.Preview.Runtime
             RequireElement(_socketRow, "socket-row");
             RequireElement(_contentRow, "content-row");
             RequireElement(_poseRow, "pose-row");
+            RequireElement(_previousModelButton, "previous-model");
+            RequireElement(_nextModelButton, "next-model");
+            RequireElement(_previousSocketButton, "previous-socket");
+            RequireElement(_nextSocketButton, "next-socket");
+            RequireElement(_previousContentButton, "previous-content");
+            RequireElement(_nextContentButton, "next-content");
+            RequireElement(_previousPoseButton, "previous-pose");
+            RequireElement(_nextPoseButton, "next-pose");
             RequireElement(_modelAutoButton, "model-auto");
             RequireElement(_socketAutoButton, "socket-auto");
             RequireElement(_contentAutoButton, "content-auto");
             RequireElement(_poseAutoButton, "pose-auto");
             RequireElement(_referenceButton, "reference");
             RequireElement(_projectionButton, "projection");
-            RequireElement(_previousPoseButton, "previous-pose");
-            RequireElement(_nextPoseButton, "next-pose");
             RequireElement(_fitButton, "fit");
             RequireElement(_toolStrip, "tool-strip");
             RequireElement(_sizeLabel, "model-size");
@@ -1301,9 +1389,6 @@ namespace VoxelStore.Preview.Runtime
             RequireElement(
                 _bottomDeck,
                 "bottom-interaction-deck");
-            RequireElement(
-                _modelNavigationLabel,
-                "model-navigation-current");
             RequireElement(_modeLabel, "mode-name");
             RequireElement(
                 _gridSelectionLabel,
@@ -1317,14 +1402,14 @@ namespace VoxelStore.Preview.Runtime
             RequireElement(_focusButton, "focus");
             RequireElement(_gridButton, "grid");
 
-            root.Q<Button>("previous-model").clicked +=
-                PreviousModel;
-            root.Q<Button>("next-model").clicked +=
-                NextModel;
-            _previousPoseButton.clicked +=
-                PreviousPose;
-            _nextPoseButton.clicked +=
-                NextPose;
+            _previousModelButton.clicked += PreviousModel;
+            _nextModelButton.clicked += NextModel;
+            _previousSocketButton.clicked += PreviousSocket;
+            _nextSocketButton.clicked += NextSocket;
+            _previousContentButton.clicked += PreviousContent;
+            _nextContentButton.clicked += NextContent;
+            _previousPoseButton.clicked += PreviousPose;
+            _nextPoseButton.clicked += NextPose;
             _fitButton.clicked += FitCurrent;
             _focusButton.clicked += EnterFocus;
             _gridButton.clicked += EnterGrid;
@@ -1340,10 +1425,16 @@ namespace VoxelStore.Preview.Runtime
                 () => SetAutoplayPoses(!_navigation.PoseAuto);
             _referenceButton.clicked +=
                 () => SetReferenceVisible(!_referenceVisible);
+            _modelSelector.RegisterValueChangedCallback(
+                OnModelSelectorChanged);
             _socketSelector.RegisterValueChangedCallback(
                 OnSocketSelectorChanged);
             _contentSelector.RegisterValueChangedCallback(
                 OnContentSelectorChanged);
+            _poseSelector.RegisterValueChangedCallback(
+                OnPoseSelectorChanged);
+            _modelSelector.formatSelectedValueCallback = value => value;
+            _modelSelector.formatListItemCallback = value => value;
             _socketSelector.formatSelectedValueCallback =
                 FormatSelectedSocketValue;
             _socketSelector.formatListItemCallback =
@@ -1352,10 +1443,25 @@ namespace VoxelStore.Preview.Runtime
                 FormatSelectedContentValue;
             _contentSelector.formatListItemCallback =
                 FormatContentListItem;
+            _poseSelector.formatSelectedValueCallback = value => value;
+            _poseSelector.formatListItemCallback = value => value;
 
-            _modelTextFitter =
-                new VoxelPreviewTextFitter(
-                    _modelNavigationLabel);
+            Label modelSelectedText =
+                _modelSelector.Q<Label>(
+                    className: "unity-base-popup-field__text");
+            Label poseSelectedText =
+                _poseSelector.Q<Label>(
+                    className: "unity-base-popup-field__text");
+            if (modelSelectedText != null)
+            {
+                _modelSelectorTextFitter =
+                    new VoxelPreviewTextFitter(modelSelectedText);
+            }
+            if (poseSelectedText != null)
+            {
+                _poseSelectorTextFitter =
+                    new VoxelPreviewTextFitter(poseSelectedText);
+            }
             Label socketSelectedText =
                 _socketSelector.Q<Label>(
                     className: "unity-base-popup-field__text");
@@ -1378,10 +1484,6 @@ namespace VoxelStore.Preview.Runtime
                         preferredSize: 15f,
                         minimumSize: 12f);
             }
-            _poseTextFitter =
-                new VoxelPreviewTextFitter(
-                    _poseLabel);
-
             _bottomDeck.RegisterCallback<GeometryChangedEvent>(
                 OnResponsiveGeometryChanged);
             _toolStrip.RegisterCallback<GeometryChangedEvent>(
@@ -1510,7 +1612,6 @@ namespace VoxelStore.Preview.Runtime
                 _modelLabel == null)
                 return;
             VoxelPreviewModel model = CurrentModel;
-            VoxelPreviewPose pose = CurrentPose;
             bool grid =
                 _state.Mode == VoxelPreviewMode.Grid;
 
@@ -1526,13 +1627,10 @@ namespace VoxelStore.Preview.Runtime
                     ? DisplayStyle.Flex
                     : DisplayStyle.None;
             _gridSelectionLabel.text = model.Id;
-            _modelTextFitter.SetText(model.Id);
             _modelNavigationPositionLabel.text =
                 (_navigation.ModelIndex + 1) +
                 "/" +
                 _catalog.Count;
-            _poseTextFitter.SetText(
-                pose?.Name ?? string.Empty);
             RefreshSelectors();
             VoxelPreviewModel inspectedModel = CurrentInspectedModel;
             bool hasPoses =
@@ -1556,11 +1654,25 @@ namespace VoxelStore.Preview.Runtime
                 hasPoses
                     ? DisplayStyle.Flex
                     : DisplayStyle.None;
-            _previousPoseButton.SetEnabled(hasPoses);
-            _nextPoseButton.SetEnabled(hasPoses);
-            _socketSelector.SetEnabled(!grid);
-            _contentSelector.SetEnabled(
-                hasContentRow && _navigation.HasContentChoices);
+            bool hasModelChoices = _catalog.Count > 1;
+            bool hasSocketChoices =
+                !grid && _navigation.CurrentStructuralTargetCount > 1;
+            bool hasContentChoices =
+                hasContentRow && _navigation.CurrentContentCount > 1;
+            bool hasPoseChoices =
+                hasPoses && _navigation.CurrentPoseCount > 1;
+            _modelSelector.SetEnabled(!grid && hasModelChoices);
+            _previousModelButton.SetEnabled(!grid && hasModelChoices);
+            _nextModelButton.SetEnabled(!grid && hasModelChoices);
+            _socketSelector.SetEnabled(hasSocketChoices);
+            _previousSocketButton.SetEnabled(hasSocketChoices);
+            _nextSocketButton.SetEnabled(hasSocketChoices);
+            _contentSelector.SetEnabled(hasContentChoices);
+            _previousContentButton.SetEnabled(hasContentChoices);
+            _nextContentButton.SetEnabled(hasContentChoices);
+            _poseSelector.SetEnabled(hasPoseChoices);
+            _previousPoseButton.SetEnabled(hasPoseChoices);
+            _nextPoseButton.SetEnabled(hasPoseChoices);
             _gridControls.style.display =
                 grid
                     ? DisplayStyle.Flex
@@ -1575,7 +1687,7 @@ namespace VoxelStore.Preview.Runtime
             SetModeButton(
                 _modelAutoButton,
                 _navigation.ModelAuto,
-                !grid);
+                !grid && hasModelChoices);
             SetModeButton(
                 _socketAutoButton,
                 _navigation.SocketAuto,
@@ -1882,6 +1994,11 @@ namespace VoxelStore.Preview.Runtime
 
         private void RefreshSelectorDisplay()
         {
+            if (_modelSelector != null &&
+                !string.IsNullOrEmpty(_modelSelector.value))
+            {
+                _modelSelector.SetValueWithoutNotify(_modelSelector.value);
+            }
             if (_socketSelector != null &&
                 !string.IsNullOrEmpty(_socketSelector.value))
             {
@@ -1892,8 +2009,15 @@ namespace VoxelStore.Preview.Runtime
             {
                 _contentSelector.SetValueWithoutNotify(_contentSelector.value);
             }
+            if (_poseSelector != null &&
+                !string.IsNullOrEmpty(_poseSelector.value))
+            {
+                _poseSelector.SetValueWithoutNotify(_poseSelector.value);
+            }
+            _modelSelectorTextFitter?.RefitCurrent();
             _socketSelectorTextFitter?.RefitCurrent();
             _contentSelectorTextFitter?.RefitCurrent();
+            _poseSelectorTextFitter?.RefitCurrent();
         }
 
         private static string ModeText(

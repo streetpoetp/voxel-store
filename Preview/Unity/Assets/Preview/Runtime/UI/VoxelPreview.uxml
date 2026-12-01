@@ -43,7 +43,7 @@
                 <ui:VisualElement name="model-row" class="transport-row">
                     <ui:Label name="model-key" text="M" class="row-key" picking-mode="Ignore" />
                     <ui:Button name="previous-model" text="‹" tooltip="Previous model" class="transport-button" />
-                    <ui:Label name="model-navigation-current" text="Model" class="transport-value" picking-mode="Ignore" />
+                    <ui:DropdownField name="model-selector" value="Model" tooltip="Select model" class="selector-field" />
                     <ui:Label name="model-navigation-position" text="0/0" class="row-position" picking-mode="Ignore" />
                     <ui:Button name="next-model" text="›" tooltip="Next model" class="transport-button" />
                     <ui:Button name="model-auto" text="A" tooltip="Toggle automatic model review" class="mode-button" />
@@ -51,20 +51,24 @@
 
                 <ui:VisualElement name="socket-row" class="transport-row">
                     <ui:Label name="socket-key" text="S" class="row-key" picking-mode="Ignore" />
+                    <ui:Button name="previous-socket" text="‹" tooltip="Previous socket" class="transport-button" />
                     <ui:DropdownField name="socket-selector" value="Root" tooltip="Select structural target" class="selector-field" />
+                    <ui:Button name="next-socket" text="›" tooltip="Next socket" class="transport-button" />
                     <ui:Button name="socket-auto" text="-" tooltip="Toggle automatic structural-target review" class="mode-button" />
                 </ui:VisualElement>
 
                 <ui:VisualElement name="content-row" class="transport-row">
                     <ui:Label name="content-key" text="C" class="row-key" picking-mode="Ignore" />
+                    <ui:Button name="previous-content" text="‹" tooltip="Previous socket content" class="transport-button" />
                     <ui:DropdownField name="content-selector" value="-" tooltip="Select socket content" class="selector-field" />
+                    <ui:Button name="next-content" text="›" tooltip="Next socket content" class="transport-button" />
                     <ui:Button name="content-auto" text="-" tooltip="Toggle automatic content review" class="mode-button" />
                 </ui:VisualElement>
 
                 <ui:VisualElement name="pose-row" class="transport-row">
                     <ui:Label name="pose-key" text="P" class="row-key" picking-mode="Ignore" />
                     <ui:Button name="previous-pose" text="‹" tooltip="Previous pose" class="transport-button" />
-                    <ui:Label name="pose-name" text="Pose" class="transport-value" picking-mode="Ignore" />
+                    <ui:DropdownField name="pose-selector" value="Pose" tooltip="Select pose" class="selector-field" />
                     <ui:Button name="next-pose" text="›" tooltip="Next pose" class="transport-button" />
                     <ui:Button name="pose-auto" text="A" tooltip="Toggle automatic pose review" class="mode-button" />
                 </ui:VisualElement>

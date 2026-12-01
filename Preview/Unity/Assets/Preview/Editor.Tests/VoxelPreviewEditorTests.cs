@@ -391,6 +391,10 @@ namespace VoxelStore.Preview.Editor.Tests
             {
                 "previous-model",
                 "next-model",
+                "previous-socket",
+                "next-socket",
+                "previous-content",
+                "next-content",
                 "previous-pose",
                 "next-pose",
                 "model-auto",
@@ -420,8 +424,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 Is.Empty,
                 "Compact Focus controls must not introduce detached toggle rows.");
             Assert.That(
-                deck.Q<Label>(
-                    "model-navigation-current"),
+                deck.Q<DropdownField>("model-selector"),
                 Is.Not.Null);
             Assert.That(
                 deck.Q<DropdownField>("socket-selector"),
@@ -429,13 +432,11 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.That(
                 deck.Q<DropdownField>("content-selector"),
                 Is.Not.Null);
-            Assert.That(root.Q<Button>("previous-socket"), Is.Null);
-            Assert.That(root.Q<Button>("next-socket"), Is.Null);
-            Assert.That(root.Q<Button>("previous-content"), Is.Null);
-            Assert.That(root.Q<Button>("next-content"), Is.Null);
             Assert.That(
-                deck.Q<Label>("pose-name"),
+                deck.Q<DropdownField>("pose-selector"),
                 Is.Not.Null);
+            Assert.That(root.Q<Label>("model-navigation-current"), Is.Null);
+            Assert.That(root.Q<Label>("pose-name"), Is.Null);
             Assert.That(
                 deck.Q<VisualElement>("tool-strip"),
                 Is.Not.Null);
@@ -529,6 +530,10 @@ namespace VoxelStore.Preview.Editor.Tests
                 decks[0],
                 "grid");
             AssertInside(
+                root.Q<DropdownField>("model-selector"),
+                decks[0],
+                "model-selector");
+            AssertInside(
                 root.Q<DropdownField>("socket-selector"),
                 decks[0],
                 "socket-selector");
@@ -536,6 +541,26 @@ namespace VoxelStore.Preview.Editor.Tests
                 root.Q<DropdownField>("content-selector"),
                 decks[0],
                 "content-selector");
+            AssertInside(
+                root.Q<DropdownField>("pose-selector"),
+                decks[0],
+                "pose-selector");
+            AssertInside(
+                root.Q<Button>("previous-socket"),
+                decks[0],
+                "previous-socket");
+            AssertInside(
+                root.Q<Button>("next-socket"),
+                decks[0],
+                "next-socket");
+            AssertInside(
+                root.Q<Button>("previous-content"),
+                decks[0],
+                "previous-content");
+            AssertInside(
+                root.Q<Button>("next-content"),
+                decks[0],
+                "next-content");
             Assert.AreEqual(
                 1,
                 root.Query<VisualElement>("model-row")
