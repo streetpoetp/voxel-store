@@ -1,0 +1,68 @@
+name: BrickTownhouse02
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [15, 8, 0]
+    voxels:
+      # Exact 30 x 16 grounded footprint and tall row-house mass.
+      - box: { min: [0, 0, 0], size: [30, 16, 2], color: brick.dark }
+      - box: { min: [1, 1, 2], size: [28, 14, 32], color: brick.base }
+
+      # Front pilasters and three floor bands.
+      - box: { min: [2, 0, 4], size: [2, 1, 28], color: stone.light }
+      - box: { min: [26, 0, 4], size: [2, 1, 28], color: stone.light }
+      - box: { min: [3, 0, 12], size: [24, 1, 1], color: stone.shadow }
+      - box: { min: [3, 0, 21], size: [24, 1, 1], color: stone.shadow }
+      - box: { min: [3, 0, 30], size: [24, 1, 1], color: stone.shadow }
+
+      # Projecting central visual bay, kept inside the canonical footprint.
+      - box: { min: [11, 0, 10], size: [8, 2, 21], color: brick.dark }
+      - box: { min: [10, 0, 30], size: [10, 2, 1], color: stone.light }
+
+      # Upper windows: three readable bays on two levels.
+      - box: { min: [5, 0, 23], size: [5, 1, 6], color: glass.dark }
+      - box: { min: [6, 0, 24], size: [3, 1, 4], color: glass }
+      - box: { min: [12, 0, 23], size: [6, 1, 6], color: glass.dark }
+      - box: { min: [13, 0, 24], size: [4, 1, 4], color: glass }
+      - box: { min: [20, 0, 23], size: [5, 1, 6], color: glass.dark }
+      - box: { min: [21, 0, 24], size: [3, 1, 4], color: glass }
+      - box: { min: [5, 0, 15], size: [5, 1, 5], color: glass.dark }
+      - box: { min: [6, 0, 16], size: [3, 1, 3], color: glass }
+      - box: { min: [12, 0, 15], size: [6, 1, 5], color: glass.dark }
+      - box: { min: [13, 0, 16], size: [4, 1, 3], color: glass }
+      - box: { min: [20, 0, 15], size: [5, 1, 5], color: glass.dark }
+      - box: { min: [21, 0, 16], size: [3, 1, 3], color: glass }
+
+      # Ground-floor flanking windows and recessed central doorway.
+      - box: { min: [5, 0, 4], size: [6, 1, 7], color: glass.dark }
+      - box: { min: [6, 0, 5], size: [4, 1, 5], color: glass }
+      - box: { min: [19, 0, 4], size: [6, 1, 7], color: glass.dark }
+      - box: { min: [20, 0, 5], size: [4, 1, 5], color: glass }
+      - box: { min: [11, 0, 2], size: [8, 1, 11], color: stone.light }
+      - box: { min: [12, 0, 3], size: [6, 1, 9], color: door }
+      - box: { min: [13, 0, 5], size: [4, 1, 5], color: door.light }
+      - box: { min: [17, 0, 7], size: [1, 1, 1], color: metal }
+
+      # Stepped parapet roof and compact chimney.
+      - box: { min: [0, 0, 34], size: [30, 16, 2], color: roof.dark }
+      - box: { min: [3, 1, 36], size: [24, 14, 2], color: roof.mid }
+      - box: { min: [6, 2, 38], size: [18, 12, 2], color: roof.dark }
+      - box: { min: [21, 9, 40], size: [4, 4, 2], color: chimney }
+
+      # Side glazing preserves readable depth in three-quarter views.
+      - box: { min: [29, 6, 16], size: [1, 4, 5], color: glass.dark }
+      - box: { min: [29, 7, 17], size: [1, 2, 3], color: glass }
+      - box: { min: [29, 6, 24], size: [1, 4, 5], color: glass.dark }
+      - box: { min: [29, 7, 25], size: [1, 2, 3], color: glass }
+
+      # Rear glazing matches the accepted Body orthographic reference.
+      - box: { min: [5, 15, 15], size: [5, 1, 5], color: glass.dark }
+      - box: { min: [6, 15, 16], size: [3, 1, 3], color: glass }
+      - box: { min: [20, 15, 15], size: [5, 1, 5], color: glass.dark }
+      - box: { min: [21, 15, 16], size: [3, 1, 3], color: glass }
+      - box: { min: [5, 15, 23], size: [5, 1, 5], color: glass.dark }
+      - box: { min: [6, 15, 24], size: [3, 1, 3], color: glass }
+      - box: { min: [20, 15, 23], size: [5, 1, 5], color: glass.dark }
+      - box: { min: [21, 15, 24], size: [3, 1, 3], color: glass }
