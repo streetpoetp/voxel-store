@@ -1,0 +1,32 @@
+name: BoneHound01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [9, 10, 0]
+    voxels:
+      # Skull and muzzle face semantic forward (-Y).
+      - box: { min: [5, 0, 4], size: [8, 5, 5], color: bone.dark }
+      - box: { min: [6, 0, 5], size: [6, 4, 5], color: bone.mid }
+      - box: { min: [7, 0, 3], size: [4, 2, 3], color: bone.light }
+      - box: { min: [6, 0, 7], size: [1, 1, 1], color: eye }
+      - box: { min: [11, 0, 7], size: [1, 1, 1], color: eye }
+      # Spine and rib cage.
+      - box: { min: [7, 4, 5], size: [4, 11, 3], color: bone.mid }
+      - box: { min: [4, 6, 3], size: [10, 2, 4], color: bone.dark }
+      - box: { min: [4, 9, 3], size: [10, 2, 4], color: bone.mid }
+      - box: { min: [5, 12, 3], size: [8, 2, 4], color: bone.dark }
+      - box: { min: [7, 7, 3], size: [4, 6, 3], color: cavity }
+      # Four bony legs.
+      - box: { min: [3, 5, 0], size: [3, 3, 5], color: bone.mid }
+      - box: { min: [12, 5, 0], size: [3, 3, 5], color: bone.mid }
+      - box: { min: [4, 12, 0], size: [3, 3, 5], color: bone.dark }
+      - box: { min: [11, 12, 0], size: [3, 3, 5], color: bone.dark }
+      - box: { min: [2, 4, 0], size: [5, 2, 1], color: bone.light }
+      - box: { min: [11, 4, 0], size: [5, 2, 1], color: bone.light }
+      - box: { min: [3, 14, 0], size: [5, 2, 1], color: bone.light }
+      - box: { min: [10, 14, 0], size: [5, 2, 1], color: bone.light }
+      # Pelvis and segmented tail.
+      - box: { min: [6, 14, 3], size: [6, 4, 4], color: bone.mid }
+      - box: { min: [7, 17, 4], size: [4, 3, 3], color: bone.dark }

@@ -1,0 +1,36 @@
+name: SporeToad01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 8.5, 0]
+    voxels:
+      # Squat amphibian torso and broad forward head.
+      - box: { min: [4, 5, 3], size: [12, 10, 6], color: skin.dark }
+      - box: { min: [3, 3, 4], size: [14, 7, 6], color: skin.mid }
+      - box: { min: [5, 1, 5], size: [10, 5, 5], color: skin.light }
+      - box: { min: [6, 0, 4], size: [8, 3, 4], color: throat }
+
+      # Eyes sit high on the head.
+      - box: { min: [5, 1, 9], size: [3, 2, 3], color: skin.dark }
+      - box: { min: [12, 1, 9], size: [3, 2, 3], color: skin.dark }
+      - box: { min: [6, 0, 10], size: [1, 1, 1], color: eye }
+      - box: { min: [13, 0, 10], size: [1, 1, 1], color: eye }
+      - box: { min: [6, 0, 9], size: [1, 1, 1], color: pupil }
+      - box: { min: [13, 0, 9], size: [1, 1, 1], color: pupil }
+
+      # Four planted feet give a wide toad stance.
+      - box: { min: [0, 3, 0], size: [6, 5, 3], color: skin.dark }
+      - box: { min: [14, 3, 0], size: [6, 5, 3], color: skin.dark }
+      - box: { min: [1, 12, 0], size: [6, 5, 3], color: skin.mid }
+      - box: { min: [13, 12, 0], size: [6, 5, 3], color: skin.mid }
+
+      # Fungus caps and spore nodules grow across the back.
+      - box: { min: [4, 8, 9], size: [5, 4, 2], color: fungus.dark }
+      - box: { min: [3, 9, 10], size: [7, 3, 2], color: fungus.light }
+      - box: { min: [11, 10, 9], size: [5, 4, 2], color: fungus.dark }
+      - box: { min: [10, 11, 10], size: [7, 3, 2], color: fungus.light }
+      - box: { min: [7, 13, 10], size: [2, 2, 2], color: spore }
+      - box: { min: [14, 8, 10], size: [2, 2, 2], color: spore }
+      - box: { min: [5, 6, 9], size: [2, 2, 2], color: spore }

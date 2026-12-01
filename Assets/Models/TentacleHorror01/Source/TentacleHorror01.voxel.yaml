@@ -1,0 +1,45 @@
+name: TentacleHorror01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 8.5, 0]
+    voxels:
+      # Central planted bulb and forward maw.
+      - box: { min: [6, 5, 2], size: [8, 8, 7], color: flesh.dark }
+      - box: { min: [7, 6, 4], size: [6, 6, 6], color: flesh.mid }
+      - box: { min: [7, 2, 3], size: [6, 4, 5], color: flesh.dark }
+      - box: { min: [8, 1, 3], size: [4, 3, 3], color: mouth }
+      - box: { min: [8, 0, 2], size: [1, 2, 2], color: tooth }
+      - box: { min: [11, 0, 2], size: [1, 2, 2], color: tooth }
+      - box: { min: [8, 2, 7], size: [1, 1, 1], color: eye }
+      - box: { min: [11, 2, 7], size: [1, 1, 1], color: eye }
+
+      # Crown growths and central glow make the mass readable.
+      - box: { min: [7, 8, 9], size: [2, 2, 3], color: flesh.light }
+      - box: { min: [10, 7, 10], size: [2, 2, 3], color: flesh.light }
+      - box: { min: [12, 9, 9], size: [2, 2, 3], color: flesh.light }
+      - box: { min: [9, 8, 10], size: [2, 2, 1], color: glow }
+
+      # Front-left and front-right tentacles.
+      - box: { min: [2, 3, 0], size: [5, 3, 3], color: flesh.mid }
+      - box: { min: [0, 1, 0], size: [4, 2, 2], color: flesh.light }
+      - box: { min: [13, 3, 0], size: [5, 3, 3], color: flesh.mid }
+      - box: { min: [17, 1, 0], size: [3, 2, 2], color: flesh.light }
+
+      # Side tentacles.
+      - box: { min: [1, 7, 0], size: [6, 3, 3], color: flesh.dark }
+      - box: { min: [0, 10, 0], size: [5, 2, 2], color: flesh.light }
+      - box: { min: [13, 7, 0], size: [6, 3, 3], color: flesh.dark }
+      - box: { min: [15, 10, 0], size: [5, 2, 2], color: flesh.light }
+
+      # Rear tentacles trail behind the planted bulb.
+      - box: { min: [3, 12, 0], size: [5, 3, 3], color: flesh.mid }
+      - box: { min: [1, 15, 0], size: [5, 2, 2], color: flesh.light }
+      - box: { min: [12, 12, 0], size: [5, 3, 3], color: flesh.mid }
+      - box: { min: [14, 15, 0], size: [5, 2, 2], color: flesh.light }
+
+      # Sucker/spot accents on two exposed tentacles.
+      - box: { min: [3, 3, 2], size: [1, 1, 1], color: sucker }
+      - box: { min: [16, 8, 2], size: [1, 1, 1], color: sucker }

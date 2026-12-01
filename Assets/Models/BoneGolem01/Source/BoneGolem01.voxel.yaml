@@ -1,0 +1,42 @@
+name: BoneGolem01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [9, 6.5, 0]
+    voxels:
+      # Long bone-pillar legs and broad feet.
+      - box: { min: [3, 4, 0], size: [5, 7, 2], color: bone.dark }
+      - box: { min: [10, 4, 0], size: [5, 7, 2], color: bone.dark }
+      - box: { min: [4, 5, 2], size: [3, 5, 7], color: bone.mid }
+      - box: { min: [11, 5, 2], size: [3, 5, 7], color: bone.mid }
+      - box: { min: [3, 4, 0], size: [6, 2, 2], color: bone.light }
+      - box: { min: [9, 4, 0], size: [6, 2, 2], color: bone.light }
+
+      # Pelvis bridge and hollow rib cage.
+      - box: { min: [5, 7, 8], size: [8, 4, 3], color: bone.dark }
+      - box: { min: [3, 3, 10], size: [3, 8, 7], color: bone.mid }
+      - box: { min: [12, 3, 10], size: [3, 8, 7], color: bone.mid }
+      - box: { min: [5, 3, 15], size: [8, 3, 2], color: bone.light }
+      - box: { min: [5, 3, 12], size: [8, 2, 2], color: bone.light }
+      - box: { min: [5, 3, 10], size: [8, 2, 2], color: bone.light }
+      - box: { min: [7, 5, 10], size: [4, 5, 5], color: void }
+      - box: { min: [8, 6, 11], size: [2, 3, 3], color: marrow }
+
+      # Oversized bone arms and knuckle blocks.
+      - box: { min: [0, 3, 10], size: [4, 5, 6], color: bone.dark }
+      - box: { min: [1, 4, 6], size: [3, 4, 6], color: bone.mid }
+      - box: { min: [0, 4, 3], size: [5, 5, 4], color: bone.light }
+      - box: { min: [14, 3, 10], size: [4, 5, 6], color: bone.dark }
+      - box: { min: [14, 4, 6], size: [3, 4, 6], color: bone.mid }
+      - box: { min: [13, 4, 3], size: [5, 5, 4], color: bone.light }
+
+      # Skull-like head with hollow eye sockets facing semantic forward (-Y).
+      - box: { min: [5, 3, 17], size: [8, 6, 6], color: bone.dark }
+      - box: { min: [6, 3, 18], size: [6, 5, 5], color: bone.mid }
+      - box: { min: [6, 2, 20], size: [2, 2, 2], color: void }
+      - box: { min: [10, 2, 20], size: [2, 2, 2], color: void }
+      - box: { min: [6, 2, 20], size: [1, 1, 1], color: glow }
+      - box: { min: [11, 2, 20], size: [1, 1, 1], color: glow }
+      - box: { min: [7, 2, 17], size: [4, 2, 2], color: bone.light }

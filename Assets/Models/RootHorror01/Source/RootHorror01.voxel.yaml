@@ -1,0 +1,45 @@
+name: RootHorror01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 9.5, 0]
+    voxels:
+      # Central stump/bulb mass.
+      - box: { min: [6, 4, 2], size: [8, 9, 8], color: bark.dark }
+      - box: { min: [7, 5, 4], size: [6, 7, 7], color: bark.mid }
+      - box: { min: [8, 2, 3], size: [4, 4, 5], color: bark.light }
+      - box: { min: [8, 1, 4], size: [4, 2, 3], color: cavity }
+      - box: { min: [8, 1, 6], size: [1, 1, 1], color: eye }
+      - box: { min: [11, 1, 6], size: [1, 1, 1], color: eye }
+
+      # Glowing split core and moss patches.
+      - box: { min: [9, 5, 7], size: [2, 5, 3], color: core }
+      - box: { min: [6, 7, 8], size: [2, 3, 2], color: moss }
+      - box: { min: [12, 9, 6], size: [2, 3, 2], color: moss }
+
+      # Thorn crown and broken branch stubs.
+      - box: { min: [6, 7, 10], size: [2, 2, 4], color: thorn }
+      - box: { min: [9, 8, 11], size: [2, 2, 4], color: thorn }
+      - box: { min: [12, 7, 10], size: [2, 2, 4], color: thorn }
+      - box: { min: [4, 6, 6], size: [3, 2, 3], color: bark.light }
+      - box: { min: [13, 6, 6], size: [3, 2, 3], color: bark.light }
+
+      # Six planted root limbs radiate from the stump.
+      - box: { min: [2, 3, 0], size: [5, 3, 3], color: bark.mid }
+      - box: { min: [0, 1, 0], size: [4, 2, 2], color: bark.light }
+      - box: { min: [13, 3, 0], size: [5, 3, 3], color: bark.mid }
+      - box: { min: [17, 1, 0], size: [3, 2, 2], color: bark.light }
+      - box: { min: [1, 8, 0], size: [6, 3, 3], color: bark.dark }
+      - box: { min: [0, 11, 0], size: [5, 2, 2], color: bark.light }
+      - box: { min: [13, 8, 0], size: [6, 3, 3], color: bark.dark }
+      - box: { min: [15, 11, 0], size: [5, 2, 2], color: bark.light }
+      - box: { min: [3, 13, 0], size: [5, 3, 3], color: bark.mid }
+      - box: { min: [1, 16, 0], size: [5, 2, 2], color: bark.light }
+      - box: { min: [12, 13, 0], size: [5, 3, 3], color: bark.mid }
+      - box: { min: [14, 16, 0], size: [5, 2, 2], color: bark.light }
+
+      # Small thorns on exposed roots.
+      - box: { min: [2, 3, 2], size: [1, 1, 2], color: thorn }
+      - box: { min: [16, 9, 2], size: [1, 1, 2], color: thorn }

@@ -1,0 +1,30 @@
+name: BoneCrawler01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [9, 9, 0]
+    voxels:
+      # Flat skull/mandible front.
+      - box: { min: [5, 0, 2], size: [8, 5, 5], color: bone.dark }
+      - box: { min: [6, 0, 3], size: [6, 4, 4], color: bone.mid }
+      - box: { min: [5, 0, 1], size: [3, 2, 2], color: tooth }
+      - box: { min: [10, 0, 1], size: [3, 2, 2], color: tooth }
+      - box: { min: [7, 0, 5], size: [1, 1, 1], color: eye }
+      - box: { min: [10, 0, 5], size: [1, 1, 1], color: eye }
+      # Segmented vertebral body and hollow center.
+      - box: { min: [6, 4, 3], size: [6, 4, 4], color: bone.mid }
+      - box: { min: [5, 7, 2], size: [8, 4, 5], color: bone.light }
+      - box: { min: [6, 10, 2], size: [6, 4, 5], color: bone.mid }
+      - box: { min: [7, 13, 2], size: [4, 4, 4], color: bone.dark }
+      - box: { min: [8, 6, 3], size: [2, 7, 2], color: cavity }
+      # Six splayed bone legs.
+      - box: { min: [1, 4, 0], size: [5, 2, 3], color: bone.mid }
+      - box: { min: [12, 4, 0], size: [5, 2, 3], color: bone.mid }
+      - box: { min: [0, 8, 0], size: [6, 2, 3], color: bone.light }
+      - box: { min: [12, 8, 0], size: [6, 2, 3], color: bone.light }
+      - box: { min: [2, 12, 0], size: [5, 2, 3], color: bone.dark }
+      - box: { min: [11, 12, 0], size: [5, 2, 3], color: bone.dark }
+      # Tail vertebrae.
+      - box: { min: [7, 16, 2], size: [4, 2, 3], color: bone.mid }

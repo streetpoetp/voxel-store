@@ -1,0 +1,359 @@
+# Store-owned reusable choreography for rigid floating combat creatures.
+# Approval is earned on a representative creature through provider-backed comparative capture.
+version: 1
+id: model.creature-floating-combat.base
+revision: 1
+poseProfile: model.creature-floating-combat
+forms: []
+families:
+  Idle:
+    - name: Idle.MistPulse
+      duration: 2.35
+      choreography: Slow spectral hover with a gentle vertical pulse and tiny pitch correction.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [0, 0.06, 0] }
+          - { time: 0.5, value: [0, 0.018, 0] }
+          - { time: 0.75, value: [0, -0.03, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [-3, -3, 2] }
+          - { time: 0.75, value: [2, 3, -2] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.SideDrift
+      duration: 2.9
+      choreography: Drift to one side, hang at offset, then float back through center.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [0.095, 0.025, 0] }
+          - { time: 0.62, value: [0.095, -0.012, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [0, -9, -5] }
+          - { time: 0.62, value: [0, -7, -4] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.OrbitGaze
+      duration: 3.1
+      choreography: Trace a shallow horizontal orbit while the body slowly yaws through a scanning arc.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.24, value: [0.05, 0.025, -0.02] }
+          - { time: 0.5, value: [0, 0.065, 0.025] }
+          - { time: 0.76, value: [-0.055, 0.02, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.24, value: [0, 20, 0] }
+          - { time: 0.5, value: [0, -6, 0] }
+          - { time: 0.76, value: [0, -22, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.ReadyFlare
+      duration: 1.85
+      choreography: Brief spectral lift and forward lean, then undershoot below the hover line before settling.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [0, 0.13, 0.02] }
+          - { time: 0.42, value: [0, 0.12, 0.02] }
+          - { time: 0.66, value: [0, -0.025, -0.01] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [-8, 0, 0] }
+          - { time: 0.66, value: [4, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+
+  Glide:
+    - name: Glide.SteadyDrift
+      duration: 1.3
+      choreography: Smooth forward-hover cadence with alternating shallow side drift.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [-0.045, 0.035, 0.045] }
+          - { time: 0.5, value: [0, 0, 0] }
+          - { time: 0.75, value: [0.045, 0.035, 0.045] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [2, -8, 5] }
+          - { time: 0.75, value: [2, 8, -5] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Glide.RisingArc
+      duration: 1.58
+      choreography: Rise gradually into a long forward arc, then sink back to the original hover line.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [0, 0.02, -0.02] }
+          - { time: 0.5, value: [0, 0.14, 0.09] }
+          - { time: 0.76, value: [0, 0.04, 0.04] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [-4, 0, 0] }
+          - { time: 0.5, value: [10, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Glide.PhaseZigzag
+      duration: 0.98
+      choreography: Snap through three spectral offsets while maintaining forward glide energy.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.17, value: [-0.08, 0.055, 0.02] }
+          - { time: 0.42, value: [0.07, 0.015, 0.055] }
+          - { time: 0.67, value: [-0.035, 0.06, 0.02] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.17, value: [3, -13, 7] }
+          - { time: 0.42, value: [1, 14, -6] }
+          - { time: 0.67, value: [4, -7, 3] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Glide.LowHover
+      duration: 1.72
+      choreography: Drift low with two suspended pauses and a late lateral correction.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.18, value: [0.045, -0.03, 0.01] }
+          - { time: 0.4, value: [0.045, 0.01, 0.035] }
+          - { time: 0.62, value: [-0.04, -0.018, 0.018] }
+          - { time: 0.82, value: [-0.02, 0.03, 0.025] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.18, value: [0, 9, -5] }
+          - { time: 0.62, value: [0, -8, 4] }
+          - { time: 1, value: [0, 0, 0] }
+
+  Commit:
+    - name: Commit.SpectralSurge
+      duration: 0.74
+      choreography: Draw backward slightly, then surge straight through the target line and recover.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.17, value: [0, 0.025, -0.09] }
+          - { time: 0.43, value: [0, 0.065, 0.32] }
+          - { time: 0.7, value: [0, 0.03, 0.17] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.17, value: [-11, 0, 0] }
+          - { time: 0.43, value: [22, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Commit.LateralSweep
+      duration: 0.9
+      choreography: Sweep broadly from left offset through center and out to the right.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [-0.14, 0.04, -0.03] }
+          - { time: 0.49, value: [0.16, 0.06, 0.17] }
+          - { time: 0.76, value: [0.05, 0.02, 0.065] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [-4, -50, 9] }
+          - { time: 0.49, value: [11, 62, -9] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Commit.VerticalPierce
+      duration: 0.96
+      choreography: Ascend sharply, pause at the apex, then descend through a steep forward strike.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.18, value: [0, 0.045, -0.03] }
+          - { time: 0.4, value: [0, 0.3, 0.08] }
+          - { time: 0.58, value: [0, 0.11, 0.25] }
+          - { time: 0.8, value: [0, 0.02, 0.12] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.18, value: [-9, 0, 0] }
+          - { time: 0.4, value: [-20, 0, 0] }
+          - { time: 0.58, value: [31, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Commit.PhaseLunge
+      duration: 1.04
+      choreography: Phase backward, reappear off-axis, then lunge diagonally through center.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.15, value: [-0.055, 0.035, -0.13] }
+          - { time: 0.34, value: [0.09, 0.085, -0.17] }
+          - { time: 0.55, value: [0.13, 0.035, 0.05] }
+          - { time: 0.72, value: [-0.045, 0.105, 0.32] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.15, value: [-9, -17, 4] }
+          - { time: 0.34, value: [6, 25, -5] }
+          - { time: 0.72, value: [26, -9, 0] }
+          - { time: 1, value: [0, 0, 0] }
+
+  Recoil:
+    - name: Recoil.Backwash
+      duration: 0.44
+      choreography: Recoil backward with a small upward wash, then settle to hover.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.18, value: [0, 0.07, -0.13] }
+          - { time: 0.5, value: [0, 0.03, -0.045] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.18, value: [-19, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Recoil.SideFlicker
+      duration: 0.6
+      choreography: Flick sideways into an offset spectral position, then drift back through a mild bank.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.16, value: [0.21, 0.055, 0] }
+          - { time: 0.5, value: [0.085, 0.02, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.16, value: [0, 9, -24] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Recoil.CompressPulse
+      duration: 0.52
+      choreography: Contract downward under impact, rebound above the hover line, then resettle.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.18, value: [0, -0.09, 0.05] }
+          - { time: 0.5, value: [0, 0.13, -0.02] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.18, value: [25, 0, 0] }
+          - { time: 0.5, value: [-11, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Recoil.TwistPhase
+      duration: 0.72
+      choreography: Twist away through a spectral spiral and recover late from a rear-left offset.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.14, value: [-0.11, 0.085, -0.1] }
+          - { time: 0.4, value: [-0.14, 0.045, -0.15] }
+          - { time: 0.72, value: [-0.03, 0.02, -0.02] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.14, value: [-13, 46, 13] }
+          - { time: 0.4, value: [-6, 70, 6] }
+          - { time: 1, value: [0, 0, 0] }
+
+  Fade:
+    - name: Fade.SinkDissolve
+      duration: 1.18
+      choreography: Sink below the hover line while contracting into a dim spectral remnant.
+      terminalIntent: spectral
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [0, -0.09, -0.04] }
+          - { time: 0.6, value: [0, -0.23, -0.1] }
+          - { time: 1, value: [0, -0.34, -0.15] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.6, value: [-32, 0, 0] }
+          - { time: 1, value: [-58, 0, 0] }
+      scale:
+        keys:
+          - { time: 0, value: [1, 1, 1] }
+          - { time: 0.6, value: [0.82, 0.82, 0.82] }
+          - { time: 1, value: [0.56, 0.56, 0.56] }
+    - name: Fade.AscendDissolve
+      duration: 1.32
+      choreography: Rise while shrinking, then drift backward as the spectral form thins out.
+      terminalIntent: spectral
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.3, value: [0, 0.15, -0.03] }
+          - { time: 0.7, value: [0, 0.36, -0.11] }
+          - { time: 1, value: [0, 0.48, -0.17] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.7, value: [19, 13, 0] }
+          - { time: 1, value: [34, 20, 0] }
+      scale:
+        keys:
+          - { time: 0, value: [1, 1, 1] }
+          - { time: 0.7, value: [0.72, 0.72, 0.72] }
+          - { time: 1, value: [0.49, 0.49, 0.49] }
+    - name: Fade.SpiralDissolve
+      duration: 1.1
+      choreography: Spiral laterally while rotating and contracting to an off-center spectral remnant.
+      terminalIntent: spectral
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.24, value: [0.13, 0.04, 0] }
+          - { time: 0.6, value: [0.29, 0.13, 0.03] }
+          - { time: 1, value: [0.42, 0.19, 0.05] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.6, value: [11, 74, -32] }
+          - { time: 1, value: [20, 126, -58] }
+      scale:
+        keys:
+          - { time: 0, value: [1, 1, 1] }
+          - { time: 0.6, value: [0.8, 0.8, 0.8] }
+          - { time: 1, value: [0.54, 0.54, 0.54] }
+    - name: Fade.StutterCollapse
+      duration: 1.5
+      choreography: Stutter between two offsets, climb abruptly, then contract inward at a final suspended point.
+      terminalIntent: spectral
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.16, value: [-0.13, 0.045, -0.08] }
+          - { time: 0.36, value: [0.11, 0.105, -0.02] }
+          - { time: 0.58, value: [-0.055, 0.19, 0.08] }
+          - { time: 0.8, value: [0.035, 0.32, 0.12] }
+          - { time: 1, value: [0.035, 0.44, 0.12] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.16, value: [-11, -22, 13] }
+          - { time: 0.36, value: [13, 35, -9] }
+          - { time: 0.8, value: [22, 80, 0] }
+          - { time: 1, value: [30, 96, 0] }
+      scale:
+        keys:
+          - { time: 0, value: [1, 1, 1] }
+          - { time: 0.58, value: [0.9, 0.9, 0.9] }
+          - { time: 0.8, value: [0.69, 0.69, 0.69] }
+          - { time: 1, value: [0.47, 0.47, 0.47] }

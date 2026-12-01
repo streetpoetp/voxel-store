@@ -1,0 +1,39 @@
+name: GargoyleWinged01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [14, 7.5, 1]
+    voxels:
+      # Compact aerial torso.
+      - box: { min: [11, 4, 4], size: [6, 7, 7], color: stone.dark }
+      - box: { min: [12, 5, 5], size: [4, 5, 6], color: stone.mid }
+      - box: { min: [12, 8, 10], size: [4, 3, 2], color: stone.light }
+      - box: { min: [12, 7, 6], size: [1, 1, 4], color: crack }
+
+      # Horned head faces semantic forward (-Y).
+      - box: { min: [11, 1, 6], size: [6, 4, 5], color: stone.dark }
+      - box: { min: [12, 2, 7], size: [4, 3, 4], color: stone.mid }
+      - box: { min: [10, 0, 10], size: [2, 3, 3], color: stone.edge }
+      - box: { min: [16, 0, 10], size: [2, 3, 3], color: stone.edge }
+      - box: { min: [12, 0, 8], size: [1, 1, 1], color: eye }
+      - box: { min: [15, 0, 8], size: [1, 1, 1], color: eye }
+      - box: { min: [12, 0, 6], size: [4, 2, 2], color: claw }
+
+      # Broad stepped stone wings.
+      - box: { min: [6, 4, 7], size: [5, 3, 3], color: stone.light }
+      - box: { min: [2, 5, 6], size: [5, 3, 3], color: stone.mid }
+      - box: { min: [0, 7, 5], size: [4, 3, 3], color: stone.dark }
+      - box: { min: [3, 8, 4], size: [6, 2, 2], color: stone.light }
+      - box: { min: [17, 4, 7], size: [5, 3, 3], color: stone.light }
+      - box: { min: [21, 5, 6], size: [5, 3, 3], color: stone.mid }
+      - box: { min: [24, 7, 5], size: [4, 3, 3], color: stone.dark }
+      - box: { min: [19, 8, 4], size: [6, 2, 2], color: stone.light }
+
+      # Tucked feet and short tail.
+      - box: { min: [11, 10, 1], size: [2, 3, 4], color: stone.mid }
+      - box: { min: [15, 10, 1], size: [2, 3, 4], color: stone.mid }
+      - box: { min: [11, 12, 1], size: [2, 2, 1], color: claw }
+      - box: { min: [15, 12, 1], size: [2, 2, 1], color: claw }
+      - box: { min: [13, 11, 4], size: [2, 4, 2], color: stone.dark }

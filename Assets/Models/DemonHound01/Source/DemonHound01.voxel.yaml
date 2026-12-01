@@ -1,0 +1,48 @@
+name: DemonHound01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [9, 11, 0]
+    voxels:
+      # Broad horn-plated skull and muzzle face semantic forward (-Y).
+      - box: { min: [5, 0, 4], size: [8, 5, 6], color: hide.dark }
+      - box: { min: [6, 0, 5], size: [6, 4, 5], color: hide.mid }
+      - box: { min: [7, 0, 3], size: [4, 2, 3], color: horn }
+      - box: { min: [4, 1, 8], size: [3, 3, 3], color: horn }
+      - box: { min: [11, 1, 8], size: [3, 3, 3], color: horn }
+      - box: { min: [6, 0, 7], size: [1, 1, 1], color: eye }
+      - box: { min: [11, 0, 7], size: [1, 1, 1], color: eye }
+      - box: { min: [8, 0, 4], size: [2, 1, 1], color: ember }
+
+      # Heavy shoulder mass and deep infernal rib/body cavity.
+      - box: { min: [4, 5, 3], size: [10, 6, 6], color: hide.dark }
+      - box: { min: [5, 6, 5], size: [8, 8, 4], color: hide.mid }
+      - box: { min: [6, 8, 3], size: [6, 5, 3], color: cavity }
+      - box: { min: [4, 7, 7], size: [10, 2, 2], color: hide.light }
+      - box: { min: [5, 10, 7], size: [8, 2, 2], color: hide.light }
+
+      # Infernal dorsal spines break the silhouette above the shoulders/back.
+      - box: { min: [6, 6, 9], size: [2, 2, 3], color: spine }
+      - box: { min: [9, 8, 9], size: [2, 2, 4], color: spine }
+      - box: { min: [11, 11, 8], size: [2, 2, 3], color: spine }
+      - box: { min: [7, 7, 10], size: [1, 1, 1], color: ember }
+      - box: { min: [10, 9, 11], size: [1, 1, 1], color: ember }
+
+      # Four thick grounded legs and horn claws.
+      - box: { min: [3, 5, 0], size: [3, 4, 5], color: hide.mid }
+      - box: { min: [12, 5, 0], size: [3, 4, 5], color: hide.dark }
+      - box: { min: [4, 13, 0], size: [3, 4, 5], color: hide.dark }
+      - box: { min: [11, 13, 0], size: [3, 4, 5], color: hide.mid }
+      - box: { min: [2, 4, 0], size: [5, 2, 1], color: horn }
+      - box: { min: [11, 4, 0], size: [5, 2, 1], color: horn }
+      - box: { min: [3, 16, 0], size: [5, 2, 1], color: horn }
+      - box: { min: [10, 16, 0], size: [5, 2, 1], color: horn }
+
+      # Pelvis and long barbed tail.
+      - box: { min: [6, 14, 3], size: [6, 5, 5], color: hide.dark }
+      - box: { min: [7, 18, 4], size: [4, 3, 3], color: hide.mid }
+      - box: { min: [9, 20, 4], size: [5, 2, 2], color: hide.light }
+      - box: { min: [13, 20, 3], size: [3, 2, 3], color: spine }
+      - box: { min: [15, 20, 4], size: [1, 1, 1], color: ember }

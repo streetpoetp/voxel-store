@@ -1,0 +1,31 @@
+name: SpectralSerpent01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [12, 12, 2]
+    voxels:
+      # Crowned head faces semantic forward (source -Y).
+      - box: { min: [7, 0, 6], size: [10, 5, 4], color: spectral.dark }
+      - box: { min: [8, 1, 7], size: [8, 4, 3], color: spectral.mid }
+      - box: { min: [5, 1, 8], size: [2, 3, 2], color: spectral.light }
+      - box: { min: [17, 1, 8], size: [2, 3, 2], color: spectral.light }
+      - box: { min: [9, 0, 8], size: [1, 1, 1], color: eye }
+      - box: { min: [14, 0, 8], size: [1, 1, 1], color: eye }
+
+      # Upper neck bends right.
+      - box: { min: [8, 4, 5], size: [8, 5, 4], color: spectral.mid }
+      - box: { min: [11, 8, 4], size: [9, 4, 4], color: spectral.light }
+      - box: { min: [14, 11, 4], size: [8, 4, 3], color: spectral.mid }
+
+      # Middle body crosses back left into the S-curve.
+      - box: { min: [8, 14, 3], size: [10, 4, 3], color: spectral.dark }
+      - box: { min: [4, 17, 3], size: [8, 4, 3], color: spectral.light }
+      - box: { min: [0, 15, 4], size: [6, 2, 2], color: spectral.glow }
+
+      # Lower body and tapering luminous tail.
+      - box: { min: [6, 20, 2], size: [6, 4, 3], color: spectral.mid }
+      - box: { min: [10, 22, 2], size: [4, 2, 2], color: spectral.glow }
+      - box: { min: [18, 8, 5], size: [6, 2, 2], color: spectral.glow }
+      - box: { min: [11, 23, 2], size: [2, 1, 2], color: spectral.glow }

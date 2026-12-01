@@ -1,0 +1,30 @@
+name: SlimeGreen01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [8, 7.5, 0]
+    voxels:
+      # Broad grounded gel base and layered central mass.
+      - box: { min: [2, 3, 0], size: [12, 9, 3], color: slime.dark }
+      - box: { min: [3, 2, 2], size: [10, 10, 4], color: slime.mid }
+      - box: { min: [4, 3, 5], size: [8, 7, 3], color: slime.light }
+      - box: { min: [5, 5, 8], size: [6, 4, 2], color: slime.mid }
+
+      # Asymmetric ooze lobes break the cube silhouette.
+      - box: { min: [0, 6, 0], size: [4, 4, 2], color: slime.mid }
+      - box: { min: [12, 7, 0], size: [4, 3, 2], color: slime.light }
+      - box: { min: [2, 11, 0], size: [5, 3, 2], color: slime.dark }
+      - box: { min: [9, 11, 0], size: [4, 2, 2], color: slime.mid }
+
+      # Bright surface patches give the translucent slime depth.
+      - box: { min: [4, 2, 5], size: [3, 2, 2], color: slime.glow }
+      - box: { min: [9, 4, 6], size: [2, 3, 2], color: slime.glow }
+      - box: { min: [6, 9, 4], size: [3, 2, 2], color: slime.light }
+
+      # Embedded face reads from semantic forward (-Y).
+      - box: { min: [5, 2, 6], size: [2, 1, 2], color: eye }
+      - box: { min: [9, 2, 6], size: [2, 1, 2], color: eye }
+      - box: { min: [6, 1, 6], size: [1, 1, 1], color: pupil }
+      - box: { min: [9, 1, 6], size: [1, 1, 1], color: pupil }

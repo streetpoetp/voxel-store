@@ -1,0 +1,43 @@
+name: UndeadDireWolf01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 11.5, 0]
+    voxels:
+      # Broad wolf skull, long muzzle and torn upright ears face semantic forward (-Y).
+      - box: { min: [5, 0, 5], size: [10, 6, 6], color: fur.dark }
+      - box: { min: [6, 0, 6], size: [8, 5, 5], color: fur.mid }
+      - box: { min: [7, 0, 3], size: [6, 3, 4], color: fur.pale }
+      - box: { min: [5, 1, 10], size: [3, 3, 3], color: mane }
+      - box: { min: [12, 1, 10], size: [3, 3, 3], color: mane }
+      - box: { min: [6, 0, 8], size: [1, 1, 1], color: eye }
+      - box: { min: [13, 0, 8], size: [1, 1, 1], color: eye }
+      - box: { min: [8, 0, 2], size: [4, 2, 2], color: bone }
+
+      # Heavy shoulders and ragged mane distinguish the dire wolf from the smaller ghoul hound.
+      - box: { min: [3, 5, 4], size: [14, 7, 7], color: fur.dark }
+      - box: { min: [4, 6, 6], size: [12, 6, 5], color: fur.mid }
+      - box: { min: [2, 6, 7], size: [4, 5, 4], color: mane }
+      - box: { min: [14, 6, 7], size: [4, 5, 4], color: mane }
+      - box: { min: [5, 10, 4], size: [10, 8, 6], color: fur.dark }
+      - box: { min: [6, 11, 6], size: [8, 7, 4], color: fur.mid }
+      - box: { min: [7, 12, 5], size: [6, 4, 3], color: wound }
+      - box: { min: [7, 13, 4], size: [6, 2, 2], color: bone }
+
+      # Four tall legs and oversized clawed paws create the heavier predator stance.
+      - box: { min: [2, 6, 0], size: [4, 5, 6], color: fur.mid }
+      - box: { min: [14, 6, 0], size: [4, 5, 6], color: fur.dark }
+      - box: { min: [4, 14, 0], size: [4, 5, 6], color: fur.dark }
+      - box: { min: [12, 14, 0], size: [4, 5, 6], color: fur.mid }
+      - box: { min: [1, 5, 0], size: [6, 2, 1], color: claw }
+      - box: { min: [13, 5, 0], size: [6, 2, 1], color: claw }
+      - box: { min: [3, 18, 0], size: [6, 2, 1], color: claw }
+      - box: { min: [11, 18, 0], size: [6, 2, 1], color: claw }
+
+      # Raised hips and long broken tail retain a distinctly wolf-like rear silhouette.
+      - box: { min: [5, 17, 4], size: [10, 4, 6], color: fur.mid }
+      - box: { min: [7, 20, 6], size: [6, 3, 3], color: fur.dark }
+      - box: { min: [11, 21, 7], size: [6, 2, 2], color: fur.pale }
+      - box: { min: [16, 20, 8], size: [3, 2, 2], color: mane }

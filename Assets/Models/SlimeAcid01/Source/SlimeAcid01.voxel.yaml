@@ -1,0 +1,32 @@
+name: SlimeAcid01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [8.5, 8, 0]
+    voxels:
+      # Wide caustic pool with a taller forward-biased gel mound.
+      - box: { min: [2, 3, 0], size: [13, 10, 3], color: acid.dark }
+      - box: { min: [3, 2, 2], size: [11, 10, 4], color: acid.mid }
+      - box: { min: [4, 1, 5], size: [9, 8, 3], color: acid.light }
+      - box: { min: [5, 2, 8], size: [7, 5, 3], color: acid.mid }
+
+      # Runoff lobes and a thin rear smear distinguish the acidic pool.
+      - box: { min: [0, 5, 0], size: [4, 5, 2], color: acid.mid }
+      - box: { min: [14, 6, 0], size: [3, 4, 2], color: acid.light }
+      - box: { min: [2, 12, 0], size: [5, 4, 2], color: acid.dark }
+      - box: { min: [8, 13, 0], size: [6, 3, 2], color: acid.mid }
+
+      # Acid bubbles and hot highlights break the surface.
+      - box: { min: [3, 4, 6], size: [3, 3, 2], color: acid.glow }
+      - box: { min: [10, 5, 7], size: [3, 3, 2], color: acid.glow }
+      - box: { min: [7, 9, 5], size: [2, 3, 2], color: acid.hot }
+      - box: { min: [11, 11, 3], size: [2, 2, 2], color: acid.glow }
+      - box: { min: [4, 10, 3], size: [2, 2, 2], color: acid.hot }
+
+      # Embedded forward face.
+      - box: { min: [5, 0, 7], size: [2, 2, 2], color: eye }
+      - box: { min: [10, 0, 7], size: [2, 2, 2], color: eye }
+      - box: { min: [6, 0, 7], size: [1, 1, 1], color: pupil }
+      - box: { min: [10, 0, 7], size: [1, 1, 1], color: pupil }

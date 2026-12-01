@@ -1,0 +1,51 @@
+name: ShadowSpider01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [14, 11, 0]
+    voxels:
+      # Flat rear abdomen and thorax.
+      - box: { min: [7, 10, 3], size: [14, 9, 5], color: shadow.deep }
+      - box: { min: [8, 11, 4], size: [12, 7, 4], color: shadow.mid }
+      - box: { min: [10, 12, 7], size: [8, 4, 2], color: shadow.edge }
+      - box: { min: [8, 5, 3], size: [12, 7, 5], color: shadow.deep }
+      - box: { min: [9, 6, 4], size: [10, 5, 4], color: shadow.mid }
+
+      # Low head faces semantic forward (-Y), with violet eye cluster.
+      - box: { min: [10, 1, 3], size: [8, 5, 4], color: shadow.deep }
+      - box: { min: [11, 2, 4], size: [6, 4, 3], color: shadow.edge }
+      - box: { min: [11, 0, 5], size: [1, 1, 1], color: eye }
+      - box: { min: [13, 0, 6], size: [1, 1, 1], color: eye }
+      - box: { min: [15, 0, 6], size: [1, 1, 1], color: eye }
+      - box: { min: [17, 0, 5], size: [1, 1, 1], color: eye }
+
+      # Forward leg pair.
+      - box: { min: [5, 4, 3], size: [5, 2, 2], color: shadow.edge }
+      - box: { min: [1, 1, 1], size: [5, 2, 2], color: joint }
+      - box: { min: [18, 4, 3], size: [5, 2, 2], color: shadow.edge }
+      - box: { min: [22, 1, 1], size: [5, 2, 2], color: joint }
+
+      # Wide second pair.
+      - box: { min: [4, 8, 3], size: [6, 2, 2], color: shadow.mid }
+      - box: { min: [0, 8, 0], size: [5, 2, 3], color: joint }
+      - box: { min: [18, 8, 3], size: [6, 2, 2], color: shadow.mid }
+      - box: { min: [23, 8, 0], size: [5, 2, 3], color: joint }
+
+      # Rear-bracing third pair.
+      - box: { min: [4, 13, 3], size: [6, 2, 2], color: shadow.edge }
+      - box: { min: [0, 14, 0], size: [5, 2, 3], color: joint }
+      - box: { min: [18, 13, 3], size: [6, 2, 2], color: shadow.edge }
+      - box: { min: [23, 14, 0], size: [5, 2, 3], color: joint }
+
+      # Rear pair angles behind the abdomen.
+      - box: { min: [6, 17, 3], size: [4, 2, 2], color: shadow.mid }
+      - box: { min: [2, 20, 1], size: [5, 2, 2], color: joint }
+      - box: { min: [18, 17, 3], size: [4, 2, 2], color: shadow.mid }
+      - box: { min: [21, 20, 1], size: [5, 2, 2], color: joint }
+
+      # Luminous shadow-edge markings on the abdomen.
+      - box: { min: [9, 15, 8], size: [3, 2, 1], color: glow }
+      - box: { min: [13, 13, 8], size: [3, 2, 1], color: glow }
+      - box: { min: [17, 15, 8], size: [2, 2, 1], color: glow }

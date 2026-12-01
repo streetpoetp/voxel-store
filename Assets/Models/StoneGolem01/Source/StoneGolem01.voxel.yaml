@@ -1,0 +1,38 @@
+name: StoneGolem01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [9, 7, 0]
+    voxels:
+      # Block feet and pillar legs.
+      - box: { min: [3, 4, 0], size: [5, 7, 3], color: stone.dark }
+      - box: { min: [10, 4, 0], size: [5, 7, 3], color: stone.dark }
+      - box: { min: [4, 5, 3], size: [4, 5, 6], color: stone.mid }
+      - box: { min: [10, 5, 3], size: [4, 5, 6], color: stone.mid }
+      - box: { min: [3, 4, 1], size: [6, 2, 2], color: stone.light }
+      - box: { min: [9, 4, 1], size: [6, 2, 2], color: stone.light }
+
+      # Broad slab torso with recessed center crack.
+      - box: { min: [3, 3, 8], size: [12, 9, 8], color: stone.dark }
+      - box: { min: [4, 4, 9], size: [10, 7, 6], color: stone.mid }
+      - box: { min: [8, 3, 10], size: [2, 3, 5], color: crack }
+      - box: { min: [5, 5, 14], size: [4, 2, 2], color: moss }
+      - box: { min: [10, 8, 12], size: [3, 2, 2], color: moss }
+
+      # Oversized hanging arms.
+      - box: { min: [0, 3, 8], size: [4, 6, 7], color: stone.dark }
+      - box: { min: [0, 4, 4], size: [4, 5, 6], color: stone.mid }
+      - box: { min: [0, 4, 2], size: [5, 5, 3], color: stone.light }
+      - box: { min: [14, 3, 8], size: [4, 6, 7], color: stone.dark }
+      - box: { min: [14, 4, 4], size: [4, 5, 6], color: stone.mid }
+      - box: { min: [13, 4, 2], size: [5, 5, 3], color: stone.light }
+
+      # Squared head recessed into the shoulders; semantic forward is -Y.
+      - box: { min: [5, 3, 16], size: [8, 7, 6], color: stone.dark }
+      - box: { min: [6, 3, 17], size: [6, 6, 5], color: stone.mid }
+      - box: { min: [6, 2, 19], size: [2, 2, 2], color: glow }
+      - box: { min: [10, 2, 19], size: [2, 2, 2], color: glow }
+      - box: { min: [7, 2, 16], size: [4, 2, 2], color: crack }
+      - box: { min: [5, 6, 21], size: [3, 2, 2], color: moss }

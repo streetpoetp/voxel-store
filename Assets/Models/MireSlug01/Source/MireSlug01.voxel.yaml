@@ -1,0 +1,33 @@
+name: MireSlug01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [8, 11.5, 0]
+    voxels:
+      # Long soft body and broad mantle.
+      - box: { min: [3, 2, 1], size: [10, 18, 5], color: hide.dark }
+      - box: { min: [2, 4, 2], size: [12, 13, 5], color: hide.mid }
+      - box: { min: [3, 7, 5], size: [10, 9, 3], color: mantle }
+      - box: { min: [4, 16, 2], size: [8, 6, 4], color: hide.light }
+      - box: { min: [5, 21, 1], size: [6, 2, 3], color: hide.dark }
+
+      # Long flattened crawling foot.
+      - box: { min: [2, 3, 0], size: [12, 18, 2], color: foot }
+      - box: { min: [4, 20, 0], size: [8, 3, 2], color: foot }
+
+      # Forward head with two tall eyestalks and shorter lower feelers.
+      - box: { min: [3, 0, 2], size: [10, 4, 5], color: hide.light }
+      - box: { min: [4, 0, 6], size: [2, 2, 5], color: hide.mid }
+      - box: { min: [10, 0, 6], size: [2, 2, 5], color: hide.mid }
+      - box: { min: [4, 0, 10], size: [2, 1, 2], color: eye }
+      - box: { min: [10, 0, 10], size: [2, 1, 2], color: eye }
+      - box: { min: [5, 0, 10], size: [1, 1, 1], color: pupil }
+      - box: { min: [10, 0, 10], size: [1, 1, 1], color: pupil }
+      - box: { min: [1, 1, 2], size: [3, 2, 2], color: hide.mid }
+      - box: { min: [12, 1, 2], size: [3, 2, 2], color: hide.mid }
+
+      # Wet dorsal mucus ridge.
+      - box: { min: [6, 5, 7], size: [4, 10, 2], color: mucus }
+      - box: { min: [7, 16, 5], size: [2, 4, 2], color: mucus }

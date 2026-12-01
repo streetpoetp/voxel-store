@@ -1,0 +1,65 @@
+name: CaveSpiderBrood01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [14, 11.5, 0]
+    voxels:
+      # Swollen brood abdomen: broad, low and visibly heavier than the ordinary cave spider.
+      - box: { min: [7, 10, 3], size: [14, 10, 6], color: chitin.dark }
+      - box: { min: [6, 12, 4], size: [16, 6, 4], color: chitin.mid }
+      - box: { min: [8, 18, 4], size: [12, 4, 4], color: chitin.mid }
+      - box: { min: [9, 20, 4], size: [10, 3, 3], color: chitin.dark }
+      - box: { min: [9, 10, 8], size: [10, 8, 2], color: chitin.light }
+
+      # Brood nodules sit above the rear mass as pale, individually readable geometry.
+      - box: { min: [8, 13, 9], size: [3, 3, 2], color: brood.shell }
+      - box: { min: [12, 12, 9], size: [3, 3, 2], color: brood.shell }
+      - box: { min: [16, 13, 9], size: [3, 3, 2], color: brood.shell }
+      - box: { min: [10, 16, 9], size: [3, 3, 2], color: brood.shell }
+      - box: { min: [14, 16, 9], size: [3, 3, 2], color: brood.shell }
+      - box: { min: [18, 16, 9], size: [2, 3, 2], color: brood.shell }
+      - box: { min: [9, 14, 10], size: [1, 1, 1], color: brood.highlight }
+      - box: { min: [13, 13, 10], size: [1, 1, 1], color: brood.highlight }
+      - box: { min: [17, 14, 10], size: [1, 1, 1], color: brood.highlight }
+      - box: { min: [11, 17, 10], size: [1, 1, 1], color: brood.highlight }
+      - box: { min: [15, 17, 10], size: [1, 1, 1], color: brood.highlight }
+
+      # Thorax and head face semantic forward (source -Y).
+      - box: { min: [8, 5, 3], size: [12, 7, 5], color: chitin.dark }
+      - box: { min: [9, 3, 4], size: [10, 4, 4], color: chitin.mid }
+      - box: { min: [10, 1, 4], size: [8, 3, 4], color: chitin.light }
+      - box: { min: [11, 0, 4], size: [6, 2, 3], color: chitin.mid }
+
+      # Eye cluster and short paired fangs make the front readable at low resolution.
+      - box: { min: [11, 0, 6], size: [1, 1, 1], color: eye }
+      - box: { min: [16, 0, 6], size: [1, 1, 1], color: eye }
+      - box: { min: [12, 0, 7], size: [1, 1, 1], color: eye.glow }
+      - box: { min: [15, 0, 7], size: [1, 1, 1], color: eye.glow }
+      - box: { min: [11, 0, 2], size: [2, 2, 2], color: fang }
+      - box: { min: [15, 0, 2], size: [2, 2, 2], color: fang }
+
+      # Front leg pair sweeps forward from the thorax and reaches the ground.
+      - box: { min: [5, 3, 3], size: [4, 2, 2], color: chitin.light }
+      - box: { min: [2, 1, 1], size: [4, 2, 2], color: joint }
+      - box: { min: [19, 3, 3], size: [4, 2, 2], color: chitin.light }
+      - box: { min: [22, 1, 1], size: [4, 2, 2], color: joint }
+
+      # Second pair forms the widest planted stance.
+      - box: { min: [4, 7, 3], size: [5, 2, 2], color: chitin.mid }
+      - box: { min: [0, 7, 0], size: [5, 2, 3], color: joint }
+      - box: { min: [19, 7, 3], size: [5, 2, 2], color: chitin.mid }
+      - box: { min: [23, 7, 0], size: [5, 2, 3], color: joint }
+
+      # Third pair braces the swollen brood abdomen.
+      - box: { min: [4, 12, 3], size: [5, 2, 2], color: chitin.light }
+      - box: { min: [0, 13, 0], size: [5, 2, 3], color: joint }
+      - box: { min: [19, 12, 3], size: [5, 2, 2], color: chitin.light }
+      - box: { min: [23, 13, 0], size: [5, 2, 3], color: joint }
+
+      # Rear pair frames the brood mass and keeps a broad grounded footprint.
+      - box: { min: [5, 17, 3], size: [4, 2, 2], color: chitin.mid }
+      - box: { min: [2, 20, 1], size: [4, 2, 2], color: joint }
+      - box: { min: [19, 17, 3], size: [4, 2, 2], color: chitin.mid }
+      - box: { min: [22, 20, 1], size: [4, 2, 2], color: joint }

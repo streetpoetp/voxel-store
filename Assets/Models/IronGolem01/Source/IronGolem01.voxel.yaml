@@ -1,0 +1,42 @@
+name: IronGolem01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [9, 7, 0]
+    voxels:
+      # Heavy boots and segmented lower legs.
+      - box: { min: [2, 4, 0], size: [6, 7, 3], color: iron.dark }
+      - box: { min: [10, 4, 0], size: [6, 7, 3], color: iron.dark }
+      - box: { min: [3, 5, 3], size: [5, 5, 6], color: iron.mid }
+      - box: { min: [10, 5, 3], size: [5, 5, 6], color: iron.mid }
+      - box: { min: [2, 4, 1], size: [7, 2, 2], color: iron.light }
+      - box: { min: [9, 4, 1], size: [7, 2, 2], color: iron.light }
+
+      # Riveted chest plate and central furnace seam.
+      - box: { min: [3, 3, 8], size: [12, 9, 9], color: iron.dark }
+      - box: { min: [4, 3, 9], size: [10, 3, 7], color: plate }
+      - box: { min: [5, 6, 10], size: [8, 5, 6], color: iron.mid }
+      - box: { min: [8, 3, 10], size: [2, 3, 5], color: rust }
+      - box: { min: [5, 2, 14], size: [1, 1, 1], color: rivet }
+      - box: { min: [12, 2, 14], size: [1, 1, 1], color: rivet }
+      - box: { min: [5, 2, 10], size: [1, 1, 1], color: rivet }
+      - box: { min: [12, 2, 10], size: [1, 1, 1], color: rivet }
+
+      # Shoulder caps, segmented arms, and square fists.
+      - box: { min: [0, 3, 11], size: [4, 6, 6], color: plate }
+      - box: { min: [1, 4, 7], size: [3, 5, 5], color: iron.mid }
+      - box: { min: [0, 4, 3], size: [5, 5, 5], color: iron.dark }
+      - box: { min: [0, 4, 3], size: [5, 2, 5], color: iron.light }
+      - box: { min: [14, 3, 11], size: [4, 6, 6], color: plate }
+      - box: { min: [14, 4, 7], size: [3, 5, 5], color: iron.mid }
+      - box: { min: [13, 4, 3], size: [5, 5, 5], color: iron.dark }
+      - box: { min: [13, 4, 3], size: [5, 2, 5], color: iron.light }
+
+      # Armored head with narrow glowing visor, facing semantic forward (-Y).
+      - box: { min: [5, 3, 17], size: [8, 7, 6], color: iron.dark }
+      - box: { min: [6, 3, 18], size: [6, 6, 5], color: plate }
+      - box: { min: [6, 2, 20], size: [6, 2, 2], color: glow }
+      - box: { min: [7, 2, 17], size: [4, 2, 2], color: iron.light }
+      - box: { min: [5, 6, 22], size: [3, 2, 2], color: rust }

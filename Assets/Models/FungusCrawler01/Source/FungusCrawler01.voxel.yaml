@@ -1,0 +1,38 @@
+name: FungusCrawler01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [9, 9, 0]
+    voxels:
+      # Low mushroom cap dominates the silhouette.
+      - box: { min: [2, 4, 8], size: [14, 10, 3], color: cap.dark }
+      - box: { min: [1, 5, 10], size: [16, 8, 3], color: cap.mid }
+      - box: { min: [4, 6, 12], size: [10, 6, 2], color: cap.light }
+      - box: { min: [3, 4, 7], size: [12, 2, 2], color: gill }
+
+      # Short stalk/body sits under the cap.
+      - box: { min: [6, 5, 3], size: [6, 8, 5], color: stalk }
+      - box: { min: [5, 4, 4], size: [8, 3, 3], color: stalk }
+
+      # Forward face is embedded in the stalk.
+      - box: { min: [7, 3, 5], size: [2, 2, 2], color: eye }
+      - box: { min: [10, 3, 5], size: [2, 2, 2], color: eye }
+      - box: { min: [8, 3, 5], size: [1, 1, 1], color: pupil }
+      - box: { min: [10, 3, 5], size: [1, 1, 1], color: pupil }
+
+      # Four root-like crawling legs reach the ground.
+      - box: { min: [2, 4, 0], size: [5, 3, 3], color: root }
+      - box: { min: [11, 4, 0], size: [5, 3, 3], color: root }
+      - box: { min: [1, 11, 0], size: [6, 3, 3], color: root }
+      - box: { min: [11, 11, 0], size: [6, 3, 3], color: root }
+      - box: { min: [0, 3, 0], size: [3, 2, 2], color: root }
+      - box: { min: [15, 3, 0], size: [3, 2, 2], color: root }
+      - box: { min: [0, 13, 0], size: [3, 2, 2], color: root }
+      - box: { min: [15, 13, 0], size: [3, 2, 2], color: root }
+
+      # Spore nodules decorate the rear cap.
+      - box: { min: [4, 12, 12], size: [2, 2, 2], color: spore }
+      - box: { min: [8, 13, 11], size: [2, 2, 2], color: spore }
+      - box: { min: [12, 11, 12], size: [2, 2, 2], color: spore }

@@ -1,0 +1,23 @@
+name: CarrionMaggot01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [7, 9, 0]
+    voxels:
+      # Blunt feeding head faces semantic forward (-Y).
+      - box: { min: [3, 0, 1], size: [8, 5, 5], color: flesh.dark }
+      - box: { min: [4, 0, 2], size: [6, 4, 4], color: flesh.mid }
+      - box: { min: [5, 0, 1], size: [4, 1, 2], color: mouth }
+      - box: { min: [4, 0, 4], size: [1, 1, 1], color: eye }
+      - box: { min: [9, 0, 4], size: [1, 1, 1], color: eye }
+      # Four swollen larval segments form one rigid body.
+      - box: { min: [2, 4, 1], size: [10, 5, 6], color: flesh.mid }
+      - box: { min: [3, 8, 0], size: [8, 5, 7], color: flesh.light }
+      - box: { min: [2, 12, 1], size: [10, 4, 5], color: flesh.mid }
+      - box: { min: [4, 15, 1], size: [6, 3, 4], color: flesh.dark }
+      # Carrion-stained dorsal patches.
+      - box: { min: [3, 5, 6], size: [3, 3, 1], color: decay }
+      - box: { min: [8, 10, 6], size: [2, 3, 1], color: decay }
+      - box: { min: [4, 13, 5], size: [3, 2, 1], color: decay }

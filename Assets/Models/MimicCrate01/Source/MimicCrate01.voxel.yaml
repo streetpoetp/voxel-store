@@ -1,0 +1,38 @@
+name: MimicCrate01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [8, 6, 0]
+    voxels:
+      # Square shipping-crate body with plank layers.
+      - box: { min: [1, 2, 0], size: [14, 10, 9], color: wood.dark }
+      - box: { min: [2, 3, 1], size: [12, 8, 7], color: wood.mid }
+      - box: { min: [2, 3, 7], size: [12, 2, 2], color: plank }
+      - box: { min: [2, 9, 2], size: [12, 2, 2], color: plank }
+      - box: { min: [3, 2, 2], size: [2, 2, 6], color: plank }
+      - box: { min: [11, 2, 2], size: [2, 2, 6], color: plank }
+
+      # Diagonal brace impression and rope band.
+      - box: { min: [4, 1, 6], size: [3, 2, 2], color: wood.light }
+      - box: { min: [6, 1, 5], size: [3, 2, 2], color: wood.light }
+      - box: { min: [8, 1, 4], size: [3, 2, 2], color: wood.light }
+      - box: { min: [10, 1, 3], size: [3, 2, 2], color: wood.light }
+      - box: { min: [7, 2, 0], size: [2, 10, 9], color: rope }
+
+      # Splintered forward jaw, teeth and eyes.
+      - box: { min: [2, 1, 5], size: [12, 2, 2], color: gum }
+      - box: { min: [3, 0, 6], size: [2, 2, 2], color: tooth }
+      - box: { min: [7, 0, 6], size: [2, 2, 2], color: tooth }
+      - box: { min: [11, 0, 6], size: [2, 2, 2], color: tooth }
+      - box: { min: [5, 0, 4], size: [2, 2, 2], color: tooth }
+      - box: { min: [9, 0, 4], size: [2, 2, 2], color: tooth }
+      - box: { min: [4, 1, 8], size: [2, 2, 1], color: eye }
+      - box: { min: [10, 1, 8], size: [2, 2, 1], color: eye }
+
+      # Iron corners.
+      - box: { min: [0, 2, 0], size: [2, 2, 9], color: iron }
+      - box: { min: [14, 2, 0], size: [2, 2, 9], color: iron }
+      - box: { min: [0, 10, 0], size: [2, 2, 9], color: iron }
+      - box: { min: [14, 10, 0], size: [2, 2, 9], color: iron }

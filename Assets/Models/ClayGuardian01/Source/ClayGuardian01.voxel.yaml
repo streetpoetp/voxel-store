@@ -1,0 +1,43 @@
+name: ClayGuardian01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [9, 7, 0]
+    voxels:
+      # Broad fired-clay feet and short thick legs.
+      - box: { min: [2, 4, 0], size: [6, 7, 3], color: clay.dark }
+      - box: { min: [10, 4, 0], size: [6, 7, 3], color: clay.dark }
+      - box: { min: [3, 5, 3], size: [5, 5, 6], color: clay.mid }
+      - box: { min: [10, 5, 3], size: [5, 5, 6], color: clay.mid }
+      - box: { min: [2, 4, 2], size: [6, 2, 2], color: slip }
+      - box: { min: [10, 4, 2], size: [6, 2, 2], color: slip }
+
+      # Pot-shaped torso with layered bands and stamped rune.
+      - box: { min: [3, 3, 8], size: [12, 9, 9], color: clay.dark }
+      - box: { min: [4, 4, 9], size: [10, 7, 7], color: clay.mid }
+      - box: { min: [3, 3, 11], size: [12, 2, 2], color: clay.light }
+      - box: { min: [4, 3, 15], size: [10, 2, 2], color: slip }
+      - box: { min: [7, 2, 11], size: [4, 2, 4], color: rune }
+      - box: { min: [8, 2, 12], size: [2, 1, 2], color: soot }
+      - box: { min: [5, 5, 9], size: [2, 1, 5], color: crack }
+      - box: { min: [12, 7, 11], size: [1, 1, 4], color: crack }
+
+      # Slab shoulders, short arms, and broad kiln-hardened fists.
+      - box: { min: [0, 3, 11], size: [4, 6, 6], color: clay.light }
+      - box: { min: [1, 4, 7], size: [3, 5, 5], color: clay.mid }
+      - box: { min: [0, 4, 3], size: [5, 5, 5], color: clay.dark }
+      - box: { min: [0, 4, 3], size: [5, 2, 5], color: slip }
+      - box: { min: [14, 3, 11], size: [4, 6, 6], color: clay.light }
+      - box: { min: [14, 4, 7], size: [3, 5, 5], color: clay.mid }
+      - box: { min: [13, 4, 3], size: [5, 5, 5], color: clay.dark }
+      - box: { min: [13, 4, 3], size: [5, 2, 5], color: slip }
+
+      # Flat-crowned guardian head, facing semantic forward (-Y).
+      - box: { min: [5, 3, 17], size: [8, 7, 5], color: clay.dark }
+      - box: { min: [6, 3, 18], size: [6, 6, 4], color: clay.mid }
+      - box: { min: [5, 3, 22], size: [8, 7, 2], color: clay.light }
+      - box: { min: [6, 2, 19], size: [2, 2, 2], color: rune }
+      - box: { min: [10, 2, 19], size: [2, 2, 2], color: rune }
+      - box: { min: [7, 2, 17], size: [4, 2, 2], color: soot }

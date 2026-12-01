@@ -1,0 +1,40 @@
+name: CrystalCrawler01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [8, 8.5, 0]
+    voxels:
+      # Low segmented crawler body.
+      - box: { min: [4, 4, 3], size: [8, 10, 5], color: shell.dark }
+      - box: { min: [5, 5, 4], size: [6, 8, 4], color: shell.mid }
+      - box: { min: [5, 13, 3], size: [6, 4, 4], color: shell.dark }
+
+      # Faceted crystal ridge and glowing seam.
+      - box: { min: [6, 6, 8], size: [4, 4, 3], color: crystal.deep }
+      - box: { min: [6, 9, 8], size: [4, 4, 4], color: crystal.mid }
+      - box: { min: [7, 11, 10], size: [2, 3, 3], color: crystal.light }
+      - box: { min: [7, 5, 7], size: [2, 7, 1], color: glow }
+
+      # Head faces semantic forward (-Y), with luminous eyes and mandibles.
+      - box: { min: [4, 1, 3], size: [8, 4, 5], color: shell.dark }
+      - box: { min: [5, 1, 4], size: [6, 3, 4], color: shell.mid }
+      - box: { min: [5, 0, 6], size: [1, 1, 1], color: glow }
+      - box: { min: [10, 0, 6], size: [1, 1, 1], color: glow }
+      - box: { min: [4, 0, 2], size: [2, 2, 2], color: mandible }
+      - box: { min: [10, 0, 2], size: [2, 2, 2], color: mandible }
+
+      # Three planted leg pairs.
+      - box: { min: [1, 3, 1], size: [4, 2, 2], color: shell.mid }
+      - box: { min: [0, 2, 0], size: [2, 3, 2], color: shell.dark }
+      - box: { min: [11, 3, 1], size: [4, 2, 2], color: shell.mid }
+      - box: { min: [14, 2, 0], size: [2, 3, 2], color: shell.dark }
+      - box: { min: [1, 8, 1], size: [4, 2, 2], color: shell.mid }
+      - box: { min: [0, 8, 0], size: [2, 3, 2], color: shell.dark }
+      - box: { min: [11, 8, 1], size: [4, 2, 2], color: shell.mid }
+      - box: { min: [14, 8, 0], size: [2, 3, 2], color: shell.dark }
+      - box: { min: [1, 13, 1], size: [4, 2, 2], color: shell.mid }
+      - box: { min: [0, 14, 0], size: [2, 3, 2], color: shell.dark }
+      - box: { min: [11, 13, 1], size: [4, 2, 2], color: shell.mid }
+      - box: { min: [14, 14, 0], size: [2, 3, 2], color: shell.dark }
