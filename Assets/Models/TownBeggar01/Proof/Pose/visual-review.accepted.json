@@ -1,0 +1,43 @@
+{
+  "Version": 1,
+  "AssetId": "model.town-beggar-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "PASS — all four civilian idle takes render cleanly on TownBeggar01 and remain visually separable through upright attention, centered breathing, yaw/look motion, and lateral weight transfer.",
+      "Individual": {
+        "Idle.Attentive": "PASS",
+        "Idle.Breathing": "PASS",
+        "Idle.LookAround": "PASS",
+        "Idle.WeightShift": "PASS"
+      },
+      "Pairwise": [
+        {"Left":"Idle.Attentive","Right":"Idle.Breathing","Outcome":"PASS","Note":"Attentive reads more upright and lifted; Breathing remains centered with subtler vertical motion."},
+        {"Left":"Idle.Attentive","Right":"Idle.LookAround","Outcome":"PASS","Note":"Attentive stays forward-facing while LookAround introduces a clear lateral/yaw orientation change."},
+        {"Left":"Idle.Attentive","Right":"Idle.WeightShift","Outcome":"PASS","Note":"Attentive remains centered; WeightShift visibly transfers the body laterally with a lean."},
+        {"Left":"Idle.Breathing","Right":"Idle.LookAround","Outcome":"PASS","Note":"Breathing is primarily centered vertical motion while LookAround is primarily orientation/yaw motion."},
+        {"Left":"Idle.Breathing","Right":"Idle.WeightShift","Outcome":"PASS","Note":"Breathing preserves balanced centering while WeightShift creates asymmetric lateral displacement."},
+        {"Left":"Idle.LookAround","Right":"Idle.WeightShift","Outcome":"PASS","Note":"LookAround changes facing direction; WeightShift changes balance and lateral body position."}
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "PASS — all four civilian walk takes render cleanly on TownBeggar01 and remain distinct through brisk forward energy, restrained careful motion, balanced casual sway, and a heavier tired posture.",
+      "Individual": {
+        "WalkForward.Brisk": "PASS",
+        "WalkForward.Careful": "PASS",
+        "WalkForward.Casual": "PASS",
+        "WalkForward.Tired": "PASS"
+      },
+      "Pairwise": [
+        {"Left":"WalkForward.Brisk","Right":"WalkForward.Careful","Outcome":"PASS","Note":"Brisk has stronger purposeful rise and forward bias; Careful is visibly more restrained."},
+        {"Left":"WalkForward.Brisk","Right":"WalkForward.Casual","Outcome":"PASS","Note":"Brisk carries more forward energy; Casual stays more balanced with milder sway."},
+        {"Left":"WalkForward.Brisk","Right":"WalkForward.Tired","Outcome":"PASS","Note":"Brisk is upright and energetic while Tired reads heavier with a lower forward posture."},
+        {"Left":"WalkForward.Careful","Right":"WalkForward.Casual","Outcome":"PASS","Note":"Careful uses restrained displacement while Casual shows a broader ordinary walking sway."},
+        {"Left":"WalkForward.Careful","Right":"WalkForward.Tired","Outcome":"PASS","Note":"Careful stays guarded and relatively upright; Tired has a visibly heavier forward stoop."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Tired","Outcome":"PASS","Note":"Casual remains balanced and neutral; Tired carries a lower-energy forward-leaning gait."}
+      ]
+    }
+  ]
+}

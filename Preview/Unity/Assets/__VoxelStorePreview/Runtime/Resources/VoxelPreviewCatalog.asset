@@ -12,13 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eed6c5f773e40994ea9dc8743a82fa15, type: 3}
   m_Name: VoxelPreviewCatalog
   m_EditorClassIdentifier: VoxelStore.Preview.Runtime::VoxelStore.Preview.Runtime.VoxelPreviewCatalog
-  _planFingerprint: 477b36a2a1b71535594d6aed9a0bb8b36888f59f4cc7a54d269f1a35a347235e
+  _planFingerprint: 847ed1f2259d9fc0d451d5517ce0097f1361ec935d6a4f00dde11db2c1107c5d
   _models:
   - Id: avatar.cultist-acolyte-01
     Kind: 0
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-    Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    BakedTriangleCount: 156
+    Assembly: {fileID: 11400000, guid: af670c330d4196d468cfb3549cda8cb9, type: 2}
+    Animation: {fileID: 11400000, guid: ed67b4d52ae5a0c469dca2bcf850ec82, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -60,28 +61,77 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.QuickShuffle
       Loop: 1
-    MountedEquipment:
-    - Id: equipment.axe-03
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 15c3d2caf93f00f41a569e60feda6292, type: 2}
-      Animation: {fileID: 11400000, guid: f6e1ce113963446498703768c5fe1a22, type: 2}
-    - Id: equipment.mace-02
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: ae5cd20dfdce1aa46a965a5fcd659724, type: 2}
-      Animation: {fileID: 11400000, guid: 3c506aff3da4da449b201f542270001a, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
   - Id: avatar.foundation-guard-01
     Kind: 0
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 9e015655fbbafcf478b576f92a011a70, type: 2}
-    Animation: {fileID: 11400000, guid: 1c9fdeb28a7b9f24b91d9bcd8a2cbd6e, type: 2}
+    BakedTriangleCount: 110
+    Assembly: {fileID: 11400000, guid: c3b5768a4d201f04bb43ed58405f9886, type: 2}
+    Animation: {fileID: 11400000, guid: 5ac58e3529c82da42b85dea06c93a781, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -123,28 +173,77 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.QuickShuffle
       Loop: 1
-    MountedEquipment:
-    - Id: equipment.bow-02
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 5fa0e49e2997f34428b2bd615d1e33f3, type: 2}
-      Animation: {fileID: 11400000, guid: 65775529326b5d04f8c7056f709ee871, type: 2}
-    - Id: equipment.rifle-02
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: dbd50f9ce393a874c86f8c0ed5c8dd80, type: 2}
-      Animation: {fileID: 11400000, guid: 2657c0750ae129742a771aebb431e2a5, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
   - Id: avatar.gargoyle-01
     Kind: 0
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: c8c2622d5a64c5548a9ca275a74cc9fd, type: 2}
-    Animation: {fileID: 11400000, guid: db859a0c198cb084185c8707eb77105a, type: 2}
+    BakedTriangleCount: 252
+    Assembly: {fileID: 11400000, guid: 1f6f721363f370c4f969b58e7a3778c8, type: 2}
+    Animation: {fileID: 11400000, guid: 776809a29212a2a4588c7b24dbe0f539, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -186,28 +285,77 @@ MonoBehaviour:
       Loop: 0
     - Name: Recoil.Twist
       Loop: 0
-    MountedEquipment:
-    - Id: equipment.crossbow-02
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 2b6ac9ba53339014d892b63b47c977db, type: 2}
-      Animation: {fileID: 11400000, guid: 8c3b6796bde630f458be6a5d6d5574ac, type: 2}
-    - Id: equipment.scythe-01
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 5fb6fe252ea05b84f80664efff615eea, type: 2}
-      Animation: {fileID: 11400000, guid: 3a10c10618217dc4c93b5afd04777a70, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
   - Id: avatar.ghoul-01
     Kind: 0
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: c6da417a23d862241bbadc31e0efa98e, type: 2}
-    Animation: {fileID: 11400000, guid: 41d3b0473d3bd1c46847bf5d9810b88d, type: 2}
+    BakedTriangleCount: 354
+    Assembly: {fileID: 11400000, guid: 0ec7fee84190dc64d81713e77a0254bd, type: 2}
+    Animation: {fileID: 11400000, guid: eb32d251d1705d44fa6d7a353fa2f9d5, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -249,28 +397,77 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.QuickShuffle
       Loop: 1
-    MountedEquipment:
-    - Id: equipment.dagger-02
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: a79041b4849acfe4692cd19bd4126ccb, type: 2}
-      Animation: {fileID: 11400000, guid: 690f237f85aca1944a9dffcb5b611e46, type: 2}
-    - Id: equipment.spear-02
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: e99331e7f577d7240a65ea9277309b46, type: 2}
-      Animation: {fileID: 11400000, guid: 646aae623fac79647bfbe9dc9a9cb602, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
   - Id: avatar.lich-lord-01
     Kind: 0
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 60eef40dbd78ae6409e29b11937e4f64, type: 2}
-    Animation: {fileID: 11400000, guid: 57945c622e215d342ab81d05dc54a7ea, type: 2}
+    BakedTriangleCount: 224
+    Assembly: {fileID: 11400000, guid: 1b8bac106cb8df64e974a6b0f954f2b1, type: 2}
+    Animation: {fileID: 11400000, guid: d4e7cd2e520106e4d940ed2c00d14329, type: 2}
     Poses:
     - Name: Cast.DoublePulse
       Loop: 0
@@ -312,28 +509,77 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.QuickShuffle
       Loop: 1
-    MountedEquipment:
-    - Id: equipment.halberd-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 321e6b2a33f52c84e9dedfd952b34762, type: 2}
-      Animation: {fileID: 11400000, guid: 5640de1eec312574f92791075f424a7f, type: 2}
-    - Id: equipment.staff-02
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: d3146391734540e44be1d36e597c7ce7, type: 2}
-      Animation: {fileID: 11400000, guid: 5606e8f34e3cea6498a6ee9207d7956a, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
   - Id: avatar.necromancer-01
     Kind: 0
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: c8fcce5f41711ed4583fba4202e48a9f, type: 2}
-    Animation: {fileID: 11400000, guid: 480139720ef82654eb616e7b48cee246, type: 2}
+    BakedTriangleCount: 312
+    Assembly: {fileID: 11400000, guid: edd4fbd0208b35745931c499cdfc8f01, type: 2}
+    Animation: {fileID: 11400000, guid: 14d921a04f8d4c244b2170e4f8302040, type: 2}
     Poses:
     - Name: Cast.DoublePulse
       Loop: 0
@@ -375,28 +621,77 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.QuickShuffle
       Loop: 1
-    MountedEquipment:
-    - Id: equipment.hammer-02
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: a442c7b8b8fcdcf48b2e30f9a9797c3d, type: 2}
-      Animation: {fileID: 11400000, guid: 2cc9dd132d77b96458fd9f03f11c485e, type: 2}
-    - Id: equipment.sword-02
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 4ddf4859378dbac49954e120c884fe60, type: 2}
-      Animation: {fileID: 11400000, guid: 67a8435ffb4e2f546acf5af23095a9c6, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
   - Id: avatar.skeleton-archer-01
     Kind: 0
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: d165e4ea02a88bd4aaca78d3ed540d20, type: 2}
-    Animation: {fileID: 11400000, guid: a2d7b598d77bea14c811016b9a750308, type: 2}
+    BakedTriangleCount: 242
+    Assembly: {fileID: 11400000, guid: b891ad679c4b77b4d865449b4f6e6268, type: 2}
+    Animation: {fileID: 11400000, guid: 2edd706d9d377ce48b9a100170cdc7e3, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -438,28 +733,77 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.QuickShuffle
       Loop: 1
-    MountedEquipment:
-    - Id: equipment.kukri-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 43865483fbfa30a43b0bfac4ee5d5804, type: 2}
-      Animation: {fileID: 11400000, guid: 88694382a2a2db04db16299205b6b294, type: 2}
-    - Id: equipment.war-pick-01
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 0d93d5897f4ba6544a437f9db91938e6, type: 2}
-      Animation: {fileID: 11400000, guid: 032d17c4e6b59d349825fead7b47f782, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
   - Id: avatar.skeleton-grunt-01
     Kind: 0
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: f2601a24c3341514f9ad8e4833dcee4f, type: 2}
-    Animation: {fileID: 11400000, guid: 30a9cbff158535249bcbcae99a84f76a, type: 2}
+    BakedTriangleCount: 300
+    Assembly: {fileID: 11400000, guid: 7f3d4e243764ba447bd47caebb184b0e, type: 2}
+    Animation: {fileID: 11400000, guid: f37e90e173195ea4a9033ece82f3ec12, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -501,28 +845,77 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.QuickShuffle
       Loop: 1
-    MountedEquipment:
-    - Id: equipment.mace-02
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: ae5cd20dfdce1aa46a965a5fcd659724, type: 2}
-      Animation: {fileID: 11400000, guid: 3c506aff3da4da449b201f542270001a, type: 2}
-    - Id: equipment.axe-03
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 15c3d2caf93f00f41a569e60feda6292, type: 2}
-      Animation: {fileID: 11400000, guid: f6e1ce113963446498703768c5fe1a22, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
   - Id: avatar.skeleton-knight-01
     Kind: 0
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: acea5d7b8a05bb84eb16301122420a84, type: 2}
-    Animation: {fileID: 11400000, guid: f8b1bf5789fe3334aa883f09b15ce5e4, type: 2}
+    BakedTriangleCount: 164
+    Assembly: {fileID: 11400000, guid: b40c17c680deae54d90720cbce2176f5, type: 2}
+    Animation: {fileID: 11400000, guid: ef03dea0a7ab14b49a7be4734283f3dc, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -564,28 +957,77 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.QuickShuffle
       Loop: 1
-    MountedEquipment:
-    - Id: equipment.rifle-02
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: dbd50f9ce393a874c86f8c0ed5c8dd80, type: 2}
-      Animation: {fileID: 11400000, guid: 2657c0750ae129742a771aebb431e2a5, type: 2}
-    - Id: equipment.bow-02
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 5fa0e49e2997f34428b2bd615d1e33f3, type: 2}
-      Animation: {fileID: 11400000, guid: 65775529326b5d04f8c7056f709ee871, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
   - Id: avatar.wraith-01
     Kind: 0
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: fef1d32effc69084583fb495086991aa, type: 2}
-    Animation: {fileID: 11400000, guid: a6977e26e78c1ec4ca023a485ca70b7a, type: 2}
+    BakedTriangleCount: 142
+    Assembly: {fileID: 11400000, guid: 7d342ebfea7423d4a9776ce5d9085968, type: 2}
+    Animation: {fileID: 11400000, guid: 5863c78a6623689428c62cb3e18db800, type: 2}
     Poses:
     - Name: Commit.PhaseLunge
       Loop: 0
@@ -627,28 +1069,77 @@ MonoBehaviour:
       Loop: 0
     - Name: Recoil.Twist
       Loop: 0
-    MountedEquipment:
-    - Id: equipment.scythe-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 5fb6fe252ea05b84f80664efff615eea, type: 2}
-      Animation: {fileID: 11400000, guid: 3a10c10618217dc4c93b5afd04777a70, type: 2}
-    - Id: equipment.crossbow-02
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 2b6ac9ba53339014d892b63b47c977db, type: 2}
-      Animation: {fileID: 11400000, guid: 8c3b6796bde630f458be6a5d6d5574ac, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
   - Id: avatar.zombie-brute-01
     Kind: 0
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: a33fae626b2b0c64884ad0d48fc863fb, type: 2}
-    Animation: {fileID: 11400000, guid: 5dc908fe0b8523b4d97edd42f576c41b, type: 2}
+    BakedTriangleCount: 182
+    Assembly: {fileID: 11400000, guid: ad0b4e683d5cfc14c803c254454187b8, type: 2}
+    Animation: {fileID: 11400000, guid: ac778a619e38ad04a9fd637c5d7a0db6, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -690,28 +1181,77 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.QuickShuffle
       Loop: 1
-    MountedEquipment:
-    - Id: equipment.spear-02
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: e99331e7f577d7240a65ea9277309b46, type: 2}
-      Animation: {fileID: 11400000, guid: 646aae623fac79647bfbe9dc9a9cb602, type: 2}
-    - Id: equipment.dagger-02
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: a79041b4849acfe4692cd19bd4126ccb, type: 2}
-      Animation: {fileID: 11400000, guid: 690f237f85aca1944a9dffcb5b611e46, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
   - Id: equipment.axe-03
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 15c3d2caf93f00f41a569e60feda6292, type: 2}
-    Animation: {fileID: 11400000, guid: f6e1ce113963446498703768c5fe1a22, type: 2}
+    BakedTriangleCount: 326
+    Assembly: {fileID: 11400000, guid: fd7d63a381cf17e47b48d6c82ee64499, type: 2}
+    Animation: {fileID: 11400000, guid: 83f8f3cf1d55e784ca6c73df59a7467f, type: 2}
     Poses:
     - Name: Chop.Downward
       Loop: 0
@@ -737,18 +1277,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Throw.Return
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.bow-02
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 5fa0e49e2997f34428b2bd615d1e33f3, type: 2}
-    Animation: {fileID: 11400000, guid: 65775529326b5d04f8c7056f709ee871, type: 2}
+    BakedTriangleCount: 634
+    Assembly: {fileID: 11400000, guid: cde22349c00f42342987307a2081395d, type: 2}
+    Animation: {fileID: 11400000, guid: 9479cc2077268bb47a90eef7443bad19, type: 2}
     Poses:
     - Name: Drop.EndOverEnd
       Loop: 0
@@ -774,18 +1309,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Release.Straight
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.crossbow-02
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 2b6ac9ba53339014d892b63b47c977db, type: 2}
-    Animation: {fileID: 11400000, guid: 8c3b6796bde630f458be6a5d6d5574ac, type: 2}
+    BakedTriangleCount: 114
+    Assembly: {fileID: 11400000, guid: 89fe2984df7378448b3cca05546a0263, type: 2}
+    Animation: {fileID: 11400000, guid: b125b8b65bce42c4c9118487d9a63569, type: 2}
     Poses:
     - Name: Drop.EndOverEnd
       Loop: 0
@@ -811,18 +1341,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Release.Straight
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.dagger-02
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: a79041b4849acfe4692cd19bd4126ccb, type: 2}
-    Animation: {fileID: 11400000, guid: 690f237f85aca1944a9dffcb5b611e46, type: 2}
+    BakedTriangleCount: 170
+    Assembly: {fileID: 11400000, guid: bcac978befb73514dbad092306dc075b, type: 2}
+    Animation: {fileID: 11400000, guid: 5010035186d43e9449d602b4b6cd7539, type: 2}
     Poses:
     - Name: Cut.Rising
       Loop: 0
@@ -848,18 +1373,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Thrust.Forward
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.halberd-01
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 321e6b2a33f52c84e9dedfd952b34762, type: 2}
-    Animation: {fileID: 11400000, guid: 5640de1eec312574f92791075f424a7f, type: 2}
+    BakedTriangleCount: 132
+    Assembly: {fileID: 11400000, guid: e926c9f10c5139a4983c44ef5e15b6e6, type: 2}
+    Animation: {fileID: 11400000, guid: e26f06fc5be4cc8458612d702ee9538f, type: 2}
     Poses:
     - Name: Cut.Downward
       Loop: 0
@@ -885,18 +1405,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Thrust.Forward
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.hammer-02
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: a442c7b8b8fcdcf48b2e30f9a9797c3d, type: 2}
-    Animation: {fileID: 11400000, guid: 2cc9dd132d77b96458fd9f03f11c485e, type: 2}
+    BakedTriangleCount: 122
+    Assembly: {fileID: 11400000, guid: 14581e91b69f2ab4d936fbe10ac366b1, type: 2}
+    Animation: {fileID: 11400000, guid: 8fd312c4a16af4a4388ef565cad5cfad, type: 2}
     Poses:
     - Name: Drop.EndOverEnd
       Loop: 0
@@ -922,18 +1437,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Swing.DoubleDrive
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.kukri-01
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 43865483fbfa30a43b0bfac4ee5d5804, type: 2}
-    Animation: {fileID: 11400000, guid: 88694382a2a2db04db16299205b6b294, type: 2}
+    BakedTriangleCount: 100
+    Assembly: {fileID: 11400000, guid: dd2a4b954ae30754d87794e8a86466b6, type: 2}
+    Animation: {fileID: 11400000, guid: a7220425bf1f8994a83a17e1644f9aba, type: 2}
     Poses:
     - Name: Cut.Rising
       Loop: 0
@@ -959,18 +1469,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Thrust.Forward
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.mace-02
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: ae5cd20dfdce1aa46a965a5fcd659724, type: 2}
-    Animation: {fileID: 11400000, guid: 3c506aff3da4da449b201f542270001a, type: 2}
+    BakedTriangleCount: 116
+    Assembly: {fileID: 11400000, guid: 30d5b7066d6a3784bb47f0b87cbdba68, type: 2}
+    Animation: {fileID: 11400000, guid: 78acd429d1e896146922b2537c8ef76e, type: 2}
     Poses:
     - Name: Drop.EndOverEnd
       Loop: 0
@@ -996,18 +1501,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Swing.DoubleDrive
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.rifle-02
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: dbd50f9ce393a874c86f8c0ed5c8dd80, type: 2}
-    Animation: {fileID: 11400000, guid: 2657c0750ae129742a771aebb431e2a5, type: 2}
+    BakedTriangleCount: 114
+    Assembly: {fileID: 11400000, guid: 840178c621506b94cb7ff4b5d48879f7, type: 2}
+    Animation: {fileID: 11400000, guid: 5a7900a2cbad4dc4598395f0a24bd47a, type: 2}
     Poses:
     - Name: Drop.EndOverEnd
       Loop: 0
@@ -1033,18 +1533,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Release.Straight
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.scythe-01
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 5fb6fe252ea05b84f80664efff615eea, type: 2}
-    Animation: {fileID: 11400000, guid: 3a10c10618217dc4c93b5afd04777a70, type: 2}
+    BakedTriangleCount: 112
+    Assembly: {fileID: 11400000, guid: a98689fa81d38e44d9f01b23ea11fdd6, type: 2}
+    Animation: {fileID: 11400000, guid: a89df01feae0474418c41242e2498cca, type: 2}
     Poses:
     - Name: Cut.Downward
       Loop: 0
@@ -1070,18 +1565,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Thrust.Forward
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.spear-02
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: e99331e7f577d7240a65ea9277309b46, type: 2}
-    Animation: {fileID: 11400000, guid: 646aae623fac79647bfbe9dc9a9cb602, type: 2}
+    BakedTriangleCount: 118
+    Assembly: {fileID: 11400000, guid: 4f5a5b4d8fe19cf438510ce1e006cf3a, type: 2}
+    Animation: {fileID: 11400000, guid: 75e4d69e9e4153d4d9997faf2351fe2d, type: 2}
     Poses:
     - Name: Cut.Downward
       Loop: 0
@@ -1107,18 +1597,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Thrust.Forward
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.staff-02
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: d3146391734540e44be1d36e597c7ce7, type: 2}
-    Animation: {fileID: 11400000, guid: 5606e8f34e3cea6498a6ee9207d7956a, type: 2}
+    BakedTriangleCount: 120
+    Assembly: {fileID: 11400000, guid: f980628ac785ad3439ee2ea98572ec22, type: 2}
+    Animation: {fileID: 11400000, guid: 546d767b627f08b458ad757641fa3700, type: 2}
     Poses:
     - Name: Cast.Forward
       Loop: 0
@@ -1144,18 +1629,13 @@ MonoBehaviour:
       Loop: 1
     - Name: Idle.Sway
       Loop: 1
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.sword-02
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 4ddf4859378dbac49954e120c884fe60, type: 2}
-    Animation: {fileID: 11400000, guid: 67a8435ffb4e2f546acf5af23095a9c6, type: 2}
+    BakedTriangleCount: 174
+    Assembly: {fileID: 11400000, guid: 3435dbfb406a67143a5b5444dcbdbff8, type: 2}
+    Animation: {fileID: 11400000, guid: 932dd8e45e3a3b94084288ca01fe9e52, type: 2}
     Poses:
     - Name: Cut.Rising
       Loop: 0
@@ -1181,18 +1661,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Thrust.Forward
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: equipment.war-pick-01
     Kind: 1
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 0d93d5897f4ba6544a437f9db91938e6, type: 2}
-    Animation: {fileID: 11400000, guid: 032d17c4e6b59d349825fead7b47f782, type: 2}
+    BakedTriangleCount: 126
+    Assembly: {fileID: 11400000, guid: fc7fdce1a86ac1e41bd3b3623c6ff32d, type: 2}
+    Animation: {fileID: 11400000, guid: 69134560c326b8b46acb813692361f5c, type: 2}
     Poses:
     - Name: Drop.EndOverEnd
       Loop: 0
@@ -1218,18 +1693,13 @@ MonoBehaviour:
       Loop: 0
     - Name: Swing.DoubleDrive
       Loop: 0
-    MountedEquipment: []
-    Holder:
-      Id: avatar.cultist-acolyte-01
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 1e285051c1c6e6d42bb15589265feda8, type: 2}
-      Animation: {fileID: 11400000, guid: c056e70dd7c32a940a29c15d43c75aa6, type: 2}
+    RootSockets: []
   - Id: model.alley-cat-01
     Kind: 2
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: d7af89169acb34d40b46aac6720862f8, type: 2}
-    Animation: {fileID: 11400000, guid: d263dc51833325d4e9c099caebb84507, type: 2}
+    BakedTriangleCount: 224
+    Assembly: {fileID: 11400000, guid: aebeb960bf288c54eb660594d37eda76, type: 2}
+    Animation: {fileID: 11400000, guid: 316e3ccee45b8754f8ba8da030c85461, type: 2}
     Poses:
     - Name: Idle.Breathing
       Loop: 1
@@ -1247,18 +1717,13 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.Trot
       Loop: 1
-    MountedEquipment: []
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
-  - Id: model.bone-sentinel-01
+    RootSockets: []
+  - Id: model.ash-cultist-01
     Kind: 2
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 5256bef9681dafc40911e037c4c7226f, type: 2}
-    Animation: {fileID: 11400000, guid: c0aa3c5fa48178e4085fe2d07f590021, type: 2}
+    BakedTriangleCount: 320
+    Assembly: {fileID: 11400000, guid: 19df9114bc4603c4bbfeffafbac08010, type: 2}
+    Animation: {fileID: 11400000, guid: d663672e8e33eb74b864917ab974f90b, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -1300,41 +1765,213 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.Stride
       Loop: 1
-    MountedEquipment:
-    - Id: equipment.axe-03
-      ParentSocket: Equip.Hand.Left.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 15c3d2caf93f00f41a569e60feda6292, type: 2}
-      Animation: {fileID: 11400000, guid: f6e1ce113963446498703768c5fe1a22, type: 2}
-    - Id: equipment.bow-02
-      ParentSocket: Equip.Hand.Right.0
-      ChildAnchor: Mount
-      Assembly: {fileID: 11400000, guid: 5fa0e49e2997f34428b2bd615d1e33f3, type: 2}
-      Animation: {fileID: 11400000, guid: 65775529326b5d04f8c7056f709ee871, type: 2}
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets: []
+  - Id: model.bakery-shop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 244
+    Assembly: {fileID: 11400000, guid: 4fd08f15da72ed247a2844fd54d04f78, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.blacksmith-shop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 528
+    Assembly: {fileID: 11400000, guid: e4f27635bd473024c81992c373d00cb5, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.bone-sentinel-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 494
+    Assembly: {fileID: 11400000, guid: 86768d18b6c0ad04ca62084d421365bc, type: 2}
+    Animation: {fileID: 11400000, guid: 6fc6b497acdabd744a61785be7ec1c06, type: 2}
+    Poses:
+    - Name: Collapse.Backward
+      Loop: 0
+    - Name: Collapse.Forward
+      Loop: 0
+    - Name: Collapse.Kneel
+      Loop: 0
+    - Name: Collapse.Left
+      Loop: 0
+    - Name: Commit.Forward
+      Loop: 0
+    - Name: Commit.Heavy
+      Loop: 0
+    - Name: Commit.Left
+      Loop: 0
+    - Name: Commit.Right
+      Loop: 0
+    - Name: Idle.ArmorSettle
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.GuardShift
+      Loop: 1
+    - Name: Idle.Scan
+      Loop: 1
+    - Name: Recoil.Backward
+      Loop: 0
+    - Name: Recoil.Compress
+      Loop: 0
+    - Name: Recoil.Left
+      Loop: 0
+    - Name: Recoil.Right
+      Loop: 0
+    - Name: WalkForward.Cautious
+      Loop: 1
+    - Name: WalkForward.Guard
+      Loop: 1
+    - Name: WalkForward.Heavy
+      Loop: 1
+    - Name: WalkForward.Stride
+      Loop: 1
+    RootSockets:
+    - Frame: Equip.Hand.Left.0
+      Capability: Hand
+      Side: Left
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+    - Frame: Equip.Hand.Right.0
+      Capability: Hand
+      Side: Right
+      Choices:
+      - ChildModelId: equipment.axe-03
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.bow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.crossbow-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.dagger-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.halberd-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.hammer-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.kukri-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.mace-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.rifle-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.scythe-01
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.spear-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.staff-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.sword-02
+        ChildAnchorFrame: Mount
+      - ChildModelId: equipment.war-pick-01
+        ChildAnchorFrame: Mount
+  - Id: model.book-shop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 228
+    Assembly: {fileID: 11400000, guid: 209c89316fc24bf43b1c7e67fcf7c284, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.brewery-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 516
+    Assembly: {fileID: 11400000, guid: caf6e031332cbdf4a89b919ad195f290, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.brick-apartment-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 462
+    Assembly: {fileID: 11400000, guid: d9cece882a5a06e4389f8dfce57534a9, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
   - Id: model.brick-townhouse-01
     Kind: 2
     PoseAuthored: 0
-    Assembly: {fileID: 11400000, guid: e4ecf172fedf6984cbbffc733df4e2b6, type: 2}
+    BakedTriangleCount: 712
+    Assembly: {fileID: 11400000, guid: 8e89982d60ddad042b9c89c52017b87f, type: 2}
     Animation: {fileID: 0}
     Poses: []
-    MountedEquipment: []
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets: []
+  - Id: model.brick-townhouse-02
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 542
+    Assembly: {fileID: 11400000, guid: 7db7362b684bfb348991138574d5288b, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.brick-warehouse-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 416
+    Assembly: {fileID: 11400000, guid: 118b8dcbe46f42a40acef6a31629f335, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.butcher-shop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 208
+    Assembly: {fileID: 11400000, guid: ca7752de31bd343409e142bf67c6458e, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.cafe-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 352
+    Assembly: {fileID: 11400000, guid: 7d3fb8975fa3a6847802e8949b942baa, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.carpenter-workshop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 330
+    Assembly: {fileID: 11400000, guid: c6b0140f8fb371e4081e2e9dc841cc66, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
   - Id: model.cave-spider-01
     Kind: 2
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 50537b64dfa4a5e499439055f98a8f9c, type: 2}
-    Animation: {fileID: 11400000, guid: a9d0c2a3c5445f14c8280730c66f8f3d, type: 2}
+    BakedTriangleCount: 360
+    Assembly: {fileID: 11400000, guid: 9ecfbfc7b545fe64d9efed113a4b6125, type: 2}
+    Animation: {fileID: 11400000, guid: 130133debe2dffd40a876405193e947f, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -1376,44 +2013,53 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.Stalk
       Loop: 1
-    MountedEquipment: []
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets: []
+  - Id: model.clinic-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 342
+    Assembly: {fileID: 11400000, guid: 3dbe01688889be544bd01808ad95521d, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
   - Id: model.copper-street-lamp-01
     Kind: 2
     PoseAuthored: 0
-    Assembly: {fileID: 11400000, guid: 54cdef005c6cc434da9e57ef38af7413, type: 2}
+    BakedTriangleCount: 286
+    Assembly: {fileID: 11400000, guid: 7d23d6ee0863f2e49b9a618d84e464b3, type: 2}
     Animation: {fileID: 0}
     Poses: []
-    MountedEquipment: []
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets: []
+  - Id: model.courthouse-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 382
+    Assembly: {fileID: 11400000, guid: 3d9f4298728c4684794e657933a9e28d, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.covered-market-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 852
+    Assembly: {fileID: 11400000, guid: 8d78c3bc8709fb24fa2d236a39d48f13, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
   - Id: model.crypt-arch-01
     Kind: 2
     PoseAuthored: 0
-    Assembly: {fileID: 11400000, guid: b4d79184394949945a1ad2eb558ec3d8, type: 2}
+    BakedTriangleCount: 236
+    Assembly: {fileID: 11400000, guid: 903adc4872bacbb4c90df75aef02f64c, type: 2}
     Animation: {fileID: 0}
     Poses: []
-    MountedEquipment: []
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets: []
   - Id: model.crypt-guard-01
     Kind: 2
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 7544782fc60e1294b9641bc713276ce8, type: 2}
-    Animation: {fileID: 11400000, guid: 114f51f54b54d40478a984190d9b113a, type: 2}
+    BakedTriangleCount: 440
+    Assembly: {fileID: 11400000, guid: e5f35d327896a57458af0d179c169f61, type: 2}
+    Animation: {fileID: 11400000, guid: f49248940ede96441a316b671d91ea7e, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -1455,18 +2101,37 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.Stride
       Loop: 1
-    MountedEquipment: []
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets: []
+  - Id: model.fire-station-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 362
+    Assembly: {fileID: 11400000, guid: 0e85bd369964a3c438da7f16243d6c12, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.flower-shop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 196
+    Assembly: {fileID: 11400000, guid: 2d2e056d4f710f145893186c064287e5, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.granary-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 358
+    Assembly: {fileID: 11400000, guid: cd5e3001743a6b4469fe38131e448379, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
   - Id: model.grave-warden-01
     Kind: 2
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: 8445789de61ab86498ee89f95a9a5072, type: 2}
-    Animation: {fileID: 11400000, guid: 06ca8b7c2143d7840b7095637be8cba6, type: 2}
+    BakedTriangleCount: 418
+    Assembly: {fileID: 11400000, guid: 9a60ab70e15fdb946999bb668e05ae6c, type: 2}
+    Animation: {fileID: 11400000, guid: 928b772bbe6fa7e43bfe17c08f5a8809, type: 2}
     Poses:
     - Name: Collapse.Backward
       Loop: 0
@@ -1508,31 +2173,181 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.Stride
       Loop: 1
-    MountedEquipment: []
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets: []
+  - Id: model.grocery-shop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 228
+    Assembly: {fileID: 11400000, guid: 30ab8f3b12626f944b1fd243cf5a8aaf, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.guard-house-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 588
+    Assembly: {fileID: 11400000, guid: 7cb18b54e6195fe4aa7c60fc48a3486c, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.hospital-small-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 614
+    Assembly: {fileID: 11400000, guid: f7412d43492c6fb49a0758193d0e0d36, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.inn-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 550
+    Assembly: {fileID: 11400000, guid: f176fd9d499b3d54da36ae53ee81e9ff, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
   - Id: model.iron-brazier-01
     Kind: 2
     PoseAuthored: 0
-    Assembly: {fileID: 11400000, guid: f3abef073ca78ce4a80bc949c19b7486, type: 2}
+    BakedTriangleCount: 230
+    Assembly: {fileID: 11400000, guid: 65420a83c4e01014293dbaa4ddfac33c, type: 2}
     Animation: {fileID: 0}
     Poses: []
-    MountedEquipment: []
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
-  - Id: model.town-doctor-01
+    RootSockets: []
+  - Id: model.jewelry-shop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 204
+    Assembly: {fileID: 11400000, guid: 52b7cfba59cac8e43ac6d8b211993ab0, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.mason-workshop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 440
+    Assembly: {fileID: 11400000, guid: 6acff791902fb1f49847ad5875d18942, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.plaster-cottage-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 172
+    Assembly: {fileID: 11400000, guid: 515a326d0ce2d12479edbcada2e93585, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.post-office-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 370
+    Assembly: {fileID: 11400000, guid: 09772dd982f4cb94ebe7c1c7f9dca646, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.pottery-shop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 228
+    Assembly: {fileID: 11400000, guid: 4ad8d61d2d8b7df4db8c754f386630da, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.restaurant-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 484
+    Assembly: {fileID: 11400000, guid: 303c56d66ee479c4b8fb2cc3edfa3de6, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.schoolhouse-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 578
+    Assembly: {fileID: 11400000, guid: c2948fb8c87383f4694c5b48f7f46a60, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.stone-apartment-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 462
+    Assembly: {fileID: 11400000, guid: f96a5e434c98da5438a6c50cc92ab234, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.stone-townhouse-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 312
+    Assembly: {fileID: 11400000, guid: 7b7d2556371f7cf458effa548eed9cc8, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.stone-townhouse-02
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 296
+    Assembly: {fileID: 11400000, guid: 12493dadce8dce7449949a564c6f6c76, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.tailor-shop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 208
+    Assembly: {fileID: 11400000, guid: bfd94cbda389ab2409048b72ed509fb2, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.tavern-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 418
+    Assembly: {fileID: 11400000, guid: a98a7dce0feeb134db0a56055fc79695, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.timber-cottage-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 172
+    Assembly: {fileID: 11400000, guid: e44e37d984f967c43a55dfd763fd9676, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.timber-townhouse-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 312
+    Assembly: {fileID: 11400000, guid: f2d13061b6ab43b49a84e96960c17e4a, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.timber-townhouse-02
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 296
+    Assembly: {fileID: 11400000, guid: 9f7e6b41a02318d42923e72f7f30d50b, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.timber-warehouse-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 386
+    Assembly: {fileID: 11400000, guid: 678d26ca37540ae47936a330f7021bc0, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.town-actor-01
     Kind: 2
     PoseAuthored: 1
-    Assembly: {fileID: 11400000, guid: b4cead8c75e8ea04eb8bc663dedfc969, type: 2}
-    Animation: {fileID: 11400000, guid: edbbef64759e7e44fbc12048ead4d9eb, type: 2}
+    BakedTriangleCount: 186
+    Assembly: {fileID: 11400000, guid: 7cbf61fd7e30ff645b9c83ade6a50031, type: 2}
+    Animation: {fileID: 11400000, guid: 62f5e79212db22348868c3c66f976b7a, type: 2}
     Poses:
     - Name: Idle.Attentive
       Loop: 1
@@ -1550,10 +2365,1164 @@ MonoBehaviour:
       Loop: 1
     - Name: WalkForward.Tired
       Loop: 1
-    MountedEquipment: []
-    Holder:
-      Id: 
-      ParentSocket: 
-      ChildAnchor: Mount
-      Assembly: {fileID: 0}
-      Animation: {fileID: 0}
+    RootSockets: []
+  - Id: model.town-baker-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 220
+    Assembly: {fileID: 11400000, guid: 3c70d110443eece4a8b770b78973cdea, type: 2}
+    Animation: {fileID: 11400000, guid: 7b531cb1b173c244fb016ec59438912b, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-beggar-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 198
+    Assembly: {fileID: 11400000, guid: a510e435b33bab0439b15897c6ea681c, type: 2}
+    Animation: {fileID: 11400000, guid: e9f4a0f4e429d804daae11d90d81a673, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-blacksmith-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 206
+    Assembly: {fileID: 11400000, guid: 8d09eb3b3eb9a364289e2f95487c992b, type: 2}
+    Animation: {fileID: 11400000, guid: 8ceeef1e5319484418efed5279a57d83, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-bookseller-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 202
+    Assembly: {fileID: 11400000, guid: 7ab9335ad41f4ef4fa8da47d3c998ce8, type: 2}
+    Animation: {fileID: 11400000, guid: cbda9d4286fa67648bf8dad8b6059d6a, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-brewer-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 204
+    Assembly: {fileID: 11400000, guid: b32348d698a1a2c4285a4fae0320f8fb, type: 2}
+    Animation: {fileID: 11400000, guid: eaf2275faf135d649b4707c2a0e22e77, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-butcher-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 204
+    Assembly: {fileID: 11400000, guid: 73fb77ee05e38e945bb6534570fa07a3, type: 2}
+    Animation: {fileID: 11400000, guid: fde5118620c89d441b114de3ed173ae8, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-carpenter-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 222
+    Assembly: {fileID: 11400000, guid: 71ce4c424af25d34289ff4a1f8e04c40, type: 2}
+    Animation: {fileID: 11400000, guid: bbfdad5a3ac00e74e8d11f3a147dced9, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-child-boy-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 190
+    Assembly: {fileID: 11400000, guid: 21e7fdd4c0a81f643bcfb5d4e3d7aa3f, type: 2}
+    Animation: {fileID: 11400000, guid: 928f4b538108bad4d86c570f5be3332c, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-child-girl-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 210
+    Assembly: {fileID: 11400000, guid: 9622fa44e9a393a419729de81fe0a798, type: 2}
+    Animation: {fileID: 11400000, guid: 29e0c55a3b286774b853984ef4340322, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-cleaner-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 204
+    Assembly: {fileID: 11400000, guid: ee2f8f4302f4d7548a9a24800abbfb4e, type: 2}
+    Animation: {fileID: 11400000, guid: 0e3ed2b3897c08e4db2c615295271768, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-clerk-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 190
+    Assembly: {fileID: 11400000, guid: 992b1e77341b6894d8d04e4e7ca11a2e, type: 2}
+    Animation: {fileID: 11400000, guid: ee21a8e8619c9f74f854cd0c310fa776, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-cook-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 242
+    Assembly: {fileID: 11400000, guid: 9c5bd4e1346347141bece22648be3a90, type: 2}
+    Animation: {fileID: 11400000, guid: 9e49214e624dff84c808a2005a85fec7, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-courier-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 216
+    Assembly: {fileID: 11400000, guid: a4532d181aa85b14999c838f60cc2a3f, type: 2}
+    Animation: {fileID: 11400000, guid: 7f17e63978dff5742bbf641f692c37ce, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-doctor-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 280
+    Assembly: {fileID: 11400000, guid: 37546aa3d6795644c8d499910193be0b, type: 2}
+    Animation: {fileID: 11400000, guid: b3fe2ed7ab4d4ca478d129d89dbf623a, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-elder-man-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 186
+    Assembly: {fileID: 11400000, guid: 8e5363112c3cef2419c8710b687d562e, type: 2}
+    Animation: {fileID: 11400000, guid: b6598dd7f9883254fb828dafcd6ffe6d, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-elder-woman-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 212
+    Assembly: {fileID: 11400000, guid: c8bf431477ba64c4cb8970923ccc6204, type: 2}
+    Animation: {fileID: 11400000, guid: bef7f4d93d2dc37478edaa5e6fe1ae9c, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-farmer-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 218
+    Assembly: {fileID: 11400000, guid: 1000d45ef6e300b4db527be694d9189a, type: 2}
+    Animation: {fileID: 11400000, guid: 1284f42c8d652ae47b4412f1ec514a79, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-fisher-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 218
+    Assembly: {fileID: 11400000, guid: 84e19273e2dd4ad41969749f9cbc4d76, type: 2}
+    Animation: {fileID: 11400000, guid: e09f4a2254705b249a0ae6149f9f4de4, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-florist-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 188
+    Assembly: {fileID: 11400000, guid: 02b52c8b113f8e24db5cdd862bddf846, type: 2}
+    Animation: {fileID: 11400000, guid: 05ace9b87bb40e14aa2265adf2d3a033, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-gardener-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 220
+    Assembly: {fileID: 11400000, guid: 7e86733fdde9f49428710166bf7183b2, type: 2}
+    Animation: {fileID: 11400000, guid: 5660dfa80bb82aa4e8f2227e502e7124, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-grocer-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 204
+    Assembly: {fileID: 11400000, guid: ca0b90d736c5b984090f536d9e57c35f, type: 2}
+    Animation: {fileID: 11400000, guid: 6fd47b1bbc6ce474889903c0aca2b4a3, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-guard-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 216
+    Assembly: {fileID: 11400000, guid: 22e575e5653d11141a9928d442837041, type: 2}
+    Animation: {fileID: 11400000, guid: 611592dd43a5167428c55c642a9fef21, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-hall-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 528
+    Assembly: {fileID: 11400000, guid: 3b4031a2b83573c43b0d6be29c8bf621, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.town-innkeeper-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 190
+    Assembly: {fileID: 11400000, guid: b487d7f5720d1d44baa0f15c40757e6a, type: 2}
+    Animation: {fileID: 11400000, guid: 243006000fde8cb4a90fbab6179a303a, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-jeweler-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 194
+    Assembly: {fileID: 11400000, guid: 9d94f6814526b4347babfb8b1942b40e, type: 2}
+    Animation: {fileID: 11400000, guid: b905a9028cb5cf944b3e3c09bd20859e, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-librarian-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 222
+    Assembly: {fileID: 11400000, guid: e5dc1fa6cb32bb04fabfd5ebcd9b7ea0, type: 2}
+    Animation: {fileID: 11400000, guid: d6755757a6ed3c2448d07572b196bc85, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-library-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 376
+    Assembly: {fileID: 11400000, guid: d2afd6ac8a6504b41a61de2d671dddba, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.town-mason-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 204
+    Assembly: {fileID: 11400000, guid: 21fa461a3052f4845a116790ea5f2378, type: 2}
+    Animation: {fileID: 11400000, guid: 22faa7cab0d122e4ea3819d5c2103706, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-merchant-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 216
+    Assembly: {fileID: 11400000, guid: 1141d5621d53c2d46b7b9060e6a97fd4, type: 2}
+    Animation: {fileID: 11400000, guid: c005c221e8f4e30439b97765069cd97b, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-miner-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 228
+    Assembly: {fileID: 11400000, guid: f8132aee85146254fae1057d0925b41b, type: 2}
+    Animation: {fileID: 11400000, guid: 01bb219bc47915441bf3173638a18030, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-musician-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 186
+    Assembly: {fileID: 11400000, guid: f05b811e8ad539544b8ac3bbbb98f7cc, type: 2}
+    Animation: {fileID: 11400000, guid: 7955ca4b1a932dc4fae1df48cfc1c574, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-noble-man-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 194
+    Assembly: {fileID: 11400000, guid: 5ccfca25511999a40a3edaedeb579b16, type: 2}
+    Animation: {fileID: 11400000, guid: 79a63223bf63d194396db303cc5a599c, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-noble-woman-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 232
+    Assembly: {fileID: 11400000, guid: ff2fa3f9b5f54a442b51105fb0e494f0, type: 2}
+    Animation: {fileID: 11400000, guid: cdefff58528315b42ab298ab95679b8e, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-nurse-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 294
+    Assembly: {fileID: 11400000, guid: d29f963c42f3b504dbfd412d7bdaecbe, type: 2}
+    Animation: {fileID: 11400000, guid: 7c276e264542a764eab8d9dc2f401549, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-painter-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 214
+    Assembly: {fileID: 11400000, guid: e902cc5ce42104042be8d427ca5d8a8b, type: 2}
+    Animation: {fileID: 11400000, guid: ed5fcedae8b58f747b2f2375e376c9aa, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-potter-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 204
+    Assembly: {fileID: 11400000, guid: b1d198715c7adef4cac1c45251d7abde, type: 2}
+    Animation: {fileID: 11400000, guid: bb0527a44ca4e38418382b46df723044, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-priest-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 188
+    Assembly: {fileID: 11400000, guid: db7c2af7635b99a4eaae7398681be0ae, type: 2}
+    Animation: {fileID: 11400000, guid: 72ef241c41a27c649b4d137c7678c402, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-resident-man-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 174
+    Assembly: {fileID: 11400000, guid: 731f5458b454326459d3c048d214a936, type: 2}
+    Animation: {fileID: 11400000, guid: dc5beaa6e40be134ba2a56f693e98170, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-resident-woman-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 174
+    Assembly: {fileID: 11400000, guid: 4fa892308da14974bbb0f9ef5e3bbafb, type: 2}
+    Animation: {fileID: 11400000, guid: a4f1e4fca1bd7a840801db54518da92f, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-scholar-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 200
+    Assembly: {fileID: 11400000, guid: c4254b5497922ce46bfd4e2c1899c839, type: 2}
+    Animation: {fileID: 11400000, guid: ceec191c4140b6f43b5396203b841638, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-tailor-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 186
+    Assembly: {fileID: 11400000, guid: 7ef39db3b6fc9e3428d64253502ec885, type: 2}
+    Animation: {fileID: 11400000, guid: ebcd26399ac7ed247bad2f477bc34d77, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-teacher-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 198
+    Assembly: {fileID: 11400000, guid: c7c45410d3a6b794f8d78969762fb652, type: 2}
+    Animation: {fileID: 11400000, guid: ad371b956b6a7c94b969ae1cf580e445, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-traveler-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 208
+    Assembly: {fileID: 11400000, guid: d8fe7ea874cd17b4c9b9fd9202d73312, type: 2}
+    Animation: {fileID: 11400000, guid: 4050ec386dbece24aa800050aace2e39, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-waiter-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 188
+    Assembly: {fileID: 11400000, guid: 1db37bf3289b28740960b24383f2b26f, type: 2}
+    Animation: {fileID: 11400000, guid: e1a77be0690e3b6468f55f9c0fc5ef9c, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-watch-captain-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 224
+    Assembly: {fileID: 11400000, guid: 745b0c64564577241bcb291502a4e97f, type: 2}
+    Animation: {fileID: 11400000, guid: d550785059cd6b14b864d398e984c115, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-watch-tower-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 460
+    Assembly: {fileID: 11400000, guid: f721642100a476b4ba54400003bdb6b7, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []
+  - Id: model.town-weaver-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 218
+    Assembly: {fileID: 11400000, guid: 3b322c61c5036234a9659b4ffbee868d, type: 2}
+    Animation: {fileID: 11400000, guid: 3870569cd10857e44af81366a040a48a, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-woodcutter-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 222
+    Assembly: {fileID: 11400000, guid: 2ae0f99a6d033ac4ca2b824b89cab5b3, type: 2}
+    Animation: {fileID: 11400000, guid: c85a31ed4fc691c46acf7af42bab0055, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-worker-man-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 222
+    Assembly: {fileID: 11400000, guid: f0806132fcf995143ab96442cd315971, type: 2}
+    Animation: {fileID: 11400000, guid: df35a5ce0e4f42049acd7354ae96d382, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.town-worker-woman-01
+    Kind: 2
+    PoseAuthored: 1
+    BakedTriangleCount: 204
+    Assembly: {fileID: 11400000, guid: 1d6aa45615041634a8afdaae92bbd1ba, type: 2}
+    Animation: {fileID: 11400000, guid: 9e786df3c4977784b91977ff023926c5, type: 2}
+    Poses:
+    - Name: Idle.Attentive
+      Loop: 1
+    - Name: Idle.Breathing
+      Loop: 1
+    - Name: Idle.LookAround
+      Loop: 1
+    - Name: Idle.WeightShift
+      Loop: 1
+    - Name: WalkForward.Brisk
+      Loop: 1
+    - Name: WalkForward.Careful
+      Loop: 1
+    - Name: WalkForward.Casual
+      Loop: 1
+    - Name: WalkForward.Tired
+      Loop: 1
+    RootSockets: []
+  - Id: model.weaver-workshop-01
+    Kind: 2
+    PoseAuthored: 0
+    BakedTriangleCount: 356
+    Assembly: {fileID: 11400000, guid: 2d6aa7684f5ceb548ba69491a2a83c01, type: 2}
+    Animation: {fileID: 0}
+    Poses: []
+    RootSockets: []

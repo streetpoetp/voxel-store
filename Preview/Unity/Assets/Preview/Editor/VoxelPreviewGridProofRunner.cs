@@ -217,7 +217,12 @@ namespace VoxelStore.Preview.Editor
                 throw new InvalidOperationException(
                     "Grid render-instance count mismatch.");
             }
-            if (grid.Tracks.Count != expectedInstances)
+            int expectedTracks = plan.Units.Count(
+                x => string.Equals(
+                    x.Presentation,
+                    "pose-authored",
+                    StringComparison.Ordinal));
+            if (grid.Tracks.Count != expectedTracks)
                 throw new InvalidOperationException(
                     "Grid track count mismatch.");
             if (VoxelPreviewGridLayout.CountXZOverlaps(
