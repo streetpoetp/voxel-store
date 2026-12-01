@@ -1,0 +1,38 @@
+name: Sheep01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 10, 0]
+    voxels:
+      # Four dark legs beneath the wool mass.
+      - box: { min: [3, 6, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [13, 6, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [3, 14, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [13, 14, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [4, 7, 1], size: [2, 2, 7], color: face }
+      - box: { min: [14, 7, 1], size: [2, 2, 7], color: face }
+      - box: { min: [4, 14, 1], size: [2, 2, 7], color: face }
+      - box: { min: [14, 14, 1], size: [2, 2, 7], color: face }
+
+      # Broad layered wool silhouette.
+      - box: { min: [2, 5, 8], size: [16, 12, 10], color: wool.base }
+      - box: { min: [3, 4, 10], size: [14, 13, 7], color: wool.base }
+      - box: { min: [4, 6, 17], size: [12, 9, 4], color: wool.shadow }
+      - box: { min: [1, 7, 11], size: [3, 7, 5], color: wool.shadow }
+      - box: { min: [16, 7, 11], size: [3, 7, 5], color: wool.shadow }
+
+      # Short woolly neck with dark compact face toward source -Y.
+      - box: { min: [5, 3, 13], size: [10, 6, 7], color: wool.base }
+      - box: { min: [5, 1, 13], size: [10, 6, 7], color: face }
+      - box: { min: [7, 0, 14], size: [6, 3, 3], color: face }
+      - box: { min: [6, 1, 17], size: [2, 1, 2], color: eye }
+      - box: { min: [12, 1, 17], size: [2, 1, 2], color: eye }
+
+      # Horizontal ears establish lateral bounds without horns.
+      - box: { min: [0, 3, 16], size: [5, 3, 3], color: ear }
+      - box: { min: [15, 3, 16], size: [5, 3, 3], color: ear }
+
+      # Small wool tail at rear establishes +Y bound.
+      - box: { min: [8, 17, 13], size: [4, 3, 4], color: wool.shadow }

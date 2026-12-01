@@ -1,0 +1,39 @@
+name: Crow01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 10, 0]
+    voxels:
+      # Lean legs and long toes establish ground contact.
+      - box: { min: [6, 6, 0], size: [4, 3, 1], color: leg }
+      - box: { min: [11, 6, 0], size: [4, 3, 1], color: leg }
+      - box: { min: [7, 7, 1], size: [2, 2, 4], color: leg }
+      - box: { min: [12, 7, 1], size: [2, 2, 4], color: leg }
+
+      # Lean corvid torso with a higher shoulder line than Pigeon01.
+      - box: { min: [5, 6, 5], size: [10, 9, 8], color: feather.body }
+      - box: { min: [6, 4, 8], size: [8, 5, 6], color: feather.body }
+      - box: { min: [6, 4, 11], size: [8, 5, 3], color: throat }
+
+      # Large folded blue-black wing planes with a single hard flight bar.
+      - box: { min: [2, 7, 8], size: [4, 8, 5], color: feather.wing }
+      - box: { min: [14, 7, 8], size: [4, 8, 5], color: feather.wing }
+      - box: { min: [2, 10, 9], size: [1, 5, 1], color: feather.bar }
+      - box: { min: [17, 10, 9], size: [1, 5, 1], color: feather.bar }
+
+      # Long squared tail is the main rear silhouette cue.
+      - box: { min: [6, 14, 7], size: [8, 5, 4], color: feather.head }
+      - box: { min: [7, 18, 7], size: [6, 2, 3], color: feather.tail }
+      - box: { min: [6, 19, 8], size: [8, 1, 2], color: feather.tail }
+
+      # Compact dark head and restrained teal throat sheen.
+      - box: { min: [5, 2, 13], size: [10, 6, 6], color: feather.head }
+      - box: { min: [7, 3, 11], size: [6, 3, 4], color: throat }
+      - box: { min: [6, 2, 15], size: [2, 1, 2], color: eye }
+      - box: { min: [12, 2, 15], size: [2, 1, 2], color: eye }
+
+      # Long straight beak faces source -Y.
+      - box: { min: [7, 0, 14], size: [6, 3, 2], color: beak }
+      - box: { min: [8, 0, 13], size: [4, 2, 1], color: beak }

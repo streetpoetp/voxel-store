@@ -1,0 +1,33 @@
+{
+  "Version": 1,
+  "AssetId": "model.house-mouse-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "The comparison keeps HouseMouse01 readable while separating centered breathing, left and right attention turns, and a clearly lengthened low stretch across sampled phases and both three-quarter views.",
+      "Individual": {"Idle.Breathing":"PASS","Idle.LookLeft":"PASS","Idle.LookRight":"PASS","Idle.Stretch":"PASS"},
+      "Pairwise": [
+        {"Left":"Idle.Breathing","Right":"Idle.LookLeft","Outcome":"PASS","Note":"Breathing remains centered while LookLeft produces a directional offset."},
+        {"Left":"Idle.Breathing","Right":"Idle.LookRight","Outcome":"PASS","Note":"Breathing remains centered while LookRight produces the opposite directional offset."},
+        {"Left":"Idle.Breathing","Right":"Idle.Stretch","Outcome":"PASS","Note":"Stretch lowers and lengthens the mouse silhouette beyond restrained breathing."},
+        {"Left":"Idle.LookLeft","Right":"Idle.LookRight","Outcome":"PASS","Note":"The two attention takes mirror direction and remain visually distinct."},
+        {"Left":"Idle.LookLeft","Right":"Idle.Stretch","Outcome":"PASS","Note":"LookLeft stays compact and directional while Stretch is lower and longer."},
+        {"Left":"Idle.LookRight","Right":"Idle.Stretch","Outcome":"PASS","Note":"LookRight stays compact and directional while Stretch is lower and longer."}
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "The locomotion comparison separates an ordinary casual stride, a lower cautious creep, a broader low slink, and a higher-energy trot without collapsing the compact mouse silhouette.",
+      "Individual": {"WalkForward.Casual":"PASS","WalkForward.Creep":"PASS","WalkForward.Slink":"PASS","WalkForward.Trot":"PASS"},
+      "Pairwise": [
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Creep","Outcome":"PASS","Note":"Casual stays neutral while Creep adopts a lower cautious line."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Casual is moderate while Slink is lower and more extended."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Trot has a more elevated energetic stride than Casual."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Creep is compact and cautious while Slink shows broader low movement."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Creep stays low while Trot is visibly higher and more energetic."},
+        {"Left":"WalkForward.Slink","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Slink emphasizes a low extended line while Trot emphasizes lift and pace."}
+      ]
+    }
+  ]
+}

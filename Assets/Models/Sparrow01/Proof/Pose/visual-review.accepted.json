@@ -1,0 +1,43 @@
+{
+  "Version": 1,
+  "AssetId": "model.sparrow-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "Provider-backed comparisons keep the small 12-VPU Sparrow01 silhouette readable in both three-quarter views while separating centered hover breathing, lateral side watch, orbital drift, and a stronger rise-and-settle path.",
+      "Individual": {
+        "Idle.GentleOrbit": "PASS",
+        "Idle.HoverBreath": "PASS",
+        "Idle.SideWatch": "PASS",
+        "Idle.SoftRise": "PASS"
+      },
+      "Pairwise": [
+        {"Left":"Idle.GentleOrbit","Right":"Idle.HoverBreath","Outcome":"PASS","Note":"GentleOrbit moves the compact body around center while HoverBreath stays centered with only a shallow vertical pulse."},
+        {"Left":"Idle.GentleOrbit","Right":"Idle.SideWatch","Outcome":"PASS","Note":"GentleOrbit crosses sides through the phase sequence while SideWatch holds one lateral attention offset and turn."},
+        {"Left":"Idle.GentleOrbit","Right":"Idle.SoftRise","Outcome":"PASS","Note":"GentleOrbit is dominated by horizontal orbiting whereas SoftRise reaches a clearly higher vertical crest."},
+        {"Left":"Idle.HoverBreath","Right":"Idle.SideWatch","Outcome":"PASS","Note":"Centered breathing stays distinct from SideWatch's lateral shift and visible turn of the capped head."},
+        {"Left":"Idle.HoverBreath","Right":"Idle.SoftRise","Outcome":"PASS","Note":"SoftRise produces a much larger vertical displacement than the restrained breathing motion."},
+        {"Left":"Idle.SideWatch","Right":"Idle.SoftRise","Outcome":"PASS","Note":"SideWatch reads as lateral/rotational attention while SoftRise reads as vertical lift and settle."}
+      ]
+    },
+    {
+      "Family": "Fly",
+      "Summary": "The small Sparrow01 remains visually coherent while the four ambient flight paths remain materially different: rhythmic EasyCruise banks, wide BroadArc sweep, high ClimbGlide crest, and low asymmetric LowMeander.",
+      "Individual": {
+        "Fly.BroadArc": "PASS",
+        "Fly.ClimbGlide": "PASS",
+        "Fly.EasyCruise": "PASS",
+        "Fly.LowMeander": "PASS"
+      },
+      "Pairwise": [
+        {"Left":"Fly.BroadArc","Right":"Fly.ClimbGlide","Outcome":"PASS","Note":"BroadArc sweeps laterally while ClimbGlide moves the compact silhouette to a clearly higher flight line."},
+        {"Left":"Fly.BroadArc","Right":"Fly.EasyCruise","Outcome":"PASS","Note":"BroadArc uses one broad side-to-side path whereas EasyCruise alternates smaller regular banks around center."},
+        {"Left":"Fly.BroadArc","Right":"Fly.LowMeander","Outcome":"PASS","Note":"BroadArc stays smooth and broad while LowMeander dips lower and makes multiple course corrections."},
+        {"Left":"Fly.ClimbGlide","Right":"Fly.EasyCruise","Outcome":"PASS","Note":"ClimbGlide's high crest remains obvious even at Sparrow scale, unlike EasyCruise's lower rhythmic bank cycle."},
+        {"Left":"Fly.ClimbGlide","Right":"Fly.LowMeander","Outcome":"PASS","Note":"ClimbGlide rises and levels high while LowMeander falls below baseline and wanders laterally."},
+        {"Left":"Fly.EasyCruise","Right":"Fly.LowMeander","Outcome":"PASS","Note":"EasyCruise is symmetric and repetitive while LowMeander is asymmetric with broader low course changes."}
+      ]
+    }
+  ]
+}

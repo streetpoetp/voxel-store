@@ -1,0 +1,144 @@
+# Store-owned reusable choreography for rigid flying ambient creatures.
+# Approval is earned on a representative creature through provider-backed comparative capture.
+version: 1
+id: model.creature-flying-ambient.base
+revision: 1
+poseProfile: model.creature-flying-ambient
+forms: []
+families:
+  Idle:
+    - name: Idle.HoverBreath
+      duration: 1.9
+      choreography: Calm airborne breathing with a shallow lift pulse and level recovery.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [0, 0.055, 0.005] }
+          - { time: 0.62, value: [0, -0.018, -0.005] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.28, value: [-3, 0, 1.5] }
+          - { time: 0.62, value: [2, 0, -1.5] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.SideWatch
+      duration: 2.3
+      choreography: Drift slightly left while turning to observe the side, hold, then level back to center.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.3, value: [-0.055, 0.018, 0] }
+          - { time: 0.68, value: [-0.055, 0.012, 0] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.3, value: [0, -13, 10] }
+          - { time: 0.68, value: [0, -10, 7] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.GentleOrbit
+      duration: 2.7
+      choreography: Trace a small relaxed orbit through right, forward and left offsets before returning to the hover point.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [0.045, 0.03, -0.015] }
+          - { time: 0.48, value: [0.01, 0.065, 0.025] }
+          - { time: 0.74, value: [-0.05, 0.025, 0.005] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [-2, 10, -4] }
+          - { time: 0.48, value: [-3, 0, 2] }
+          - { time: 0.74, value: [0, -14, 4] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Idle.SoftRise
+      duration: 1.65
+      choreography: Rise into a higher hover, pause briefly, then settle below the start before recovering.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [0, 0.13, -0.01] }
+          - { time: 0.48, value: [0, 0.115, 0] }
+          - { time: 0.76, value: [0, -0.035, 0.01] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [-8, 0, 0] }
+          - { time: 0.76, value: [4, 0, 0] }
+          - { time: 1, value: [0, 0, 0] }
+
+  Fly:
+    - name: Fly.EasyCruise
+      duration: 1.05
+      choreography: Ordinary forward aerial cadence with small alternating banks and a steady lift line.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.25, value: [-0.04, 0.045, 0.035] }
+          - { time: 0.5, value: [0, 0.005, 0] }
+          - { time: 0.75, value: [0.04, 0.045, 0.035] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [1, 0, 0] }
+          - { time: 0.25, value: [3, -8, 9] }
+          - { time: 0.5, value: [1, 0, 0] }
+          - { time: 0.75, value: [3, 8, -9] }
+          - { time: 1, value: [1, 0, 0] }
+    - name: Fly.BroadArc
+      duration: 1.35
+      choreography: Sweep through a wide left-to-right banked arc while maintaining a relaxed altitude band.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [-0.075, 0.035, 0.02] }
+          - { time: 0.5, value: [-0.02, 0.07, 0.055] }
+          - { time: 0.78, value: [0.085, 0.025, 0.025] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.22, value: [2, -16, 15] }
+          - { time: 0.5, value: [1, -2, 3] }
+          - { time: 0.78, value: [2, 17, -15] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Fly.ClimbGlide
+      duration: 1.45
+      choreography: Climb smoothly to a high glide line, hold the crest, then descend gently back to ordinary flight.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [0, 0.025, -0.015] }
+          - { time: 0.48, value: [0.015, 0.18, 0.07] }
+          - { time: 0.72, value: [0.01, 0.14, 0.08] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [-6, 0, 0] }
+          - { time: 0.48, value: [7, 2, 0] }
+          - { time: 0.72, value: [4, -1, 0] }
+          - { time: 1, value: [0, 0, 0] }
+    - name: Fly.LowMeander
+      duration: 1.55
+      choreography: Dip into a low wandering path with two broad course corrections before returning to center.
+      position:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [0.055, -0.04, 0.015] }
+          - { time: 0.43, value: [0.075, 0.015, 0.045] }
+          - { time: 0.66, value: [-0.07, -0.02, 0.03] }
+          - { time: 0.84, value: [-0.035, 0.055, 0.02] }
+          - { time: 1, value: [0, 0, 0] }
+      rotation:
+        keys:
+          - { time: 0, value: [0, 0, 0] }
+          - { time: 0.2, value: [3, 11, -12] }
+          - { time: 0.43, value: [1, 5, -5] }
+          - { time: 0.66, value: [3, -12, 12] }
+          - { time: 0.84, value: [-5, -5, 5] }
+          - { time: 1, value: [0, 0, 0] }

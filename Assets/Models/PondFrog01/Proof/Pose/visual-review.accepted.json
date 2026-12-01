@@ -1,0 +1,33 @@
+{
+  "Version": 1,
+  "AssetId": "model.pond-frog-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "PondFrog01 keeps its broad head, raised eyes, pale belly, and rear-leg silhouette readable while breathing, mirrored attention turns, and the longer lower stretch remain distinct.",
+      "Individual": {"Idle.Breathing":"PASS","Idle.LookLeft":"PASS","Idle.LookRight":"PASS","Idle.Stretch":"PASS"},
+      "Pairwise": [
+        {"Left":"Idle.Breathing","Right":"Idle.LookLeft","Outcome":"PASS","Note":"Centered breathing differs from left attention."},
+        {"Left":"Idle.Breathing","Right":"Idle.LookRight","Outcome":"PASS","Note":"Centered breathing differs from right attention."},
+        {"Left":"Idle.Breathing","Right":"Idle.Stretch","Outcome":"PASS","Note":"Stretch is visibly lower and longer."},
+        {"Left":"Idle.LookLeft","Right":"Idle.LookRight","Outcome":"PASS","Note":"Mirrored attention directions remain distinct."},
+        {"Left":"Idle.LookLeft","Right":"Idle.Stretch","Outcome":"PASS","Note":"Look remains compact while Stretch extends the body line."},
+        {"Left":"Idle.LookRight","Right":"Idle.Stretch","Outcome":"PASS","Note":"Look remains compact while Stretch extends the body line."}
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "Casual, creep, slink, and trot remain visibly separated while the squat frog identity and large rear legs survive the shared grounded motion.",
+      "Individual": {"WalkForward.Casual":"PASS","WalkForward.Creep":"PASS","WalkForward.Slink":"PASS","WalkForward.Trot":"PASS"},
+      "Pairwise": [
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Creep","Outcome":"PASS","Note":"Creep uses a lower cautious line than Casual."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Slink is lower and more extended than Casual."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Trot has greater lift than Casual."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Creep stays compact while Slink broadens the low movement."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Low Creep contrasts with the higher Trot."},
+        {"Left":"WalkForward.Slink","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Low extended Slink contrasts with lifted Trot."}
+      ]
+    }
+  ]
+}

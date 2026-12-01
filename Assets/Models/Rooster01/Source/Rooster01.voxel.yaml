@@ -1,0 +1,46 @@
+name: Rooster01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 10, 0]
+    voxels:
+      # Broad feet and taller legs create a proud grounded stance.
+      - box: { min: [3, 6, 0], size: [6, 5, 1], color: foot }
+      - box: { min: [11, 6, 0], size: [6, 5, 1], color: foot }
+      - box: { min: [6, 8, 1], size: [2, 2, 6], color: foot }
+      - box: { min: [12, 8, 1], size: [2, 2, 6], color: foot }
+
+      # Upright deep torso with warm hackle/chest hierarchy.
+      - box: { min: [3, 5, 7], size: [14, 11, 9], color: feather.rust }
+      - box: { min: [5, 3, 8], size: [9, 6, 8], color: feather.cream }
+      - box: { min: [5, 7, 14], size: [10, 6, 4], color: feather.gold }
+
+      # Iridescent folded wings are rigid visual masses.
+      - box: { min: [1, 7, 10], size: [4, 8, 6], color: feather.green }
+      - box: { min: [15, 7, 10], size: [4, 8, 6], color: feather.green }
+      - box: { min: [1, 10, 12], size: [3, 4, 2], color: feather.blue }
+      - box: { min: [16, 10, 12], size: [3, 4, 2], color: feather.blue }
+
+      # Long layered tail fan, intentionally larger than Chicken01.
+      - box: { min: [5, 16, 10], size: [10, 4, 5], color: feather.dark }
+      - box: { min: [4, 17, 13], size: [5, 3, 7], color: feather.green }
+      - box: { min: [11, 17, 13], size: [5, 3, 7], color: feather.green }
+      - box: { min: [6, 18, 17], size: [3, 2, 7], color: feather.blue }
+      - box: { min: [11, 18, 17], size: [3, 2, 7], color: feather.blue }
+
+      # Taller neck/head face source -Y.
+      - box: { min: [6, 3, 15], size: [8, 6, 8], color: feather.gold }
+      - box: { min: [5, 1, 20], size: [10, 7, 7], color: feather.gold }
+      - box: { min: [7, 0, 21], size: [6, 3, 2], color: bill }
+      - box: { min: [6, 1, 24], size: [2, 1, 2], color: eye }
+      - box: { min: [12, 1, 24], size: [2, 1, 2], color: eye }
+
+      # Large multi-lobed comb and paired wattles define rooster identity.
+      - box: { min: [6, 2, 27], size: [2, 4, 3], color: comb }
+      - box: { min: [8, 2, 27], size: [2, 4, 5], color: comb }
+      - box: { min: [10, 2, 27], size: [2, 4, 6], color: comb }
+      - box: { min: [12, 2, 27], size: [2, 4, 4], color: comb }
+      - box: { min: [6, 1, 18], size: [3, 3, 5], color: comb }
+      - box: { min: [11, 1, 18], size: [3, 3, 5], color: comb }

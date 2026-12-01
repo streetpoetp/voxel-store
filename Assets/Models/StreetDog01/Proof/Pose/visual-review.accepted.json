@@ -1,0 +1,103 @@
+{
+  "Version": 1,
+  "AssetId": "model.street-dog-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "Provider-backed comparison keeps StreetDog01's rangy silhouette readable while separating centered breathing, mirrored left/right attention, and a lower forward stretch across sampled phases and both three-quarter views.",
+      "Individual": {
+        "Idle.Breathing": "PASS",
+        "Idle.LookLeft": "PASS",
+        "Idle.LookRight": "PASS",
+        "Idle.Stretch": "PASS"
+      },
+      "Pairwise": [
+        {
+          "Left": "Idle.Breathing",
+          "Right": "Idle.LookLeft",
+          "Outcome": "PASS",
+          "Note": "Breathing remains centered while LookLeft adds a clear lateral/yaw attention shift."
+        },
+        {
+          "Left": "Idle.Breathing",
+          "Right": "Idle.LookRight",
+          "Outcome": "PASS",
+          "Note": "Breathing remains centered while LookRight shifts attention to the opposite side."
+        },
+        {
+          "Left": "Idle.Breathing",
+          "Right": "Idle.Stretch",
+          "Outcome": "PASS",
+          "Note": "Restrained breathing contrasts with Stretch's lowered forward extension."
+        },
+        {
+          "Left": "Idle.LookLeft",
+          "Right": "Idle.LookRight",
+          "Outcome": "PASS",
+          "Note": "The two attention poses remain visibly mirrored from both three-quarter views."
+        },
+        {
+          "Left": "Idle.LookLeft",
+          "Right": "Idle.Stretch",
+          "Outcome": "PASS",
+          "Note": "LookLeft stays upright while Stretch lowers and extends the body."
+        },
+        {
+          "Left": "Idle.LookRight",
+          "Right": "Idle.Stretch",
+          "Outcome": "PASS",
+          "Note": "LookRight stays upright while Stretch produces the lower forward silhouette."
+        }
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "Runtime comparison separates the four grounded locomotion cadences on StreetDog01 by vertical height, lateral sweep, forward bias, and phase energy: moderate Casual, low compact Creep, broad low Slink, and higher Trot.",
+      "Individual": {
+        "WalkForward.Casual": "PASS",
+        "WalkForward.Creep": "PASS",
+        "WalkForward.Slink": "PASS",
+        "WalkForward.Trot": "PASS"
+      },
+      "Pairwise": [
+        {
+          "Left": "WalkForward.Casual",
+          "Right": "WalkForward.Creep",
+          "Outcome": "PASS",
+          "Note": "Casual is moderate while Creep stays visibly lower and more compact."
+        },
+        {
+          "Left": "WalkForward.Casual",
+          "Right": "WalkForward.Slink",
+          "Outcome": "PASS",
+          "Note": "Casual is regular while Slink uses a broader low lateral sweep."
+        },
+        {
+          "Left": "WalkForward.Casual",
+          "Right": "WalkForward.Trot",
+          "Outcome": "PASS",
+          "Note": "Trot reaches a higher, more energetic phase than Casual."
+        },
+        {
+          "Left": "WalkForward.Creep",
+          "Right": "WalkForward.Slink",
+          "Outcome": "PASS",
+          "Note": "Creep is compact while Slink carries a longer lateral sweep at low height."
+        },
+        {
+          "Left": "WalkForward.Creep",
+          "Right": "WalkForward.Trot",
+          "Outcome": "PASS",
+          "Note": "Low Creep contrasts clearly with Trot's higher vertical energy."
+        },
+        {
+          "Left": "WalkForward.Slink",
+          "Right": "WalkForward.Trot",
+          "Outcome": "PASS",
+          "Note": "Slink remains low and broad while Trot is higher and more energetic."
+        }
+      ]
+    }
+  ]
+}

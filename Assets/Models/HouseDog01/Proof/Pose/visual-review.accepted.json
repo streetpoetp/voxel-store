@@ -1,0 +1,103 @@
+{
+  "Version": 1,
+  "AssetId": "model.house-dog-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "Provider-backed comparison keeps HouseDog01's compact domestic silhouette readable while separating centered breathing, mirrored left/right attention, and a lower forward stretch across sampled phases and both three-quarter views.",
+      "Individual": {
+        "Idle.Breathing": "PASS",
+        "Idle.LookLeft": "PASS",
+        "Idle.LookRight": "PASS",
+        "Idle.Stretch": "PASS"
+      },
+      "Pairwise": [
+        {
+          "Left": "Idle.Breathing",
+          "Right": "Idle.LookLeft",
+          "Outcome": "PASS",
+          "Note": "Breathing stays centered while LookLeft adds a clear lateral/yaw attention shift."
+        },
+        {
+          "Left": "Idle.Breathing",
+          "Right": "Idle.LookRight",
+          "Outcome": "PASS",
+          "Note": "Breathing stays centered while LookRight shifts attention to the opposite side."
+        },
+        {
+          "Left": "Idle.Breathing",
+          "Right": "Idle.Stretch",
+          "Outcome": "PASS",
+          "Note": "Centered breathing contrasts with the visibly lowered forward stretch."
+        },
+        {
+          "Left": "Idle.LookLeft",
+          "Right": "Idle.LookRight",
+          "Outcome": "PASS",
+          "Note": "The two attention poses remain visibly mirrored in both viewpoints."
+        },
+        {
+          "Left": "Idle.LookLeft",
+          "Right": "Idle.Stretch",
+          "Outcome": "PASS",
+          "Note": "LookLeft remains upright while Stretch lowers and extends the body."
+        },
+        {
+          "Left": "Idle.LookRight",
+          "Right": "Idle.Stretch",
+          "Outcome": "PASS",
+          "Note": "LookRight remains upright while Stretch creates the lower forward silhouette."
+        }
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "Runtime comparison separates HouseDog01's grounded locomotion by vertical height, lateral sweep, forward bias and energy: moderate Casual, low Creep, broader low Slink and higher Trot.",
+      "Individual": {
+        "WalkForward.Casual": "PASS",
+        "WalkForward.Creep": "PASS",
+        "WalkForward.Slink": "PASS",
+        "WalkForward.Trot": "PASS"
+      },
+      "Pairwise": [
+        {
+          "Left": "WalkForward.Casual",
+          "Right": "WalkForward.Creep",
+          "Outcome": "PASS",
+          "Note": "Casual is moderate while Creep stays visibly lower and compact."
+        },
+        {
+          "Left": "WalkForward.Casual",
+          "Right": "WalkForward.Slink",
+          "Outcome": "PASS",
+          "Note": "Casual is regular while Slink uses a broader low lateral sweep."
+        },
+        {
+          "Left": "WalkForward.Casual",
+          "Right": "WalkForward.Trot",
+          "Outcome": "PASS",
+          "Note": "Trot reaches a higher, more energetic phase than Casual."
+        },
+        {
+          "Left": "WalkForward.Creep",
+          "Right": "WalkForward.Slink",
+          "Outcome": "PASS",
+          "Note": "Creep is compact while Slink carries a longer lateral sweep at low height."
+        },
+        {
+          "Left": "WalkForward.Creep",
+          "Right": "WalkForward.Trot",
+          "Outcome": "PASS",
+          "Note": "Low Creep contrasts clearly with the higher-energy Trot."
+        },
+        {
+          "Left": "WalkForward.Slink",
+          "Right": "WalkForward.Trot",
+          "Outcome": "PASS",
+          "Note": "Slink remains low and broad while Trot is higher and more energetic."
+        }
+      ]
+    }
+  ]
+}

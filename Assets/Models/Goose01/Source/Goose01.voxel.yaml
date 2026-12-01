@@ -1,0 +1,36 @@
+name: Goose01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 10, 0]
+    voxels:
+      # Broad webbed feet and long legs establish a taller grounded stance than Duck01.
+      - box: { min: [3, 6, 0], size: [6, 5, 1], color: foot }
+      - box: { min: [11, 6, 0], size: [6, 5, 1], color: foot }
+      - box: { min: [6, 8, 1], size: [2, 2, 6], color: foot }
+      - box: { min: [12, 8, 1], size: [2, 2, 6], color: foot }
+
+      # Long, deep body with pale lower chest.
+      - box: { min: [3, 6, 7], size: [14, 11, 8], color: feather.body }
+      - box: { min: [5, 3, 8], size: [10, 6, 6], color: feather.chest }
+      - box: { min: [5, 8, 13], size: [10, 6, 3], color: feather.body }
+
+      # Folded wings form dark side masses without declaring attachment interfaces.
+      - box: { min: [1, 8, 10], size: [4, 8, 5], color: feather.wing }
+      - box: { min: [15, 8, 10], size: [4, 8, 5], color: feather.wing }
+      - box: { min: [1, 12, 11], size: [1, 4, 1], color: feather.dark }
+      - box: { min: [18, 12, 11], size: [1, 4, 1], color: feather.dark }
+
+      # Short dark tail.
+      - box: { min: [6, 17, 9], size: [8, 3, 4], color: feather.dark }
+
+      # Tall black neck and compact head face source -Y.
+      - box: { min: [7, 4, 14], size: [6, 5, 10], color: feather.dark }
+      - box: { min: [6, 2, 21], size: [8, 6, 6], color: feather.dark }
+      - box: { min: [6, 2, 22], size: [2, 3, 3], color: feather.cheek }
+      - box: { min: [12, 2, 22], size: [2, 3, 3], color: feather.cheek }
+      - box: { min: [7, 0, 22], size: [6, 3, 2], color: bill }
+      - box: { min: [6, 1, 24], size: [2, 1, 2], color: eye }
+      - box: { min: [12, 1, 24], size: [2, 1, 2], color: eye }

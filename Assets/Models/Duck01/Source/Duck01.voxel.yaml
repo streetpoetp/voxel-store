@@ -1,0 +1,35 @@
+name: Duck01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 9, 0]
+    voxels:
+      # Webbed feet and short legs establish ground contact.
+      - box: { min: [4, 5, 0], size: [6, 4, 1], color: foot }
+      - box: { min: [11, 5, 0], size: [6, 4, 1], color: foot }
+      - box: { min: [7, 7, 1], size: [2, 2, 4], color: foot }
+      - box: { min: [12, 7, 1], size: [2, 2, 4], color: foot }
+
+      # Broad low torso with chestnut front.
+      - box: { min: [4, 5, 5], size: [12, 10, 8], color: feather.body }
+      - box: { min: [6, 3, 7], size: [8, 5, 6], color: feather.chest }
+      - box: { min: [6, 6, 11], size: [8, 5, 3], color: feather.body }
+
+      # Folded wings remain visual-only planes.
+      - box: { min: [2, 7, 8], size: [4, 7, 5], color: feather.wing }
+      - box: { min: [14, 7, 8], size: [4, 7, 5], color: feather.wing }
+      - box: { min: [2, 10, 9], size: [1, 4, 1], color: feather.bar }
+      - box: { min: [17, 10, 9], size: [1, 4, 1], color: feather.bar }
+
+      # Short tail with pale tip.
+      - box: { min: [6, 14, 7], size: [8, 3, 4], color: feather.tail }
+      - box: { min: [7, 17, 8], size: [6, 1, 2], color: tail.tip }
+
+      # Rounded green head and broad bill face source -Y.
+      - box: { min: [5, 1, 12], size: [10, 7, 7], color: feather.head }
+      - box: { min: [6, 2, 10], size: [8, 4, 4], color: feather.head }
+      - box: { min: [7, 0, 13], size: [6, 3, 2], color: bill }
+      - box: { min: [6, 1, 15], size: [2, 1, 2], color: eye }
+      - box: { min: [12, 1, 15], size: [2, 1, 2], color: eye }

@@ -1,0 +1,34 @@
+name: HouseMouse01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [8, 12.5, 0]
+    voxels:
+      # Compact planted feet.
+      - box: { min: [3, 6, 0], size: [4, 5, 2], color: foot.dark }
+      - box: { min: [9, 12, 0], size: [4, 5, 2], color: foot.dark }
+
+      # Rounder, shorter body than BrownRat01.
+      - box: { min: [2, 5, 3], size: [12, 11, 8], color: fur.gray }
+      - box: { min: [3, 6, 3], size: [8, 7, 4], color: belly.cream }
+      - box: { min: [5, 10, 9], size: [7, 6, 3], color: fur.dark }
+
+      # Short head and pink nose face source -Y.
+      - box: { min: [3, 0, 6], size: [10, 7, 8], color: fur.light }
+      - box: { min: [5, 0, 4], size: [6, 3, 5], color: muzzle.light }
+      - box: { min: [7, 0, 5], size: [2, 1, 2], color: nose.pink }
+      - box: { min: [4, 1, 9], size: [2, 1, 2], color: eye }
+      - box: { min: [10, 1, 9], size: [2, 1, 2], color: eye }
+
+      # Oversized pink ears are the primary house-mouse identifier.
+      - box: { min: [2, 2, 13], size: [5, 5, 8], color: ear.pink }
+      - box: { min: [9, 2, 13], size: [5, 5, 8], color: ear.pink }
+      - box: { min: [3, 3, 14], size: [3, 3, 6], color: ear.inner }
+      - box: { min: [10, 3, 14], size: [3, 3, 6], color: ear.inner }
+
+      # Fine pink tail, shorter than the rat's.
+      - box: { min: [6, 15, 5], size: [4, 4, 3], color: fur.gray }
+      - box: { min: [7, 18, 4], size: [2, 4, 2], color: tail.pink }
+      - box: { min: [8, 21, 3], size: [2, 4, 2], color: tail.pink }

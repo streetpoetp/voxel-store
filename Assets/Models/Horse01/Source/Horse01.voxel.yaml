@@ -1,0 +1,40 @@
+name: Horse01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10.5, 12, 0]
+    voxels:
+      # Long legs, pale front socks, and dark hooves.
+      - box: { min: [3, 7, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [13, 7, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [3, 17, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [13, 17, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [4, 8, 1], size: [2, 2, 10], color: leg.light }
+      - box: { min: [14, 8, 1], size: [2, 2, 10], color: leg.light }
+      - box: { min: [4, 17, 1], size: [2, 2, 10], color: coat.chestnut }
+      - box: { min: [14, 17, 1], size: [2, 2, 10], color: coat.chestnut }
+
+      # Lean chestnut torso.
+      - box: { min: [3, 6, 11], size: [14, 14, 8], color: coat.chestnut }
+      - box: { min: [5, 7, 18], size: [10, 10, 3], color: coat.light }
+
+      # Tall neck and narrow head face source -Y.
+      - box: { min: [5, 3, 14], size: [10, 8, 12], color: coat.chestnut }
+      - box: { min: [4, 0, 20], size: [12, 7, 7], color: coat.chestnut }
+      - box: { min: [6, 0, 19], size: [8, 3, 4], color: muzzle.light }
+      - box: { min: [8, 0, 22], size: [4, 2, 5], color: blaze }
+      - box: { min: [5, 1, 23], size: [2, 1, 2], color: eye }
+      - box: { min: [13, 1, 23], size: [2, 1, 2], color: eye }
+
+      # Upright ears and dark mane create the equine head/neck silhouette.
+      - box: { min: [4, 3, 26], size: [4, 3, 4], color: mane.dark }
+      - box: { min: [12, 3, 26], size: [4, 3, 4], color: mane.dark }
+      - box: { min: [14, 4, 20], size: [3, 8, 8], color: mane.dark }
+      - box: { min: [15, 8, 18], size: [3, 7, 5], color: mane.dark }
+
+      # Long dark tail fixes the rear +Y bound.
+      - box: { min: [8, 20, 15], size: [4, 3, 3], color: mane.dark }
+      - box: { min: [8, 22, 7], size: [4, 2, 10], color: mane.dark }
+      - box: { min: [7, 22, 3], size: [6, 2, 5], color: mane.dark }

@@ -1,0 +1,32 @@
+name: Squirrel01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [9, 11, 0]
+    voxels:
+      # Small planted feet.
+      - box: { min: [3, 5, 0], size: [5, 5, 2], color: foot.dark }
+      - box: { min: [9, 12, 0], size: [5, 6, 2], color: foot.dark }
+
+      # Compact reddish torso with pale belly.
+      - box: { min: [3, 5, 3], size: [10, 11, 9], color: fur.red }
+      - box: { min: [3, 6, 3], size: [4, 7, 5], color: belly.cream }
+      - box: { min: [5, 10, 10], size: [8, 7, 4], color: fur.light }
+
+      # Small head faces source -Y.
+      - box: { min: [2, 0, 9], size: [10, 7, 9], color: fur.light }
+      - box: { min: [4, 0, 7], size: [6, 3, 5], color: muzzle.light }
+      - box: { min: [3, 1, 13], size: [2, 1, 2], color: eye }
+      - box: { min: [9, 1, 13], size: [2, 1, 2], color: eye }
+      - box: { min: [3, 2, 17], size: [3, 3, 5], color: ear.dark }
+      - box: { min: [9, 2, 17], size: [3, 3, 5], color: ear.dark }
+
+      # Oversized bushy tail rises and curls behind the body.
+      - box: { min: [10, 14, 7], size: [5, 4, 6], color: tail.dark }
+      - box: { min: [11, 16, 10], size: [5, 4, 8], color: fur.red }
+      - box: { min: [10, 18, 14], size: [6, 4, 9], color: fur.red }
+      - box: { min: [8, 19, 20], size: [8, 3, 8], color: fur.light }
+      - box: { min: [7, 17, 25], size: [8, 4, 5], color: fur.red }
+      - box: { min: [7, 15, 23], size: [6, 4, 4], color: tail.dark }

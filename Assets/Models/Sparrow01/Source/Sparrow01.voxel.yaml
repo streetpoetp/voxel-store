@@ -1,0 +1,42 @@
+name: Sparrow01
+voxelsPerUnit: 12
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 8, 0]
+    voxels:
+      # Small feet and legs establish ground contact.
+      - box: { min: [6, 5, 0], size: [4, 3, 1], color: leg }
+      - box: { min: [11, 5, 0], size: [4, 3, 1], color: leg }
+      - box: { min: [7, 6, 1], size: [2, 2, 3], color: leg }
+      - box: { min: [12, 6, 1], size: [2, 2, 3], color: leg }
+
+      # Compact rounded torso and pale belly.
+      - box: { min: [5, 4, 4], size: [10, 8, 8], color: feather.body }
+      - box: { min: [6, 2, 6], size: [8, 4, 6], color: feather.belly }
+      - box: { min: [7, 4, 10], size: [6, 4, 3], color: feather.body }
+
+      # Short folded wings with dark bar and pale wing mark.
+      - box: { min: [3, 5, 7], size: [3, 7, 5], color: feather.wing }
+      - box: { min: [14, 5, 7], size: [3, 7, 5], color: feather.wing }
+      - box: { min: [3, 8, 8], size: [1, 4, 1], color: feather.cap }
+      - box: { min: [16, 8, 8], size: [1, 4, 1], color: feather.cap }
+      - box: { min: [3, 10, 10], size: [1, 2, 1], color: wing.mark }
+      - box: { min: [16, 10, 10], size: [1, 2, 1], color: wing.mark }
+
+      # Short tail keeps the silhouette compact.
+      - box: { min: [7, 11, 6], size: [6, 4, 3], color: feather.tail }
+      - box: { min: [8, 15, 6], size: [4, 1, 2], color: feather.tail }
+
+      # Small capped head and dark eye stripe.
+      - box: { min: [6, 1, 11], size: [8, 6, 6], color: feather.head }
+      - box: { min: [7, 2, 15], size: [6, 4, 2], color: feather.cap }
+      - box: { min: [6, 1, 13], size: [2, 1, 2], color: feather.cap }
+      - box: { min: [12, 1, 13], size: [2, 1, 2], color: feather.cap }
+      - box: { min: [7, 1, 14], size: [1, 1, 1], color: eye }
+      - box: { min: [12, 1, 14], size: [1, 1, 1], color: eye }
+
+      # Short cone-like beak faces source -Y.
+      - box: { min: [8, 0, 12], size: [4, 2, 2], color: beak }
+      - box: { min: [9, 0, 14], size: [2, 1, 1], color: beak }

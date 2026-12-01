@@ -1,0 +1,31 @@
+name: Hedgehog01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [9, 8.5, 0]
+    voxels:
+      # Compact low body with pale belly.
+      - box: { min: [3, 5, 2], size: [12, 12, 6], color: fur.tan }
+      - box: { min: [5, 5, 2], size: [8, 9, 3], color: cream }
+
+      # Layered dark spine shell over the back.
+      - box: { min: [2, 7, 6], size: [14, 10, 6], color: spine.dark }
+      - box: { min: [3, 8, 10], size: [12, 8, 3], color: spine.mid }
+      - box: { min: [4, 9, 12], size: [3, 3, 3], color: spine.dark }
+      - box: { min: [8, 8, 12], size: [3, 4, 4], color: spine.mid }
+      - box: { min: [12, 10, 12], size: [3, 3, 3], color: spine.dark }
+
+      # Small pointed face toward source -Y.
+      - box: { min: [4, 1, 4], size: [10, 6, 7], color: fur.tan }
+      - box: { min: [6, 0, 3], size: [6, 4, 5], color: cream }
+      - box: { min: [8, 0, 4], size: [2, 1, 2], color: nose }
+      - box: { min: [5, 1, 8], size: [2, 1, 2], color: eye }
+      - box: { min: [11, 1, 8], size: [2, 1, 2], color: eye }
+
+      # Short planted feet.
+      - box: { min: [3, 6, 0], size: [4, 4, 3], color: foot.dark }
+      - box: { min: [11, 6, 0], size: [4, 4, 3], color: foot.dark }
+      - box: { min: [4, 14, 0], size: [4, 3, 3], color: foot.dark }
+      - box: { min: [10, 14, 0], size: [4, 3, 3], color: foot.dark }

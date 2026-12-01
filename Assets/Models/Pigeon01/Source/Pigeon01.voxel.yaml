@@ -1,0 +1,44 @@
+name: Pigeon01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 9, 0]
+    voxels:
+      # Feet and legs establish the canonical ground-contact root.
+      - box: { min: [6, 5, 0], size: [4, 3, 1], color: leg }
+      - box: { min: [11, 5, 0], size: [4, 3, 1], color: leg }
+      - box: { min: [7, 6, 1], size: [2, 2, 4], color: leg }
+      - box: { min: [12, 6, 1], size: [2, 2, 4], color: leg }
+
+      # Compact city-pigeon torso and lighter breast.
+      - box: { min: [5, 5, 5], size: [10, 9, 8], color: feather.body }
+      - box: { min: [6, 3, 7], size: [8, 4, 6], color: feather.breast }
+      - box: { min: [6, 4, 11], size: [8, 5, 3], color: feather.body }
+
+      # Folded wing masses with two dark readable bars per side.
+      - box: { min: [2, 6, 8], size: [4, 8, 5], color: feather.wing }
+      - box: { min: [14, 6, 8], size: [4, 8, 5], color: feather.wing }
+      - box: { min: [2, 8, 9], size: [1, 4, 1], color: feather.bar }
+      - box: { min: [2, 11, 10], size: [1, 3, 1], color: feather.bar }
+      - box: { min: [17, 8, 9], size: [1, 4, 1], color: feather.bar }
+      - box: { min: [17, 11, 10], size: [1, 3, 1], color: feather.bar }
+
+      # Short squared tail extends behind the torso.
+      - box: { min: [6, 13, 7], size: [8, 4, 4], color: feather.body }
+      - box: { min: [7, 16, 7], size: [6, 2, 3], color: feather.wing }
+      - box: { min: [7, 17, 7], size: [6, 1, 1], color: feather.bar }
+
+      # Neck transition and iridescent city-pigeon accents.
+      - box: { min: [6, 3, 11], size: [8, 5, 4], color: feather.head }
+      - box: { min: [6, 3, 11], size: [3, 1, 3], color: neck.green }
+      - box: { min: [9, 3, 11], size: [3, 1, 3], color: neck.purple }
+      - box: { min: [12, 3, 11], size: [2, 1, 3], color: neck.green }
+
+      # Small dark head faces source -Y with short ochre beak.
+      - box: { min: [5, 1, 13], size: [10, 6, 6], color: feather.head }
+      - box: { min: [7, 1, 17], size: [6, 4, 2], color: feather.head }
+      - box: { min: [8, 0, 14], size: [4, 2, 2], color: beak }
+      - box: { min: [6, 1, 15], size: [2, 1, 2], color: eye }
+      - box: { min: [12, 1, 15], size: [2, 1, 2], color: eye }

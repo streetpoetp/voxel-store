@@ -1,0 +1,33 @@
+{
+  "Version": 1,
+  "AssetId": "model.hedgehog-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "Hedgehog01 keeps the compact spine shell readable while breathing, mirrored attention turns, and the lower stretch remain distinct.",
+      "Individual": {"Idle.Breathing":"PASS","Idle.LookLeft":"PASS","Idle.LookRight":"PASS","Idle.Stretch":"PASS"},
+      "Pairwise": [
+        {"Left":"Idle.Breathing","Right":"Idle.LookLeft","Outcome":"PASS","Note":"Centered breathing differs from left attention."},
+        {"Left":"Idle.Breathing","Right":"Idle.LookRight","Outcome":"PASS","Note":"Centered breathing differs from right attention."},
+        {"Left":"Idle.Breathing","Right":"Idle.Stretch","Outcome":"PASS","Note":"Stretch lowers and extends the body."},
+        {"Left":"Idle.LookLeft","Right":"Idle.LookRight","Outcome":"PASS","Note":"Mirrored attention remains distinct."},
+        {"Left":"Idle.LookLeft","Right":"Idle.Stretch","Outcome":"PASS","Note":"Look stays compact while Stretch extends."},
+        {"Left":"Idle.LookRight","Right":"Idle.Stretch","Outcome":"PASS","Note":"Look stays compact while Stretch extends."}
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "Casual, creep, slink, and trot remain visually separated while preserving the compact hedgehog silhouette and spine shell.",
+      "Individual": {"WalkForward.Casual":"PASS","WalkForward.Creep":"PASS","WalkForward.Slink":"PASS","WalkForward.Trot":"PASS"},
+      "Pairwise": [
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Creep","Outcome":"PASS","Note":"Creep is lower than Casual."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Slink is lower and broader than Casual."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Trot shows more lift than Casual."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Creep is compact while Slink is broader."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Low Creep contrasts with elevated Trot."},
+        {"Left":"WalkForward.Slink","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Low Slink contrasts with lifted Trot."}
+      ]
+    }
+  ]
+}

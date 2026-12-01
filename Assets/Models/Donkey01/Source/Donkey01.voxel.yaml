@@ -1,0 +1,44 @@
+name: Donkey01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [10, 11, 0]
+    voxels:
+      # Shorter sturdy legs and dark hooves.
+      - box: { min: [3, 6, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [13, 6, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [3, 15, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [13, 15, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [4, 7, 1], size: [2, 2, 8], color: coat.gray }
+      - box: { min: [14, 7, 1], size: [2, 2, 8], color: coat.gray }
+      - box: { min: [4, 15, 1], size: [2, 2, 8], color: coat.gray }
+      - box: { min: [14, 15, 1], size: [2, 2, 8], color: coat.gray }
+
+      # Stocky gray torso with pale belly.
+      - box: { min: [3, 5, 9], size: [14, 12, 9], color: coat.gray }
+      - box: { min: [5, 6, 8], size: [10, 8, 3], color: belly.light }
+      - box: { min: [5, 6, 17], size: [10, 8, 3], color: coat.light }
+      - box: { min: [8, 5, 17], size: [4, 12, 2], color: mane.dark }
+
+      # Shorter neck and compact head face source -Y.
+      - box: { min: [5, 3, 13], size: [10, 7, 10], color: coat.gray }
+      - box: { min: [4, 0, 17], size: [12, 7, 8], color: coat.gray }
+      - box: { min: [6, 0, 15], size: [8, 3, 5], color: muzzle.light }
+      - box: { min: [5, 1, 20], size: [2, 1, 2], color: eye }
+      - box: { min: [13, 1, 20], size: [2, 1, 2], color: eye }
+
+      # Oversized upright ears are the primary donkey identifier.
+      - box: { min: [2, 2, 24], size: [5, 4, 10], color: ear.dark }
+      - box: { min: [13, 2, 24], size: [5, 4, 10], color: ear.dark }
+      - box: { min: [3, 3, 25], size: [3, 2, 8], color: coat.gray }
+      - box: { min: [14, 3, 25], size: [3, 2, 8], color: coat.gray }
+
+      # Short mane runs down the neck.
+      - box: { min: [15, 4, 17], size: [3, 7, 8], color: mane.dark }
+
+      # Tufted tail fixes the rear +Y bound.
+      - box: { min: [8, 17, 13], size: [4, 4, 3], color: mane.dark }
+      - box: { min: [9, 20, 7], size: [2, 2, 8], color: mane.dark }
+      - box: { min: [7, 20, 4], size: [6, 2, 4], color: mane.dark }

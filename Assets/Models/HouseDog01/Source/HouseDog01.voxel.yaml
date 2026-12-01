@@ -1,0 +1,42 @@
+name: HouseDog01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [11, 5.5, 0]
+    voxels:
+      # Compact planted legs and cream paws.
+      - box: { min: [4, 3, 0], size: [3, 3, 5], color: coat.gold }
+      - box: { min: [11, 3, 0], size: [3, 3, 5], color: coat.dark }
+      - box: { min: [4, 8, 0], size: [3, 3, 5], color: coat.light }
+      - box: { min: [11, 8, 0], size: [3, 3, 5], color: coat.gold }
+      - box: { min: [4, 2, 0], size: [3, 2, 1], color: cream }
+      - box: { min: [11, 2, 0], size: [3, 2, 1], color: cream }
+      - box: { min: [4, 8, 0], size: [3, 2, 1], color: cream }
+      - box: { min: [11, 8, 0], size: [3, 2, 1], color: cream }
+
+      # Rounded domestic torso with broad cream chest.
+      - box: { min: [4, 3, 5], size: [11, 8, 6], color: coat.gold }
+      - box: { min: [5, 2, 6], size: [5, 3, 4], color: cream }
+      - box: { min: [11, 4, 9], size: [4, 5, 2], color: coat.light }
+
+      # Neck and collar transition.
+      - box: { min: [4, 2, 9], size: [9, 4, 4], color: coat.gold }
+      - box: { min: [4, 2, 10], size: [9, 1, 1], color: collar }
+
+      # Broad head with compact muzzle faces source -Y.
+      - box: { min: [2, 0, 11], size: [11, 6, 6], color: coat.light }
+      - box: { min: [4, 0, 10], size: [6, 2, 4], color: cream }
+      - box: { min: [4, 0, 12], size: [2, 1, 2], color: eye }
+      - box: { min: [9, 0, 12], size: [2, 1, 2], color: eye }
+      - box: { min: [6, 0, 10], size: [2, 1, 2], color: nose }
+
+      # Floppy ears remain compact silhouette blocks.
+      - box: { min: [2, 2, 14], size: [3, 3, 3], color: coat.dark }
+      - box: { min: [10, 2, 14], size: [3, 3, 3], color: coat.dark }
+
+      # High curled tail defines the friendly domestic silhouette.
+      - box: { min: [14, 8, 8], size: [3, 3, 4], color: coat.gold }
+      - box: { min: [16, 8, 11], size: [3, 3, 4], color: coat.light }
+      - box: { min: [17, 7, 14], size: [3, 3, 3], color: coat.dark }

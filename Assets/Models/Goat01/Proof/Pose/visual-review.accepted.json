@@ -1,0 +1,33 @@
+{
+  "Version": 1,
+  "AssetId": "model.goat-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "Four idle takes remain visually distinct across phases and both views while preserving Goat01's lean horned silhouette and beard.",
+      "Individual": {"Idle.Breathing":"PASS","Idle.LookLeft":"PASS","Idle.LookRight":"PASS","Idle.Stretch":"PASS"},
+      "Pairwise": [
+        {"Left":"Idle.Breathing","Right":"Idle.LookLeft","Outcome":"PASS","Note":"Centered breathing versus left attention."},
+        {"Left":"Idle.Breathing","Right":"Idle.LookRight","Outcome":"PASS","Note":"Centered breathing versus right attention."},
+        {"Left":"Idle.Breathing","Right":"Idle.Stretch","Outcome":"PASS","Note":"Upright breathing versus forward extension."},
+        {"Left":"Idle.LookLeft","Right":"Idle.LookRight","Outcome":"PASS","Note":"Attention offsets are visibly mirrored."},
+        {"Left":"Idle.LookLeft","Right":"Idle.Stretch","Outcome":"PASS","Note":"Lateral attention differs from forward extension."},
+        {"Left":"Idle.LookRight","Right":"Idle.Stretch","Outcome":"PASS","Note":"Opposite attention differs from forward extension."}
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "Casual, Creep, Slink and Trot remain visibly distinct across phases and both views on the slender-legged grounded body.",
+      "Individual": {"WalkForward.Casual":"PASS","WalkForward.Creep":"PASS","WalkForward.Slink":"PASS","WalkForward.Trot":"PASS"},
+      "Pairwise": [
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Creep","Outcome":"PASS","Note":"Creep is lower and restrained."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Slink is broader and lower."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Trot has larger energetic displacement."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Compact Creep differs from broad Slink."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Restrained Creep contrasts with Trot."},
+        {"Left":"WalkForward.Slink","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Low Slink differs from lifted Trot."}
+      ]
+    }
+  ]
+}

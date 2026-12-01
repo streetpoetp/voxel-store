@@ -1,0 +1,38 @@
+name: StreetDog01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [12, 5.5, 0]
+    voxels:
+      # Lanky planted legs with pale paws.
+      - box: { min: [4, 3, 0], size: [3, 3, 6], color: coat.brown }
+      - box: { min: [12, 3, 0], size: [3, 3, 6], color: coat.dark }
+      - box: { min: [5, 8, 0], size: [3, 3, 6], color: coat.tan }
+      - box: { min: [13, 8, 0], size: [3, 3, 6], color: coat.dark }
+      - box: { min: [4, 2, 0], size: [3, 2, 1], color: cream }
+      - box: { min: [12, 2, 0], size: [3, 2, 1], color: cream }
+      - box: { min: [5, 8, 0], size: [3, 2, 1], color: cream }
+      - box: { min: [13, 8, 0], size: [3, 2, 1], color: cream }
+
+      # Rangy torso and darker street-dog flank.
+      - box: { min: [4, 3, 6], size: [12, 8, 6], color: coat.tan }
+      - box: { min: [10, 5, 10], size: [6, 5, 2], color: coat.dark }
+      - box: { min: [4, 2, 7], size: [5, 3, 4], color: cream }
+
+      # Neck and long-muzzled head face source -Y.
+      - box: { min: [4, 1, 9], size: [9, 4, 4], color: coat.brown }
+      - box: { min: [2, 0, 10], size: [10, 6, 6], color: coat.tan }
+      - box: { min: [4, 0, 9], size: [6, 2, 4], color: cream }
+      - box: { min: [4, 0, 10], size: [2, 1, 2], color: eye }
+      - box: { min: [9, 0, 10], size: [2, 1, 2], color: eye }
+      - box: { min: [4, 0, 9], size: [2, 1, 2], color: nose }
+
+      # Asymmetric ears: one upright, one compact folded block.
+      - box: { min: [3, 1, 16], size: [2, 3, 3], color: coat.dark }
+      - box: { min: [9, 2, 14], size: [3, 3, 2], color: coat.dark }
+
+      # Low segmented tail extends behind the torso.
+      - box: { min: [15, 8, 7], size: [4, 3, 3], color: coat.brown }
+      - box: { min: [18, 9, 6], size: [4, 2, 3], color: coat.dark }

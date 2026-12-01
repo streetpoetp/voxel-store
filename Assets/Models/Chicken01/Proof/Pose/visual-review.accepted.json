@@ -1,0 +1,43 @@
+{
+  "Version": 1,
+  "AssetId": "model.chicken-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "Provider-backed comparisons preserve Chicken01's compact grounded hen silhouette while separating centered breathing, mirrored left attention, mirrored right attention, and a clearly displaced forward stretch across normalized phases and both three-quarter views.",
+      "Individual": {
+        "Idle.Breathing": "PASS",
+        "Idle.LookLeft": "PASS",
+        "Idle.LookRight": "PASS",
+        "Idle.Stretch": "PASS"
+      },
+      "Pairwise": [
+        {"Left":"Idle.Breathing","Right":"Idle.LookLeft","Outcome":"PASS","Note":"Breathing stays centered while LookLeft introduces a clear lateral attention offset."},
+        {"Left":"Idle.Breathing","Right":"Idle.LookRight","Outcome":"PASS","Note":"Breathing stays centered while LookRight mirrors the attention offset."},
+        {"Left":"Idle.Breathing","Right":"Idle.Stretch","Outcome":"PASS","Note":"Breathing remains compact while Stretch produces a clearly displaced elongated presentation."},
+        {"Left":"Idle.LookLeft","Right":"Idle.LookRight","Outcome":"PASS","Note":"Left and right attention are visibly mirrored rather than rename-only duplicates."},
+        {"Left":"Idle.LookLeft","Right":"Idle.Stretch","Outcome":"PASS","Note":"LookLeft is lateral attention while Stretch is dominated by forward extension."},
+        {"Left":"Idle.LookRight","Right":"Idle.Stretch","Outcome":"PASS","Note":"LookRight is opposite-side attention while Stretch remains the distinct extended pose."}
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "Runtime comparisons separate four ordinary grounded locomotion variants on Chicken01: moderate Casual travel, lower compact Creep, broader low Slink, and a visibly more energetic Trot, readable across phases and both three-quarter views.",
+      "Individual": {
+        "WalkForward.Casual": "PASS",
+        "WalkForward.Creep": "PASS",
+        "WalkForward.Slink": "PASS",
+        "WalkForward.Trot": "PASS"
+      },
+      "Pairwise": [
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Creep","Outcome":"PASS","Note":"Casual keeps a moderate ordinary stance while Creep is visibly lower and more compact."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Casual is neutral travel while Slink reads broader and lower."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Trot has a more energetic lifted cadence and larger displacement than Casual."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Creep stays compact and cautious while Slink uses a broader low traveling posture."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Creep is the lowest restrained take whereas Trot is the highest-energy locomotion take."},
+        {"Left":"WalkForward.Slink","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Slink remains low and broad while Trot lifts and advances with a visibly stronger cadence."}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+name: Cow01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [12, 12, 0]
+    voxels:
+      # Four sturdy dark legs and broad hooves.
+      - box: { min: [4, 6, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [16, 6, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [4, 17, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [16, 17, 0], size: [4, 4, 1], color: hoof }
+      - box: { min: [5, 7, 1], size: [2, 2, 8], color: leg.dark }
+      - box: { min: [17, 7, 1], size: [2, 2, 8], color: leg.dark }
+      - box: { min: [5, 17, 1], size: [2, 2, 8], color: leg.dark }
+      - box: { min: [17, 17, 1], size: [2, 2, 8], color: leg.dark }
+
+      # Broad Holstein torso with readable black patches.
+      - box: { min: [3, 5, 9], size: [18, 14, 10], color: coat.white }
+      - box: { min: [5, 6, 18], size: [14, 11, 3], color: coat.cream }
+      - box: { min: [4, 7, 11], size: [6, 6, 6], color: patch.black }
+      - box: { min: [14, 12, 10], size: [7, 6, 8], color: patch.black }
+      - box: { min: [10, 5, 16], size: [5, 5, 4], color: patch.dark }
+
+      # Udder establishes a dairy-cow silhouette below the belly.
+      - box: { min: [9, 12, 5], size: [7, 6, 4], color: udder }
+      - box: { min: [10, 13, 3], size: [2, 2, 3], color: udder }
+      - box: { min: [14, 13, 3], size: [2, 2, 3], color: udder }
+
+      # Heavy neck and broad head face source -Y.
+      - box: { min: [5, 3, 13], size: [14, 7, 9], color: coat.white }
+      - box: { min: [4, 0, 15], size: [16, 7, 8], color: coat.white }
+      - box: { min: [7, 0, 13], size: [10, 3, 5], color: muzzle }
+      - box: { min: [6, 0, 18], size: [5, 2, 4], color: patch.black }
+      - box: { min: [5, 1, 19], size: [2, 1, 2], color: eye }
+      - box: { min: [17, 1, 19], size: [2, 1, 2], color: eye }
+
+      # Wide ears and short horns establish the bovine head silhouette.
+      - box: { min: [0, 3, 19], size: [5, 3, 3], color: ear.dark }
+      - box: { min: [19, 3, 19], size: [5, 3, 3], color: ear.dark }
+      - box: { min: [5, 3, 22], size: [3, 3, 5], color: horn }
+      - box: { min: [16, 3, 22], size: [3, 3, 5], color: horn }
+
+      # Long dropped tail fixes the rear +Y bound.
+      - box: { min: [20, 18, 14], size: [3, 4, 3], color: patch.dark }
+      - box: { min: [21, 21, 8], size: [2, 3, 8], color: patch.dark }
+      - box: { min: [20, 22, 5], size: [4, 2, 4], color: patch.black }

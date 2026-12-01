@@ -1,0 +1,33 @@
+{
+  "Version": 1,
+  "AssetId": "model.red-fox-01",
+  "Outcome": "PASS",
+  "Families": [
+    {
+      "Family": "Idle",
+      "Summary": "RedFox01 remains readable while breathing, mirrored attention turns, and a lower extended stretch stay distinct.",
+      "Individual": {"Idle.Breathing":"PASS","Idle.LookLeft":"PASS","Idle.LookRight":"PASS","Idle.Stretch":"PASS"},
+      "Pairwise": [
+        {"Left":"Idle.Breathing","Right":"Idle.LookLeft","Outcome":"PASS","Note":"Centered breathing contrasts with left attention."},
+        {"Left":"Idle.Breathing","Right":"Idle.LookRight","Outcome":"PASS","Note":"Centered breathing contrasts with right attention."},
+        {"Left":"Idle.Breathing","Right":"Idle.Stretch","Outcome":"PASS","Note":"Stretch is lower and more extended."},
+        {"Left":"Idle.LookLeft","Right":"Idle.LookRight","Outcome":"PASS","Note":"Mirrored attention direction is distinct."},
+        {"Left":"Idle.LookLeft","Right":"Idle.Stretch","Outcome":"PASS","Note":"Look stays compact while Stretch extends the body line."},
+        {"Left":"Idle.LookRight","Right":"Idle.Stretch","Outcome":"PASS","Note":"Look stays compact while Stretch extends the body line."}
+      ]
+    },
+    {
+      "Family": "WalkForward",
+      "Summary": "Casual, creep, slink, and trot remain visually distinct while preserving the fox identity.",
+      "Individual": {"WalkForward.Casual":"PASS","WalkForward.Creep":"PASS","WalkForward.Slink":"PASS","WalkForward.Trot":"PASS"},
+      "Pairwise": [
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Creep","Outcome":"PASS","Note":"Creep is lower than Casual."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Slink is lower and more extended."},
+        {"Left":"WalkForward.Casual","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Trot has more lift and energy."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Slink","Outcome":"PASS","Note":"Creep stays compact while Slink broadens low movement."},
+        {"Left":"WalkForward.Creep","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Low Creep contrasts with elevated Trot."},
+        {"Left":"WalkForward.Slink","Right":"WalkForward.Trot","Outcome":"PASS","Note":"Low Slink contrasts with lifted Trot."}
+      ]
+    }
+  ]
+}

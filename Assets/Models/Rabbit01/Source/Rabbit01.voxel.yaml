@@ -1,0 +1,35 @@
+name: Rabbit01
+voxelsPerUnit: 8
+assemblyOrigin:
+  part: Body
+parts:
+  - part: Body
+    pivot: [8, 10, 0]
+    voxels:
+      # Small forefeet and oversized hind feet establish rabbit stance.
+      - box: { min: [3, 3, 0], size: [4, 5, 2], color: foot.dark }
+      - box: { min: [9, 3, 0], size: [4, 5, 2], color: foot.dark }
+      - box: { min: [1, 13, 0], size: [6, 6, 2], color: foot.dark }
+      - box: { min: [9, 13, 0], size: [6, 6, 2], color: foot.dark }
+
+      # Compact forebody and larger rounded hindquarters.
+      - box: { min: [3, 5, 3], size: [10, 10, 9], color: fur.brown }
+      - box: { min: [2, 10, 4], size: [12, 8, 11], color: fur.brown }
+      - box: { min: [4, 6, 3], size: [8, 8, 3], color: fur.light }
+      - box: { min: [2, 12, 9], size: [3, 5, 5], color: fur.dark }
+
+      # Head and muzzle face source -Y.
+      - box: { min: [3, 1, 9], size: [10, 7, 9], color: fur.light }
+      - box: { min: [5, 0, 8], size: [6, 3, 5], color: muzzle.light }
+      - box: { min: [4, 1, 13], size: [2, 1, 2], color: eye }
+      - box: { min: [10, 1, 13], size: [2, 1, 2], color: eye }
+      - box: { min: [7, 0, 10], size: [2, 1, 2], color: nose }
+
+      # Long upright ears with lighter inner strips.
+      - box: { min: [2, 2, 17], size: [5, 4, 12], color: ear.dark }
+      - box: { min: [9, 2, 17], size: [5, 4, 12], color: fur.brown }
+      - box: { min: [3, 2, 19], size: [3, 2, 9], color: ear.inner }
+      - box: { min: [10, 2, 19], size: [3, 2, 9], color: ear.inner }
+
+      # Bright round tail fixes the rear +Y bound.
+      - box: { min: [5, 17, 8], size: [6, 3, 7], color: tail.white }
