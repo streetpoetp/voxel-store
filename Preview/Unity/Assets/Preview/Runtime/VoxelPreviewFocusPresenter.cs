@@ -73,6 +73,35 @@ namespace VoxelStore.Preview.Runtime
         public int BindingCount => _actor != null ? _actor.BindingCount : 0;
         public int RootPartReferenceCount =>
             _actor != null ? _actor.RootPartReferenceCount : 0;
+        public int RootSocketCount =>
+            _model?.RootSockets?.Length ?? 0;
+        public VoxelModelAnimationTrack RootTrack =>
+            _actor?.RootTrack;
+
+        public bool TryGetRootSocketWorldPosition(
+            int socketIndex,
+            out Vector3 worldPosition)
+        {
+            worldPosition = default;
+            if (_rootInstance == null || _model == null)
+                return false;
+            VoxelPreviewRootSocket[] sockets =
+                _model.RootSockets ??
+                Array.Empty<VoxelPreviewRootSocket>();
+            if (socketIndex < 0 || socketIndex >= sockets.Length)
+                return false;
+            if (!_rootInstance.Assembly.TryGetSocketIndex(
+                    sockets[socketIndex].Frame,
+                    out int renderSocketIndex))
+            {
+                return false;
+            }
+            Matrix4x4 matrix =
+                _rootInstance.GetSocketWorldMatrix(renderSocketIndex);
+            worldPosition =
+                matrix.MultiplyPoint3x4(Vector3.zero);
+            return true;
+        }
         public bool HasReferenceMetrics => _actor != null;
         public VoxelPreviewReferenceMetrics ReferenceMetrics
         {
@@ -232,34 +261,28 @@ namespace VoxelStore.Preview.Runtime
         public void SelectPose(VoxelPreviewPose planned)
         {
             EnsureSubject();
-            if (_activeTrack == null)
-                throw new InvalidOperationException(
-                    "Static or empty runtime reviewer target has no pose track.");
-            if (planned == null || string.IsNullOrWhiteSpace(planned.Name))
-            {
-                throw new ArgumentException(
-                    "Runtime reviewer requires an exact planned pose.",
-                    nameof(planned));
-            }
+            PlayPose(_activeTrack, planned);
+        }
 
-            VoxelModelResolvedClip resolved =
-                _activeTrack.ResolveRequired(new[] { planned.Name });
-            if (!string.Equals(
-                    resolved.Clip.Name,
-                    planned.Name,
-                    StringComparison.Ordinal) ||
-                resolved.Loop != planned.Loop)
+        public void SelectRootPose(VoxelPreviewPose planned)
+        {
+            EnsureSubject();
+            PlayPose(
+                _model != null && _model.PoseAuthored
+                    ? _actor.RootTrack
+                    : null,
+                planned);
+        }
+
+        public void SelectSelectedChildPose(VoxelPreviewPose planned)
+        {
+            EnsureSubject();
+            if (_structuralTargetIndex <= 0)
             {
                 throw new InvalidOperationException(
-                    "Runtime reviewer resolved pose differs from the exact Tool plan: " +
-                    planned.Name);
+                    "Root structural target has no child pose track.");
             }
-
-            _activeTrack.Play(
-                resolved,
-                loopOverride: planned.Loop,
-                speed: 1f);
-            Refresh();
+            PlayPose(_activeTrack, planned);
         }
 
         public void Advance(float deltaSeconds)
@@ -348,6 +371,40 @@ namespace VoxelStore.Preview.Runtime
                 return;
             _disposed = true;
             DisposeSubject();
+        }
+
+        private void PlayPose(
+            VoxelModelAnimationTrack track,
+            VoxelPreviewPose planned)
+        {
+            if (track == null)
+                throw new InvalidOperationException(
+                    "Static or empty runtime reviewer target has no pose track.");
+            if (planned == null || string.IsNullOrWhiteSpace(planned.Name))
+            {
+                throw new ArgumentException(
+                    "Runtime reviewer requires an exact planned pose.",
+                    nameof(planned));
+            }
+
+            VoxelModelResolvedClip resolved =
+                track.ResolveRequired(new[] { planned.Name });
+            if (!string.Equals(
+                    resolved.Clip.Name,
+                    planned.Name,
+                    StringComparison.Ordinal) ||
+                resolved.Loop != planned.Loop)
+            {
+                throw new InvalidOperationException(
+                    "Runtime reviewer resolved pose differs from the exact Tool plan: " +
+                    planned.Name);
+            }
+
+            track.Play(
+                resolved,
+                loopOverride: planned.Loop,
+                speed: 1f);
+            Refresh();
         }
 
         private void RemoveSocketContent(int socketIndex)

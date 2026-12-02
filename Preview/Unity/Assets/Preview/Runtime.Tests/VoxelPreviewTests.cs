@@ -733,12 +733,19 @@ namespace VoxelStore.Preview.Runtime.Tests
                 ModelAuto = true,
                 SocketAuto = true,
                 ContentAuto = true,
-                PoseAuto = false
+                RootPoseAuto = false,
+                ChildPoseAuto = true
             };
+            navigation.SelectRootPose(1);
             navigation.MoveStructuralTarget(1);
             navigation.MoveContent(1);
-            navigation.MovePose(1);
-            navigation.AdvanceAuto(0.25f, 1f, true);
+            navigation.MoveChildPose(1);
+            navigation.AdvanceAuto(
+                0.25f,
+                1f,
+                true,
+                1f,
+                true);
 
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.ModelChanged,
@@ -746,39 +753,49 @@ namespace VoxelStore.Preview.Runtime.Tests
 
             Assert.AreEqual(3, navigation.ModelIndex);
             Assert.IsTrue(navigation.IsRootTarget);
-            Assert.AreEqual(0, navigation.PoseIndex);
+            Assert.AreEqual(0, navigation.RootPoseIndex);
             Assert.AreEqual(0f, navigation.PoseElapsed);
             Assert.IsTrue(navigation.ModelAuto);
             Assert.IsTrue(navigation.SocketAuto);
             Assert.IsTrue(navigation.ContentAuto);
-            Assert.IsFalse(navigation.PoseAuto);
+            Assert.IsFalse(navigation.RootPoseAuto);
+            Assert.IsTrue(navigation.ChildPoseAuto);
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.ModelChanged,
                 navigation.SelectModel(3));
         }
 
         [Test]
-        public void Navigation_SocketAssignmentsAndChildPosesAreIndependent()
+        public void Navigation_RootPoseRemainsStableWhileSocketsAndChildPosesChange()
         {
             VoxelPreviewModel[] models = StructuralNavigationModels();
             var navigation = new VoxelPreviewFocusNavigation(models);
 
-            navigation.MoveStructuralTarget(1);
-            navigation.MoveContent(1);
-            navigation.MovePose(1);
-            Assert.AreEqual(1, navigation.GetContentIndex(0));
-            Assert.AreEqual(1, navigation.GetChildPoseIndex(0));
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.RootPoseChanged,
+                navigation.SelectRootPose(1));
+            Assert.AreEqual(1, navigation.RootPoseIndex);
 
-            navigation.MoveStructuralTarget(1);
-            navigation.MoveContent(1);
+            navigation.SelectStructuralTarget(1);
+            navigation.SelectContent(1);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ChildPoseChanged,
+                navigation.SelectChildPose(1));
+            Assert.AreEqual(1, navigation.GetChildPoseIndex(0));
+            Assert.AreEqual(1, navigation.RootPoseIndex);
+
+            navigation.SelectStructuralTarget(2);
+            navigation.SelectContent(1);
             Assert.AreEqual(1, navigation.GetContentIndex(1));
             Assert.AreEqual(1, navigation.GetContentIndex(0));
             Assert.AreEqual(1, navigation.GetChildPoseIndex(0));
+            Assert.AreEqual(1, navigation.RootPoseIndex);
 
-            navigation.MoveContent(-1);
+            navigation.SelectContent(0);
             Assert.AreEqual(0, navigation.GetContentIndex(1));
             Assert.AreEqual(1, navigation.GetContentIndex(0));
-            Assert.AreEqual(1, navigation.GetChildPoseIndex(0));
+            Assert.AreEqual(1, navigation.RootPoseIndex);
+            Assert.IsFalse(navigation.HasSelectedChildPoses);
         }
 
         [Test]
@@ -813,7 +830,7 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
-        public void Navigation_ManualModelSocketContentAndPoseWrapDeterministically()
+        public void Navigation_ManualDimensionsWrapDeterministically()
         {
             VoxelPreviewModel[] models = StructuralNavigationModels();
             var navigation = new VoxelPreviewFocusNavigation(models);
@@ -825,6 +842,11 @@ namespace VoxelStore.Preview.Runtime.Tests
             navigation.SelectModel(0);
 
             Assert.AreEqual(
+                VoxelPreviewAdvanceResult.RootPoseChanged,
+                navigation.MoveRootPose(-1));
+            Assert.AreEqual(1, navigation.RootPoseIndex);
+
+            Assert.AreEqual(
                 VoxelPreviewAdvanceResult.StructuralTargetChanged,
                 navigation.MoveStructuralTarget(-1));
             Assert.AreEqual(2, navigation.StructuralTargetIndex);
@@ -834,13 +856,14 @@ namespace VoxelStore.Preview.Runtime.Tests
             Assert.AreEqual(2, navigation.CurrentContentIndex);
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.None,
-                navigation.MovePose(-1),
-                "A one-pose instance has no sequential navigation choice.");
-            Assert.AreEqual(0, navigation.PoseIndex);
+                navigation.MoveChildPose(-1),
+                "Child B has one pose and cannot step.");
+            Assert.AreEqual(0, navigation.SelectedChildPoseIndex);
+            Assert.AreEqual(1, navigation.RootPoseIndex);
         }
 
         [Test]
-        public void Navigation_AllAutoCarriesPoseToContentToSocketToModel()
+        public void Navigation_AllAutoRunsSubjectThenAttachmentThenModel()
         {
             VoxelPreviewModel[] models = StructuralNavigationModels();
             var navigation = new VoxelPreviewFocusNavigation(models)
@@ -848,40 +871,65 @@ namespace VoxelStore.Preview.Runtime.Tests
                 ModelAuto = true,
                 SocketAuto = true,
                 ContentAuto = true,
-                PoseAuto = true
+                RootPoseAuto = true,
+                ChildPoseAuto = true
             };
 
             Assert.AreEqual(
-                VoxelPreviewAdvanceResult.PoseChanged,
-                navigation.AdvanceAuto(2f, 1f, true));
-            Assert.AreEqual(1, navigation.PoseIndex);
+                VoxelPreviewAdvanceResult.RootPoseChanged,
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
+            Assert.AreEqual(1, navigation.RootPoseIndex);
+            Assert.IsTrue(navigation.IsRootTarget);
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.RootPoseChanged,
+                navigation.AdvanceAuto(2f, 1f, false, 1f, true));
+            Assert.AreEqual(0, navigation.RootPoseIndex);
+            Assert.IsTrue(navigation.IsRootTarget);
+
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.StructuralTargetChanged,
-                navigation.AdvanceAuto(2f, 1f, true));
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
             Assert.AreEqual(1, navigation.StructuralTargetIndex);
+
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.ContentChanged,
-                navigation.AdvanceAuto(2f, 1f, true));
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
+            Assert.AreEqual(1, navigation.CurrentContentIndex);
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ChildPoseChanged,
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
+            Assert.AreEqual(1, navigation.SelectedChildPoseIndex);
+            Assert.AreEqual(0, navigation.RootPoseIndex);
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ContentChanged,
+                navigation.AdvanceAuto(2f, 1f, true, 1f, false));
+            Assert.AreEqual(2, navigation.CurrentContentIndex);
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.StructuralTargetChanged,
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
+            Assert.AreEqual(2, navigation.StructuralTargetIndex);
+            Assert.AreEqual(
+                2,
+                navigation.GetContentIndex(0),
+                "Advancing Socket must preserve the prior socket assignment.");
+
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ContentChanged,
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
             Assert.AreEqual(1, navigation.CurrentContentIndex);
             Assert.AreEqual(
-                VoxelPreviewAdvanceResult.PoseChanged,
-                navigation.AdvanceAuto(2f, 1f, true));
-            Assert.AreEqual(1, navigation.PoseIndex);
+                VoxelPreviewAdvanceResult.ChildPoseChanged,
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.ContentChanged,
-                navigation.AdvanceAuto(2f, 1f, true));
-            Assert.AreEqual(2, navigation.CurrentContentIndex);
+                navigation.AdvanceAuto(2f, 1f, true, 1f, false));
             Assert.AreEqual(
-                VoxelPreviewAdvanceResult.StructuralTargetChanged,
-                navigation.AdvanceAuto(2f, 1f, true));
-            Assert.AreEqual(2, navigation.StructuralTargetIndex);
-            Assert.AreEqual(2, navigation.GetContentIndex(0),
-                "Advancing to the next socket must preserve the prior socket assignment.");
-
-            VoxelPreviewAdvanceResult result = VoxelPreviewAdvanceResult.None;
-            for (int i = 0; i < 8 && result != VoxelPreviewAdvanceResult.ModelChanged; i++)
-                result = navigation.AdvanceAuto(2f, 1f, true);
-            Assert.AreEqual(VoxelPreviewAdvanceResult.ModelChanged, result);
+                VoxelPreviewAdvanceResult.ModelChanged,
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
             Assert.AreEqual(1, navigation.ModelIndex);
             Assert.IsTrue(navigation.IsRootTarget);
         }
@@ -895,37 +943,39 @@ namespace VoxelStore.Preview.Runtime.Tests
                 ModelAuto = false,
                 SocketAuto = true,
                 ContentAuto = false,
-                PoseAuto = false
+                RootPoseAuto = false,
+                ChildPoseAuto = false
             };
+
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.StructuralTargetChanged,
-                navigation.AdvanceAuto(2f, 1f, true));
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
             Assert.AreEqual(1, navigation.StructuralTargetIndex);
 
             navigation.SocketAuto = false;
             navigation.ContentAuto = true;
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.ContentChanged,
-                navigation.AdvanceAuto(2f, 1f, true));
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
             Assert.AreEqual(1, navigation.CurrentContentIndex);
 
             navigation.ContentAuto = false;
-            navigation.PoseAuto = true;
+            navigation.ChildPoseAuto = true;
             Assert.AreEqual(
-                VoxelPreviewAdvanceResult.PoseChanged,
-                navigation.AdvanceAuto(2f, 1f, true));
-            Assert.AreEqual(1, navigation.PoseIndex);
+                VoxelPreviewAdvanceResult.ChildPoseChanged,
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
+            Assert.AreEqual(1, navigation.SelectedChildPoseIndex);
 
             navigation.SelectModel(3);
-            navigation.PoseAuto = false;
+            navigation.ChildPoseAuto = false;
             navigation.ModelAuto = true;
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.ModelChanged,
-                navigation.AdvanceAuto(2f, 1f, true));
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
         }
 
         [Test]
-        public void Navigation_PoseAndModelAutoSkipManualSocketAndContent()
+        public void Navigation_RootPoseAndModelAutoSkipManualAttachmentLane()
         {
             VoxelPreviewModel[] models = StructuralNavigationModels();
             var navigation = new VoxelPreviewFocusNavigation(models)
@@ -933,74 +983,50 @@ namespace VoxelStore.Preview.Runtime.Tests
                 ModelAuto = true,
                 SocketAuto = false,
                 ContentAuto = false,
-                PoseAuto = true
+                RootPoseAuto = true,
+                ChildPoseAuto = false
             };
 
-            navigation.AdvanceAuto(2f, 1f, true);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.RootPoseChanged,
+                navigation.AdvanceAuto(2f, 1f, true, 1f, true));
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.ModelChanged,
-                navigation.AdvanceAuto(2f, 1f, true));
+                navigation.AdvanceAuto(2f, 1f, false, 1f, true));
             Assert.AreEqual(1, navigation.ModelIndex);
             Assert.IsTrue(navigation.IsRootTarget);
         }
 
         [Test]
-        public void Navigation_ManualMoveKeepsAutoModeAndRestartsClock()
+        public void Navigation_ManualMoveKeepsIndependentAutoModesAndRestartsClock()
         {
             VoxelPreviewModel[] models = StructuralNavigationModels();
             var navigation = new VoxelPreviewFocusNavigation(models)
             {
                 SocketAuto = true,
                 ContentAuto = true,
-                PoseAuto = true
+                RootPoseAuto = true,
+                ChildPoseAuto = true
             };
-            navigation.AdvanceAuto(0.5f, 1f, true);
+
+            navigation.AdvanceAuto(0.5f, 1f, true, 1f, true);
+            navigation.MoveRootPose(1);
+            Assert.AreEqual(0f, navigation.PoseElapsed);
+            Assert.IsTrue(navigation.RootPoseAuto);
+
             navigation.MoveStructuralTarget(1);
             Assert.AreEqual(0f, navigation.PoseElapsed);
             Assert.IsTrue(navigation.SocketAuto);
+
             navigation.MoveContent(1);
             Assert.IsTrue(navigation.ContentAuto);
-            navigation.MovePose(1);
-            Assert.IsTrue(navigation.PoseAuto);
+            navigation.MoveChildPose(1);
+            Assert.IsTrue(navigation.ChildPoseAuto);
+            Assert.IsTrue(navigation.RootPoseAuto);
         }
 
         [Test]
-        public void Navigation_DirectSelectorsPreserveAutoAndRestartClock()
-        {
-            VoxelPreviewModel[] models = StructuralNavigationModels();
-            var navigation = new VoxelPreviewFocusNavigation(models)
-            {
-                SocketAuto = true,
-                ContentAuto = true
-            };
-            navigation.AdvanceAuto(0.5f, 1f, true);
-
-            Assert.AreEqual(
-                VoxelPreviewAdvanceResult.StructuralTargetChanged,
-                navigation.SelectStructuralTarget(1));
-            Assert.AreEqual(1, navigation.StructuralTargetIndex);
-            Assert.AreEqual(0f, navigation.PoseElapsed);
-            Assert.IsTrue(navigation.SocketAuto);
-
-            navigation.AdvanceAuto(0.5f, 1f, true);
-            Assert.AreEqual(
-                VoxelPreviewAdvanceResult.ContentChanged,
-                navigation.SelectContent(2));
-            Assert.AreEqual(2, navigation.CurrentContentIndex);
-            Assert.AreEqual(0f, navigation.PoseElapsed);
-            Assert.IsTrue(navigation.ContentAuto);
-
-            Assert.AreEqual(
-                VoxelPreviewAdvanceResult.None,
-                navigation.SelectContent(2));
-            Assert.AreEqual(
-                0,
-                navigation.GetContentIndex(1),
-                "Direct content selection must not mutate another socket.");
-        }
-
-        [Test]
-        public void Navigation_DirectModelAndPoseSelectorsPreserveAutoAndRestartClock()
+        public void Navigation_DirectSelectorsPreserveIndependentStateAndRestartClock()
         {
             VoxelPreviewModel[] models = StructuralNavigationModels();
             var navigation = new VoxelPreviewFocusNavigation(models)
@@ -1008,35 +1034,44 @@ namespace VoxelStore.Preview.Runtime.Tests
                 ModelAuto = true,
                 SocketAuto = true,
                 ContentAuto = true,
-                PoseAuto = true
+                RootPoseAuto = true,
+                ChildPoseAuto = true
             };
 
-            navigation.AdvanceAuto(0.25f, 1f, true);
+            navigation.AdvanceAuto(0.25f, 1f, true, 1f, true);
             Assert.AreEqual(
-                VoxelPreviewAdvanceResult.PoseChanged,
-                navigation.SelectPose(1));
-            Assert.AreEqual(1, navigation.PoseIndex);
+                VoxelPreviewAdvanceResult.RootPoseChanged,
+                navigation.SelectRootPose(1));
+            Assert.AreEqual(1, navigation.RootPoseIndex);
             Assert.AreEqual(0f, navigation.PoseElapsed);
-            Assert.IsTrue(navigation.PoseAuto);
-            Assert.AreEqual(
-                VoxelPreviewAdvanceResult.None,
-                navigation.SelectPose(1));
 
-            navigation.AdvanceAuto(0.25f, 1f, true);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.StructuralTargetChanged,
+                navigation.SelectStructuralTarget(1));
+            Assert.AreEqual(1, navigation.RootPoseIndex);
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ContentChanged,
+                navigation.SelectContent(1));
+            Assert.AreEqual(
+                VoxelPreviewAdvanceResult.ChildPoseChanged,
+                navigation.SelectChildPose(1));
+            Assert.AreEqual(1, navigation.SelectedChildPoseIndex);
+            Assert.AreEqual(1, navigation.RootPoseIndex);
+            Assert.IsTrue(navigation.RootPoseAuto);
+            Assert.IsTrue(navigation.ChildPoseAuto);
+
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.ModelChanged,
                 navigation.SelectModel(1));
             Assert.AreEqual(1, navigation.ModelIndex);
             Assert.IsTrue(navigation.IsRootTarget);
-            Assert.AreEqual(0, navigation.PoseIndex);
+            Assert.AreEqual(0, navigation.RootPoseIndex);
             Assert.AreEqual(0f, navigation.PoseElapsed);
             Assert.IsTrue(navigation.ModelAuto);
             Assert.IsTrue(navigation.SocketAuto);
             Assert.IsTrue(navigation.ContentAuto);
-            Assert.IsTrue(navigation.PoseAuto);
-            Assert.AreEqual(
-                VoxelPreviewAdvanceResult.ModelChanged,
-                navigation.SelectModel(1));
+            Assert.IsTrue(navigation.RootPoseAuto);
+            Assert.IsTrue(navigation.ChildPoseAuto);
         }
 
         [Test]
@@ -1058,7 +1093,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                 navigation.MoveContent(1));
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.None,
-                navigation.MovePose(1));
+                navigation.MoveRootPose(1));
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.ModelChanged,
                 navigation.SelectModel(0));
@@ -1124,34 +1159,227 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
-        public void TextFitInvalidation_OnlyChangesOnTextOrGeometry()
+        public void ChoiceWindow_BoundsLargeCatalogToVisibleCellsPlusOverscan()
         {
-            Assert.IsFalse(
-                VoxelPreviewController.TextFitInputsChanged(
-                    "avatar.foundation-guard-01",
-                    240f,
-                    "avatar.foundation-guard-01",
-                    240f));
-            Assert.IsFalse(
-                VoxelPreviewController.TextFitInputsChanged(
-                    "avatar.foundation-guard-01",
-                    240.2f,
-                    "avatar.foundation-guard-01",
-                    240f));
-            Assert.IsTrue(
-                VoxelPreviewController.TextFitInputsChanged(
-                    "avatar.foundation-guard-02",
-                    240f,
-                    "avatar.foundation-guard-01",
-                    240f));
-            Assert.IsTrue(
-                VoxelPreviewController.TextFitInputsChanged(
-                    "avatar.foundation-guard-01",
-                    239f,
-                    "avatar.foundation-guard-01",
-                    240f));
+            VoxelPreviewChoiceWindowRange range =
+                VoxelPreviewChoiceWindow.Calculate(
+                    336,
+                    960f,
+                    480f,
+                    96f,
+                    1);
+
+            Assert.AreEqual(9, range.First);
+            Assert.AreEqual(8, range.Count);
+            Assert.AreEqual(17, range.EndExclusive);
+            Assert.Less(range.Count, 336);
         }
 
+        [Test]
+        public void ChoiceWindow_OnlyMovesEnoughToRevealSelectedCell()
+        {
+            Assert.AreEqual(
+                0f,
+                VoxelPreviewChoiceWindow.EnsureVisibleOffset(
+                    0,
+                    336,
+                    0f,
+                    480f,
+                    96f));
+            Assert.AreEqual(
+                31776f,
+                VoxelPreviewChoiceWindow.EnsureVisibleOffset(
+                    335,
+                    336,
+                    0f,
+                    480f,
+                    96f));
+            Assert.AreEqual(
+                960f,
+                VoxelPreviewChoiceWindow.EnsureVisibleOffset(
+                    11,
+                    336,
+                    960f,
+                    480f,
+                    96f));
+        }
+
+        [Test]
+        public void ChoiceWindow_DistinguishesTapFromHorizontalScrollGesture()
+        {
+            Vector2 start = new Vector2(10f, 10f);
+            Assert.IsTrue(
+                VoxelPreviewChoiceWindow.IsTap(
+                    start,
+                    new Vector2(17.9f, 10f)));
+            Assert.IsFalse(
+                VoxelPreviewChoiceWindow.IsTap(
+                    start,
+                    new Vector2(18.1f, 10f)));
+        }
+
+
+        [Test]
+        public void SocketOverlay_CompactsUniqueSocketIdentityButKeepsAmbiguousIndex()
+        {
+            VoxelPreviewRootSocket right =
+                RootSocket(
+                    "Equip.Hand.Right.0",
+                    "Hand",
+                    "Right");
+            Assert.AreEqual(
+                "Hand.R",
+                VoxelPreviewSocketOverlayLayout.CompactLabel(
+                    right.Frame,
+                    new[] { right }));
+
+            VoxelPreviewRootSocket duplicate =
+                RootSocket(
+                    "Socket.Hand.Right.0",
+                    "Hand",
+                    "Right");
+            Assert.AreEqual(
+                "Hand.R.0",
+                VoxelPreviewSocketOverlayLayout.CompactLabel(
+                    right.Frame,
+                    new[] { right, duplicate }));
+        }
+
+        [Test]
+        public void SocketOverlay_HitTestingUsesNearestVisibleMarkerOnly()
+        {
+            var points = new[]
+            {
+                new Vector2(10f, 10f),
+                new Vector2(22f, 10f),
+                new Vector2(100f, 100f)
+            };
+            var visible = new[] { true, true, false };
+
+            Assert.IsTrue(
+                VoxelPreviewSocketOverlayLayout.TryHit(
+                    points,
+                    visible,
+                    new Vector2(19f, 10f),
+                    18f,
+                    out int index));
+            Assert.AreEqual(1, index);
+            Assert.IsFalse(
+                VoxelPreviewSocketOverlayLayout.TryHit(
+                    points,
+                    visible,
+                    new Vector2(100f, 100f),
+                    18f,
+                    out _));
+        }
+
+        [Test]
+        public void SocketOverlay_ClampsOffscreenLocatorInsidePassiveViewport()
+        {
+            Rect viewport =
+                new Rect(12f, 20f, 300f, 400f);
+            Vector2 clamped =
+                VoxelPreviewSocketOverlayLayout.ClampToViewport(
+                    new Vector2(-100f, 900f),
+                    viewport);
+
+            Assert.That(
+                clamped.x,
+                Is.EqualTo(viewport.xMin + 18f)
+                    .Within(0.001f));
+            Assert.That(
+                clamped.y,
+                Is.EqualTo(viewport.yMax - 18f)
+                    .Within(0.001f));
+        }
+
+        [Test]
+        public void SocketOverlay_LabelVisibilityPrioritizesShownLabelsOnly()
+        {
+            var shown = new[]
+            {
+                new Vector2(20f, 20f)
+            };
+
+            Assert.IsFalse(
+                VoxelPreviewSocketOverlayLayout.ShouldShowUnselectedLabel(
+                    false,
+                    shown,
+                    new Vector2(200f, 200f)));
+            Assert.IsFalse(
+                VoxelPreviewSocketOverlayLayout.ShouldShowUnselectedLabel(
+                    true,
+                    shown,
+                    new Vector2(40f, 20f)));
+            Assert.IsTrue(
+                VoxelPreviewSocketOverlayLayout.ShouldShowUnselectedLabel(
+                    true,
+                    shown,
+                    new Vector2(100f, 20f)));
+            Assert.IsTrue(
+                VoxelPreviewSocketOverlayLayout.ShouldShowUnselectedLabel(
+                    true,
+                    Array.Empty<Vector2>(),
+                    new Vector2(40f, 20f)));
+        }
+
+        [Test]
+        public void SocketOverlay_LabelSideStaysInsideViewport()
+        {
+            Rect viewport = new Rect(10f, 20f, 300f, 400f);
+
+            Assert.That(
+                VoxelPreviewSocketOverlayLayout.ResolveLabelLeft(
+                    new Vector2(40f, 100f),
+                    viewport),
+                Is.EqualTo(51f).Within(0.001f));
+            Assert.That(
+                VoxelPreviewSocketOverlayLayout.ResolveLabelLeft(
+                    new Vector2(300f, 100f),
+                    viewport),
+                Is.EqualTo(207f).Within(0.001f));
+            Assert.That(
+                VoxelPreviewSocketOverlayLayout.ResolveLabelLeft(
+                    new Vector2(15f, 100f),
+                    viewport,
+                    82f,
+                    11f),
+                Is.EqualTo(26f).Within(0.001f));
+        }
+
+        [Test]
+        public void SocketOverlay_ViewportExcludesSafeAreaAndBottomDeck()
+        {
+            Rect viewport =
+                VoxelPreviewController.ComputeSocketBeaconViewport(
+                    800f,
+                    600f,
+                    120f,
+                    new VoxelPreviewSafeAreaInsets(
+                        10f,
+                        20f,
+                        30f,
+                        40f));
+
+            Assert.That(viewport.xMin, Is.EqualTo(22f));
+            Assert.That(viewport.yMin, Is.EqualTo(32f));
+            Assert.That(viewport.xMax, Is.EqualTo(758f));
+            Assert.That(viewport.yMax, Is.EqualTo(428f));
+        }
+
+        [Test]
+        public void ViewportTapTolerance_DistinguishesSocketTapFromCameraDrag()
+        {
+            Vector2 start = new Vector2(100f, 100f);
+            Assert.IsFalse(
+                VoxelPreviewController.ExceedsViewportTapDrag(
+                    start,
+                    new Vector2(105f, 100f)));
+            Assert.IsTrue(
+                VoxelPreviewController.ExceedsViewportTapDrag(
+                    start,
+                    new Vector2(107f, 100f)));
+        }
         [Test]
         public void ResponsiveUi_ChoosesDensityWithHysteresis()
         {
@@ -1262,6 +1490,11 @@ namespace VoxelStore.Preview.Runtime.Tests
             };
             Assert.IsFalse(
                 VoxelPreviewController.IsPoseRowApplicable(false, staticModel));
+            Assert.IsTrue(
+                VoxelPreviewController.IsSocketRowApplicable(
+                    false,
+                    staticModel),
+                "Root-only models keep Socket visible for structural monitoring.");
             Assert.IsFalse(
                 VoxelPreviewController.IsSocketRowApplicable(true, root));
             Assert.IsFalse(
@@ -1621,6 +1854,105 @@ namespace VoxelStore.Preview.Runtime.Tests
                 DestroyImmediate(animation);
                 DestroyImmediate(assembly);
                 DestroyImmediate(mesh);
+            }
+        }
+
+
+        [Test]
+        public void Session_RootSocketWorldPositionFollowsAnimatedRootPose()
+        {
+            VoxelAnimationAsset movingAnimation = null;
+            GameObject root = null;
+            try
+            {
+                movingAnimation =
+                    VoxelAnimationAsset.Create(
+                        _assembly,
+                        new[]
+                        {
+                            new VoxelAnimationClip(
+                                "Move",
+                                1f,
+                                true,
+                                new[]
+                                {
+                                    new VoxelAnimationTrack(
+                                        0,
+                                        new VoxelVectorChannel(
+                                            VoxelAnimationInterpolation.Linear,
+                                            new[]
+                                            {
+                                                new VoxelVectorKey(
+                                                    0f,
+                                                    Vector3.zero),
+                                                new VoxelVectorKey(
+                                                    1f,
+                                                    new Vector3(
+                                                        0f,
+                                                        2f,
+                                                        0f))
+                                            }),
+                                        rotation: null,
+                                        scale: null)
+                                })
+                        });
+                VoxelPreviewModel model =
+                    new VoxelPreviewModel
+                    {
+                        Id = "model.socket-motion",
+                        Kind = VoxelPreviewModelKind.Model,
+                        PoseAuthored = true,
+                        Assembly = _assembly,
+                        Animation = movingAnimation,
+                        Poses = new[]
+                        {
+                            new VoxelPreviewPose
+                            {
+                                Name = "Move",
+                                Loop = true
+                            }
+                        },
+                        RootSockets = new[]
+                        {
+                            RootSocket(
+                                "Equip.Hand.Right.0",
+                                "Hand",
+                                "Right")
+                        }
+                    };
+                _catalog.Configure(
+                    "socket-motion",
+                    new[] { model });
+                _catalog.Validate();
+
+                root = new GameObject("reviewer-socket-motion");
+                VoxelRenderWorld world =
+                    root.AddComponent<VoxelRenderWorld>();
+                using var presenter =
+                    new VoxelPreviewFocusPresenter(world);
+                presenter.Load(model, _catalog);
+                presenter.SelectRootPose(model.Poses[0]);
+
+                Assert.IsTrue(
+                    presenter.TryGetRootSocketWorldPosition(
+                        0,
+                        out Vector3 before));
+                presenter.Advance(0.5f);
+                Assert.IsTrue(
+                    presenter.TryGetRootSocketWorldPosition(
+                        0,
+                        out Vector3 after));
+
+                Assert.That(
+                    after.y - before.y,
+                    Is.EqualTo(1f).Within(0.01f));
+            }
+            finally
+            {
+                if (root != null)
+                    UnityEngine.Object.DestroyImmediate(root);
+                if (movingAnimation != null)
+                    UnityEngine.Object.DestroyImmediate(movingAnimation);
             }
         }
 

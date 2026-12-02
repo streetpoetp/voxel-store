@@ -59,102 +59,166 @@ Selecting a different root model SHALL automatically fit that model's current re
 - **THEN** the reviewer refits the camera to the current composed review envelope without changing the selected root model, socket assignments, structural target, or pose selections
 
 ### Requirement: Reviewer supports explicit model and pose navigation
-The reviewer SHALL expose direct previous/next transport navigation for root Model and Pose, direct one-layer selectors for structural Socket and socket Content, and existing desktop model/pose keyboard behavior without changing the underlying review-state semantics.
+The reviewer SHALL use direct horizontal scroll-table selection for Model, root Pose, Socket, Content, and contextual child Pose without Focus arrow buttons. Root Pose SHALL remain bound to the root subject regardless of Socket selection, while child Pose SHALL address only the assigned child on the selected socket. Existing keyboard stepping, camera semantics, and authoritative review state SHALL remain deterministic.
 
 #### Scenario: Model navigation is used
-- **WHEN** the user invokes previous/next model or presses the corresponding ↑/↓ key
-- **THEN** the reviewer moves deterministically to the previous/next reviewable root model and resets structural target plus socket assignments to that model's deterministic review baseline
+- **WHEN** the user scrolls and activates a Model cell or uses the corresponding ↑/↓ keyboard navigation
+- **THEN** the reviewer selects that exact reviewable root model, keeps the selected Model cell visible, and resets attachment review state to that model's deterministic baseline using existing model-load and fit behavior
 
-#### Scenario: Pose navigation is used
-- **WHEN** the user invokes previous/next pose or presses the corresponding ←/→ key while the selected structural target resolves to a model instance with authored poses
-- **THEN** the reviewer moves deterministically to the previous/next planned pose for that model instance without changing root model, socket assignments, or camera framing
+#### Scenario: Root Pose navigation is used
+- **WHEN** the root model has authored poses and the user activates a root Pose cell or uses the corresponding ←/→ keyboard navigation
+- **THEN** the reviewer selects that exact root-model pose without changing Socket selection, socket assignments, child pose state, or camera framing
 
 #### Scenario: Socket navigation is used
-- **WHEN** the user opens the Socket selector and chooses Root or an authored root socket
-- **THEN** the reviewer selects that structural target directly without changing assignments on other sockets
+- **WHEN** the user activates Root or an authored root-socket cell in the Socket table or activates that socket's viewport beacon
+- **THEN** the reviewer selects that structural target deterministically without changing root Pose or assignments on other sockets
 
 #### Scenario: Content navigation is used
-- **WHEN** an authored root socket is selected and the user opens the Content selector and chooses empty or a compatible child-model/child-anchor pairing
-- **THEN** the reviewer applies only that socket assignment and preserves unrelated socket assignments
+- **WHEN** an authored root socket is selected and the user activates Empty or a compatible visual Content cell
+- **THEN** the reviewer applies only that socket assignment and preserves root Pose, unrelated socket assignments, and camera framing
+
+#### Scenario: Child Pose navigation is used
+- **WHEN** the selected socket has assigned content with authored poses and the user activates a child Pose cell
+- **THEN** the reviewer selects that exact pose on the assigned child without changing root Pose, root model, Socket, other assignments, or camera framing
 
 #### Scenario: Root is the structural target
 - **WHEN** the structural target is Root
-- **THEN** Content is not applicable and Pose addresses the root model instance
+- **THEN** Content and child Pose are not applicable while the root Pose table remains available according to the root model's authored pose inventory
 
 #### Scenario: Assigned child is the structural target
 - **WHEN** an authored socket is selected and currently has assigned content
-- **THEN** Pose addresses that attached child model instance
+- **THEN** Content remains applicable, child Pose is shown only when that assigned child has authored poses, and root Pose remains independently available
 
 #### Scenario: Empty socket is the structural target
 - **WHEN** an authored socket is selected and its content assignment is empty
-- **THEN** Pose is not applicable until a child model is assigned
+- **THEN** Content remains available, child Pose is omitted, and root Pose remains independently available
 
 #### Scenario: Weapon navigation is used
 - **WHEN** a legacy compact-reviewer workflow would previously navigate a weapon
-- **THEN** the reviewer exposes the same physical possibility through the generic Socket and Content selectors rather than a weapon-specific row
+- **THEN** the reviewer exposes the same physical possibility through generic Socket and visual Content tables rather than a weapon-specific row
 
 #### Scenario: Subject has no weapon choice
 - **WHEN** the current root model has no applicable authored socket/content choice
-- **THEN** the reviewer omits non-applicable Content controls and does not fabricate a weapon-specific choice
+- **THEN** Socket remains visible with Root selected, Content and child Pose are omitted, and the reviewer does not fabricate a weapon-specific choice
+
+#### Scenario: Static root model is selected
+- **WHEN** the selected root model has no pose profile
+- **THEN** the root Pose row is omitted while Model and applicable attachment review remain available and no synthetic root pose is introduced
+
+#### Scenario: Assigned child is static
+- **WHEN** the selected socket contains a child model with no pose profile
+- **THEN** child Pose is omitted for that attachment without affecting the root Pose row
+
+#### Scenario: A dimension has only one choice
+- **WHEN** Model, root Pose, Socket, Content, or child Pose has only one valid choice
+- **THEN** its current value remains visibly selected in its table without fabricating alternatives or adding arrow transport
+
+#### Scenario: Model is selected directly
+- **WHEN** the user activates a visual Model cell in the horizontal table
+- **THEN** the reviewer selects that exact catalog model using the same model-change transition as keyboard Model navigation, including existing model-load and fit behavior
+
+#### Scenario: Pose navigation is used
+- **WHEN** the user uses existing Left/Right keyboard pose navigation while the root model has authored poses
+- **THEN** the reviewer steps root Pose deterministically without changing Socket, Content, child Pose, or camera framing
+
+#### Scenario: Pose is selected directly
+- **WHEN** the user activates a pose cell in either the root Pose table or applicable child Pose table
+- **THEN** the reviewer selects that exact pose on the row's explicit model instance without changing unrelated review state
 
 #### Scenario: Static model is selected
-- **WHEN** the selected model instance has no pose profile
-- **THEN** Pose navigation is unavailable/inert for that instance and no synthetic pose is introduced
+- **WHEN** the selected root model has no pose profile
+- **THEN** root Pose is unavailable for that root instance, no synthetic pose is introduced, and applicable Attachment review remains available
 
 ### Requirement: Pose autoplay and model auto-advance are independent
-The reviewer SHALL expose row-owned Manual/Auto modes for applicable Model, Socket, Content, and Pose navigation and SHALL compose enabled automatic modes deterministically with Pose as the inner cycle, then Content, Socket, and Model as outer cycles.
+The reviewer SHALL expose fixed A/M state controls for applicable Model, root Pose, Socket, Content, and child Pose rows. Automatic review SHALL coordinate a stable Subject lane and Attachment lane: root Pose is the Subject inner cycle; child Pose, Content, and Socket form the Attachment inner-to-outer cycle; Model is the outer advance after enabled review lanes complete.
 
-#### Scenario: Pose row is Auto
-- **WHEN** Pose is in Auto mode and the current instance pose completes its review interval
-- **THEN** the reviewer advances to the next pose on that same model instance until its pose cycle wraps
+#### Scenario: Root Pose row is Auto
+- **WHEN** root Pose is Auto and the current root pose completes its review interval
+- **THEN** the reviewer advances to the next root pose without changing Socket, Content, child Pose, or camera state
 
-#### Scenario: Content and Pose rows are Auto
-- **WHEN** Content and Pose are Auto for an authored socket with assigned content and the final pose completes
-- **THEN** the reviewer advances that socket to its next content choice and begins that assigned instance's pose cycle without changing other socket assignments
+#### Scenario: Child Pose row is Auto
+- **WHEN** child Pose is Auto for the selected assigned child and its current pose completes its review interval
+- **THEN** the reviewer advances that child to its next pose without changing root Pose or unrelated assignments
 
-#### Scenario: Socket, Content, and Pose rows are Auto
-- **WHEN** Socket, Content, and Pose are Auto and the selected socket's content cycle completes
+#### Scenario: Content and child Pose rows are Auto
+- **WHEN** Content and child Pose are Auto for an authored socket with assigned content and the final child pose completes
+- **THEN** the reviewer advances that socket to its next Content choice and begins that assigned child's deterministic pose baseline without changing root Pose or other socket assignments
+
+#### Scenario: Socket, Content, and child Pose rows are Auto
+- **WHEN** Socket, Content, and child Pose are Auto and the selected socket's enabled attachment cycle completes
 - **THEN** the reviewer advances to the next structural target without enumerating a Cartesian product of unrelated socket assignments
 
+#### Scenario: Subject and Attachment rows are Auto
+- **WHEN** root Pose plus applicable attachment rows are Auto for the current root model
+- **THEN** the reviewer completes the enabled Subject pose cycle before the enabled Attachment cycle and preserves a deterministic review order
+
 #### Scenario: All applicable rows are Auto
-- **WHEN** Model, Socket, Content, and Pose are Auto and the current root model's structural review cycle completes
-- **THEN** the reviewer advances to the next root model and begins that model's deterministic structural review baseline
+- **WHEN** Model, root Pose, Socket, Content, and applicable child Pose are Auto and the current root model's enabled Subject and Attachment cycles complete
+- **THEN** the reviewer advances to the next root model and begins that model's deterministic baseline
 
 #### Scenario: User manually navigates an Auto row
-- **WHEN** the user invokes previous/next on Model/Pose or directly selects a Socket/Content value while that row is in Auto mode
-- **THEN** the requested selection takes effect immediately and that row's automatic cycle restarts from the new selection without changing the row's Auto state
+- **WHEN** the user directly selects a value in a row while that row is Auto
+- **THEN** the requested selection takes effect immediately, that row's relevant automatic cycle restarts from the new selection, and the row remains Auto
 
 #### Scenario: Looping pose autoplays
-- **WHEN** Pose is in Auto mode for a looping pose
-- **THEN** the reviewer plays approximately two complete cycles before the pose cycle advances
+- **WHEN** either root Pose or child Pose is Auto for a looping pose
+- **THEN** the reviewer plays approximately two complete cycles before that pose table advances
 
 #### Scenario: Non-looping pose autoplays
-- **WHEN** Pose is in Auto mode for a non-looping pose
-- **THEN** the reviewer plays the pose once, holds its terminal state for approximately 0.4 seconds, then advances the pose cycle
+- **WHEN** either root Pose or child Pose is Auto for a non-looping pose
+- **THEN** the reviewer plays the pose once, holds its terminal state for approximately 0.4 seconds, then advances that pose table
 
-#### Scenario: Pose sequence reaches its end
-- **WHEN** Pose is in Auto mode and reaches the final pose for the currently inspected model instance
-- **THEN** progression carries to the next enabled outer Auto row in Content-then-Socket-then-Model order, or wraps the current pose cycle when no outer Auto row is enabled
+#### Scenario: Root Pose sequence reaches its end
+- **WHEN** root Pose is Auto and reaches the final root pose while an enabled Attachment auto cycle exists
+- **THEN** automatic review proceeds into the enabled Attachment cycle without hiding or reinterpreting the root Pose row
+
+#### Scenario: Child Pose sequence reaches its end
+- **WHEN** child Pose is Auto and reaches the final pose for the selected assigned child
+- **THEN** progression carries to the next enabled outer Attachment row in Content-then-Socket order, or wraps the child pose cycle when no outer Attachment row is enabled
 
 #### Scenario: User manipulates the camera during autoplay
-- **WHEN** the user orbits, pans, zooms, fits, or changes projection while any row is in Auto mode
-- **THEN** camera interaction remains available and does not change row modes unless an explicit reviewer control changes them
+- **WHEN** the user orbits, pans, zooms, fits, or changes projection while any row is Auto
+- **THEN** camera interaction remains available and does not change A/M row states unless an explicit reviewer control changes them
+
+#### Scenario: Model row is Auto without inner Auto modes
+- **WHEN** Model is Auto while root Pose, Socket, Content, and child Pose are Manual or non-applicable
+- **THEN** model progression remains automatic without forcing pose or attachment progression
+
+#### Scenario: Static subject participates in auto-next
+- **WHEN** a static root model is active and Model is Auto
+- **THEN** reviewer model progression can advance without running or inventing root-pose autoplay first
+
+#### Scenario: Manual navigation changes one dimension
+- **WHEN** the user navigates Socket, Content, root Pose, or child Pose manually
+- **THEN** unrelated row selections, socket assignments, pose state on other instances, and camera framing remain unchanged
+
+#### Scenario: Model navigation changes the root subject
+- **WHEN** the user navigates Model manually
+- **THEN** the selected root model changes using existing model-load/fit behavior and the new model begins from its deterministic Subject and Attachment baseline
+
+#### Scenario: Pose row is Auto
+- **WHEN** an applicable root Pose or child Pose row is Auto and its current pose completes the review interval
+- **THEN** that explicit pose row advances according to its Subject or Attachment lane without changing unrelated pose state
+
+#### Scenario: Content and Pose rows are Auto
+- **WHEN** Content and child Pose are Auto for an authored socket with assigned content and the final child pose completes
+- **THEN** the reviewer advances that socket to its next Content choice and starts the new child from its deterministic pose baseline
+
+#### Scenario: Socket, Content, and Pose rows are Auto
+- **WHEN** Socket, Content, and child Pose are Auto and the selected socket's enabled attachment cycle completes
+- **THEN** the reviewer advances to the next structural target without enumerating unrelated assignment combinations
+
+#### Scenario: Pose sequence reaches its end
+- **WHEN** an Auto pose row reaches its final pose
+- **THEN** root Pose carries into the enabled Attachment lane when applicable, while child Pose carries through Content then Socket, and either row wraps when no enabled outer row applies
 
 #### Scenario: Weapon and Pose rows are Auto
 - **WHEN** a legacy compact-reviewer workflow would have enabled Weapon and Pose Auto together
-- **THEN** the generic reviewer expresses that behavior as Content and Pose Auto on the selected socket, with Pose remaining the inner cycle
+- **THEN** the redesigned reviewer expresses that behavior as Content and child Pose Auto on the selected socket, with child Pose as the inner Attachment cycle
 
 #### Scenario: Model, Weapon, and Pose rows are Auto
 - **WHEN** a legacy compact-reviewer workflow would have enabled Model, Weapon, and Pose Auto together
-- **THEN** the generic reviewer expresses that behavior through Model, Content, and Pose Auto, with Socket participating when enabled
-
-#### Scenario: Model row is Auto without inner Auto modes
-- **WHEN** Model is Auto while Socket, Content, and Pose are Manual
-- **THEN** model progression remains automatic without forcing structural-target, content, or pose progression
-
-#### Scenario: Static subject participates in auto-next
-- **WHEN** a static model instance is active and Model is Auto
-- **THEN** reviewer model progression can advance without running or inventing pose autoplay first
+- **THEN** the redesigned reviewer expresses that behavior through Model, Content, and child Pose Auto, with Socket participating when enabled and root Pose remaining independently configurable
 
 ### Requirement: Reviewer runtime is shared by Play Mode and Android
 The same reviewer behavior SHALL run in Unity Editor Play Mode and an optional Android Player build, while ordinary preview/proof workflows SHALL NOT build an APK implicitly.
@@ -302,51 +366,79 @@ The runtime reviewer SHALL present Focus mode on the same always-on game-preview
 - **THEN** the preview ground, lighting helpers, and reference overlay remain excluded from the focused subject fit envelope
 
 ### Requirement: Reviewer concentrates actionable controls in the bottom interaction deck
-The runtime reviewer SHALL keep the upper and central viewport passive while presenting all explicit Focus actions in one responsive bottom deck: Model and applicable Pose remain transport rows, Socket and applicable Content are direct selectors, and reviewer tools remain directly visible with labels that adapt to available width. It SHALL NOT require dialogs, nested windows, or secondary reviewer screens.
+The runtime reviewer SHALL keep Focus actions in one flat responsive bottom deck organized as a stable Subject group and contextual Attachment group. Model and Content SHALL use visual horizontal tables; root Pose, Socket, and child Pose SHALL use compact horizontal identity tables. Focus rows SHALL NOT use previous/next arrow buttons, popovers, dialogs, nested windows, or secondary reviewer screens.
 
 #### Scenario: Reviewer UI is presented
 - **WHEN** Focus mode is active
-- **THEN** the upper HUD contains compact passive telemetry without duplicating the current root-model identity already shown in the Model row
+- **THEN** the upper HUD contains compact passive telemetry while Subject controls, Attachment controls, and reviewer tools remain in one bottom deck
+
+#### Scenario: User reviews the Subject group
+- **WHEN** a root model is focused
+- **THEN** Model is always shown and root Pose is shown whenever that root model has authored poses, independent from the selected Socket
 
 #### Scenario: User navigates models
 - **WHEN** the user uses the Model row
-- **THEN** the row presents its responsive row label, previous action, current root model, model position, next action, and responsive Manual/Auto state in one line
+- **THEN** the row presents a horizontally scrollable visual model table and a fixed A/M state control without previous/next arrow buttons
+
+#### Scenario: User navigates root poses
+- **WHEN** the root model has authored poses
+- **THEN** the Subject group presents exact root pose identities in a horizontal table with a fixed A/M control and no arrow transport
 
 #### Scenario: User navigates structural targets
-- **WHEN** the root model exposes authored root sockets
-- **THEN** the Socket row presents Root plus those sockets through one direct selector whose current value remains visible without previous/next stepping
+- **WHEN** the user reviews structural targets for the current root model
+- **THEN** the Attachment group presents Root followed by every authored root socket in a horizontal Socket table with a fixed A/M control and no arrow transport
 
 #### Scenario: User navigates socket content
-- **WHEN** an authored root socket is the selected structural target
-- **THEN** the Content row presents empty plus every compatible child model/anchor choice through one direct selector
+- **WHEN** an authored root socket is selected
+- **THEN** Content presents Empty plus every compatible child model/anchor choice as a horizontal visual table with a fixed A/M control
+
+#### Scenario: User navigates child poses
+- **WHEN** the selected socket contains an assigned child with authored poses
+- **THEN** the Attachment group presents a child Pose row beneath Content without replacing or hiding the root Pose row
 
 #### Scenario: User navigates weapons
 - **WHEN** legacy avatar/equipment content is reviewed after migration
-- **THEN** the reviewer presents the same physical attachment possibilities through Socket and Content selectors and does not expose a separate Weapon row
-
-#### Scenario: User navigates poses
-- **WHEN** the selected structural target resolves to a model instance with authored poses
-- **THEN** the Pose row presents responsive row identity, previous/current/next pose, and responsive Manual/Auto state in one line
+- **THEN** the reviewer presents the same physical attachment possibilities through Socket and Content tables and does not expose a separate Weapon row
 
 #### Scenario: User changes reviewer options
 - **WHEN** the user changes Grid, projection, Reference, or Fit
-- **THEN** those actions remain directly visible in the same bottom deck with the longest readable labels that fit and do not open another persistent UI layer
+- **THEN** those actions remain directly visible in the same bottom deck and do not open another persistent UI layer
 
 #### Scenario: User manipulates the viewport
-- **WHEN** the user drags, pans, pinches, wheels, or double-taps the passive viewport
-- **THEN** Hero Camera retains ownership of the corresponding camera interaction without navigation or selector controls overlapping the primary viewing area
+- **WHEN** the user drags, pans, pinches, wheels, or double-taps the viewport outside an intentional socket-beacon tap
+- **THEN** Hero Camera retains ownership of the corresponding camera interaction without deck or beacon controls stealing drag gestures
 
 #### Scenario: Reviewer runs on desktop
-- **WHEN** the reviewer is used with a keyboard
-- **THEN** existing model/pose keyboard navigation remains available while Socket/Content remain directly selectable from the bottom deck
+- **WHEN** the reviewer is used with keyboard and mouse
+- **THEN** existing keyboard stepping remains available while horizontal tables support click, wheel, direct cell activation, and scrolling
 
 #### Scenario: Mobile safe area reserves bottom space
 - **WHEN** the runtime reports a bottom safe-area inset
-- **THEN** the interaction deck keeps its actionable controls inside that safe area instead of placing them under system UI
+- **THEN** Subject, Attachment, and tool controls remain inside that safe area instead of being placed under system UI
 
 #### Scenario: Gesture guidance is not persistently needed
 - **WHEN** the normal reviewer HUD is shown
-- **THEN** the viewport is not permanently occupied by a gesture-help sentence and the bottom interaction deck remains focused on current controls and state
+- **THEN** the viewport is not permanently occupied by gesture-help text and the deck remains focused on current controls and state
+
+#### Scenario: User scrolls a choice table
+- **WHEN** the user drags, swipes, wheels, or otherwise scrolls a horizontal choice table
+- **THEN** the table scrolls without changing selection until the user intentionally activates a cell
+
+#### Scenario: Selected choice changes automatically
+- **WHEN** Auto progression changes a table selection
+- **THEN** the corresponding table keeps the selected cell visible without opening another surface or resetting unrelated Subject or Attachment state
+
+#### Scenario: Compact screen is used
+- **WHEN** available width is constrained
+- **THEN** tables remain horizontal, visual rows reduce visible neighbor count before becoming unreadable, fixed A/M controls preserve table width, and the deck preserves the 3D viewport instead of stacking a second-level interface
+
+#### Scenario: User navigates poses
+- **WHEN** the user reviews authored poses in Focus
+- **THEN** root poses remain in the Subject P table and assigned-child poses appear in contextual CP, each with direct horizontal selection and fixed A/M state
+
+#### Scenario: User scrolls a choice strip
+- **WHEN** the user drags, swipes, wheels, or otherwise scrolls any Focus choice table
+- **THEN** the table scrolls without changing selection until the user intentionally activates a cell
 
 ### Requirement: Reviewer UI scale is resolution-relative and DPI-independent
 The runtime reviewer SHALL derive UI scale from the available screen resolution rather than physical device DPI so the same screen geometry produces comparable logical control sizes across desktop and mobile displays.
@@ -364,31 +456,43 @@ The runtime reviewer SHALL derive UI scale from the available screen resolution 
 - **THEN** the reviewer preserves equivalent UI density and reflows controls without switching to a separate interaction model
 
 ### Requirement: Reviewer interaction deck remains bounded inside the usable screen
-The reviewer SHALL keep its interaction deck inside the runtime safe area, preserve the primary screen area for the 3D subject, keep all visible rows single-line, and adapt label density before allowing text or controls to expand the deck vertically.
+The reviewer SHALL keep its interaction deck inside the runtime safe area, preserve the primary screen area for the 3D subject, keep all visible rows single-line, and use stable Subject/Attachment grouping plus compact fixed A/M controls before allowing text or controls to expand the deck vertically.
 
-#### Scenario: Portrait controls wrap
+#### Scenario: Portrait controls would wrap
 - **WHEN** the available portrait width would otherwise force Focus controls to wrap
-- **THEN** visible Model, Socket, applicable Content/Pose rows, and the tool strip remain single-line, non-applicable rows are omitted, labels compact to a fitting density, and the deck does not exceed 25 percent of the usable panel height
+- **THEN** visible Subject rows, applicable Attachment rows, and tools remain single-line, table cells compact appropriately, and the deck does not exceed 25 percent of the usable panel height
 
 #### Scenario: Long review identity is presented
-- **WHEN** a model, socket, content, or pose value is longer than its available center field
-- **THEN** structural label compaction is applied where defined, then the value shrinks within its configured readable range before using single-line ellipsis and never increases deck height
+- **WHEN** a model, socket, content, root pose, or child pose identity exceeds its available table-cell width
+- **THEN** defined label compaction and single-line ellipsis are used without increasing deck height or reducing fixed A/M control space
 
-#### Scenario: Non-applicable row is encountered
-- **WHEN** Content has no selected authored socket or Pose has no selected model instance with authored poses
-- **THEN** the corresponding row is omitted and the deck contracts vertically without changing unrelated review state
+#### Scenario: Empty socket is selected
+- **WHEN** an authored Socket is selected with Empty Content
+- **THEN** child Pose is omitted while Model, root Pose, Socket, and Content remain stable and the deck does not repurpose another row
+
+#### Scenario: Assigned child has no poses
+- **WHEN** an authored Socket contains static assigned Content
+- **THEN** child Pose is omitted while the rest of Subject and Attachment layout remains stable
 
 #### Scenario: Landscape controls fit more densely
 - **WHEN** the same reviewer rotates to a supported landscape screen
-- **THEN** it expands toward the most readable label density that fits while preserving the same one-layer interaction model
+- **THEN** tables expose more neighboring choices while preserving the same one-layer Subject/Attachment interaction model
 
 #### Scenario: Device reserves edge insets
 - **WHEN** the runtime safe area reserves space on any screen edge
-- **THEN** actionable reviewer controls remain within the safe area without changing model, structural target, socket assignments, pose, camera, or row Auto state
+- **THEN** actionable reviewer controls remain inside the safe area without changing model, socket assignments, root pose, child pose, camera, or row A/M state
 
 #### Scenario: Device orientation changes at runtime
 - **WHEN** screen dimensions or safe-area geometry change while the reviewer is active
-- **THEN** the reviewer recomputes responsive density and text fitting without requiring scene recreation or resetting review state
+- **THEN** the reviewer recomputes table windows, status fitting, and deck geometry without requiring scene recreation or resetting review state
+
+#### Scenario: Portrait controls wrap
+- **WHEN** portrait width would otherwise force Focus controls to wrap
+- **THEN** the two-lane Subject/Attachment deck keeps applicable rows single-line, compacts table visibility rather than stacking another level, and remains within the existing usable-height budget
+
+#### Scenario: Non-applicable row is encountered
+- **WHEN** Content has no selected authored socket, root Pose has no authored root poses, or child Pose has no assigned pose-authored child
+- **THEN** only the non-applicable row is omitted while all unrelated Subject and Attachment rows retain their meaning and state
 
 ### Requirement: Reviewer treats static general models as first-class subjects
 A published general model with no pose profile SHALL remain fully selectable and inspectable in Focus mode using its baked assembly, measurements, camera, stage, lighting, shadow, and spatial reference. The reviewer SHALL not require or invent animation state for that subject.
@@ -467,23 +571,23 @@ Each authored root socket SHALL own one transient assignment selected from empty
 - **THEN** every per-socket choice is directly reachable without pre-generating or requiring traversal of the Cartesian product of complete compositions
 
 ### Requirement: Reviewer pose selection is model-instance local
-Pose selection in Focus SHALL target only the model instance selected by the structural target and SHALL preserve pose/playback state owned by other model instances.
+Focus SHALL expose root Pose as persistent root-instance state and child Pose as contextual assigned-child state. Changing either pose SHALL affect only that model instance, and selecting Socket or Content SHALL never repurpose the root Pose control.
 
 #### Scenario: Root pose changes
-- **WHEN** Root is selected and the user changes Pose
+- **WHEN** the user changes root Pose while Root or any authored Socket is the structural target
 - **THEN** only root-model playback changes and attached child playback remains unchanged
 
 #### Scenario: Child pose changes
-- **WHEN** a socket with assigned content is selected and the user changes Pose
+- **WHEN** a socket with assigned pose-authored Content is selected and the user changes child Pose
 - **THEN** only that child instance playback changes and root plus other child playback remains unchanged
 
 #### Scenario: Structural target changes
 - **WHEN** the user navigates from Root to a socket or between sockets
-- **THEN** existing pose/playback state on every already-created model instance is preserved
+- **THEN** root Pose remains visible and unchanged while existing playback state on every already-created model instance is preserved
 
 #### Scenario: Assigned child is replaced
 - **WHEN** one socket Content selection changes to a different child model
-- **THEN** the new child receives its own deterministic initial pose state while root and unrelated child pose/playback state remain unchanged
+- **THEN** the new child receives its own deterministic initial pose state while root Pose and unrelated child playback state remain unchanged
 
 ### Requirement: Reviewer composition depth is limited to root sockets
 The reviewer SHALL manipulate sockets declared on the selected root model only. Sockets declared by an attached child model SHALL NOT become recursively assignable until the shared provider supports hierarchical attachment parents.
@@ -497,62 +601,102 @@ The reviewer SHALL manipulate sockets declared on the selected root model only. 
 - **THEN** the reviewer derives a new structural target set only from that new root model's declared parent sockets
 
 ### Requirement: Reviewer control labels adapt to measured available width
-The reviewer SHALL choose label density from the actual resolved control/deck width rather than fixed screen-size breakpoints, preferring the most descriptive label set that fits without wrapping or reducing required value/tap space.
+The reviewer SHALL choose table-label density from actual resolved width while reserving fixed space for row keys and one-character A/M state controls. Model, Socket, Content, root Pose, and child Pose labels MAY compact, but Auto/Manual SHALL always render as `A`/`M`; tools SHALL use the most descriptive labels that fit without wrapping or reducing required table/tap space.
 
-#### Scenario: Full labels fit
-- **WHEN** the resolved deck and tool-strip widths can contain the full human-readable label set
-- **THEN** row labels use words such as Model, Socket, Content, and Pose, Manual/Auto controls use descriptive state labels, and tools use Grid, Orthographic/Perspective, Reference, and Fit
+#### Scenario: Full row labels fit
+- **WHEN** the resolved deck can contain descriptive row keys without reducing useful table space
+- **THEN** row keys MAY use words such as Model, Socket, Content, and Pose while A/M controls remain single-character
 
-#### Scenario: Compact labels fit but full labels do not
-- **WHEN** the full label set does not fit but the compact label set does
-- **THEN** the reviewer uses stable abbreviations such as M/S/C/P, Ortho/Persp, Ref, and compact Manual/Auto states while preserving the same controls and selections
+#### Scenario: Compact row labels are needed
+- **WHEN** descriptive row keys reduce useful table width
+- **THEN** the reviewer uses stable abbreviations such as M, P, S, C, and CP while preserving the same controls and selections
 
-#### Scenario: Only tight labels fit
-- **WHEN** neither full nor compact labels fit within the measured width
-- **THEN** the reviewer uses its tight single-character labels such as M/S/C/P, G, O/P, R, F, and A/- without wrapping controls
+#### Scenario: Tool labels fit
+- **WHEN** the tool strip has sufficient resolved width
+- **THEN** tools use the most descriptive fitting labels such as Grid, Orthographic/Perspective, Reference, and Fit
+
+#### Scenario: Tool labels require compaction
+- **WHEN** descriptive tool labels do not fit
+- **THEN** the reviewer compacts only tool labels toward G, O/P, R, and F without changing A/M controls or shrinking choice tables unnecessarily
 
 #### Scenario: Stateful label width is evaluated
-- **WHEN** a control can display multiple state labels such as Orthographic/Perspective
+- **WHEN** a tool can display multiple state labels such as Orthographic/Perspective
 - **THEN** density selection reserves width for the widest label in that density so changing state does not unexpectedly change layout density
 
 #### Scenario: Width increases again
-- **WHEN** available width grows after previously requiring compact or tight labels
-- **THEN** the reviewer upgrades to the most descriptive density that now fits without requiring a scene reload
+- **WHEN** available width grows after previously requiring compact labels
+- **THEN** the reviewer upgrades row/tool labels to the most descriptive density that fits while retaining A/M controls and current selections
 
 #### Scenario: Ordinary frame updates occur
 - **WHEN** resolved geometry, visible controls, language/font inputs, and relevant display state are unchanged
 - **THEN** the reviewer does not remeasure or recompute responsive label density during ordinary per-frame review updates
 
-### Requirement: Socket and Content selectors preserve authoritative identity
-Socket and Content selectors SHALL expose the complete reachable choice set while allowing their closed-state display text to become more compact without changing the selected authored identity.
+#### Scenario: Full labels fit
+- **WHEN** descriptive row/tool labels fit without reducing required table or tap space
+- **THEN** the reviewer may use the most descriptive row and tool labels while every Auto/Manual state control remains fixed as A/M
 
-#### Scenario: Socket selector opens
-- **WHEN** the user opens the Socket selector
-- **THEN** Root and every authored root socket are available directly using their authoritative identities
+#### Scenario: Compact labels fit but full labels do not
+- **WHEN** descriptive labels do not fit but compact labels do
+- **THEN** the reviewer compacts row keys and tools while keeping A/M fixed and preserving the same tables and selections
+
+#### Scenario: Only tight labels fit
+- **WHEN** only the tightest label set fits the measured deck width
+- **THEN** the reviewer uses M/P/S/C/CP and compact G/O-or-P/R/F tool labels while A/M remains unchanged and controls do not wrap
+
+### Requirement: Socket and Content selectors preserve authoritative identity
+Socket and Content tables SHALL expose the complete reachable choice set while allowing compact display labels. Socket table labels and viewport beacons MAY shorten authored frames for readability, but table selection, beacon selection, assignment state, and exact child-model/child-anchor pairing SHALL remain keyed by authoritative identities.
+
+#### Scenario: Socket table is reviewed
+- **WHEN** the user reviews the Socket table
+- **THEN** Root and every authored root socket are directly reachable in deterministic order using their authoritative identities
 
 #### Scenario: Socket label needs compaction
-- **WHEN** the selected socket frame is too long for the closed selector at the current density
-- **THEN** the reviewer MAY omit known structural prefixes and compact side tokens for display while preserving the complete authored frame in selector choices and descriptive metadata
+- **WHEN** a socket identity such as `Equip.Hand.Right.0` is too long for a table cell or viewport beacon
+- **THEN** the reviewer MAY display a compact label such as `Hand.R` while preserving the complete authored frame in review state and descriptive metadata
 
-#### Scenario: Content selector opens
-- **WHEN** the user opens the Content selector for an authored root socket
-- **THEN** empty plus every compatible child-model/child-anchor pairing remains directly reachable
+#### Scenario: Viewport beacon is activated
+- **WHEN** the user taps or clicks a socket beacon
+- **THEN** the same authoritative Socket selection used by the Socket table becomes selected and the table scrolls that socket into view
+
+#### Scenario: Socket table cell is activated
+- **WHEN** the user selects an authored Socket cell
+- **THEN** the matching viewport beacon becomes selected using the same authoritative socket frame
+
+#### Scenario: Content table is reviewed
+- **WHEN** the user reviews Content for an authored root socket
+- **THEN** Empty plus every compatible child-model/child-anchor pairing remains directly reachable and non-empty choices show the child model visually
 
 #### Scenario: Content choice has one compatible anchor
 - **WHEN** a child model appears only once in the selected socket's compatible choice set
-- **THEN** the closed/display choice MAY show only the child model identity while retaining the exact anchor internally
+- **THEN** its visual cell MAY emphasize the model preview and short model identity while retaining the exact anchor internally
 
 #### Scenario: Content choice needs disambiguation
 - **WHEN** one child model contributes multiple compatible anchors to the selected socket
-- **THEN** each choice remains distinct and its display includes enough anchor identity to distinguish the alternatives
+- **THEN** each visual cell remains distinct and its secondary display includes enough anchor identity to distinguish the alternatives
+
+#### Scenario: Table contains many choices
+- **WHEN** Socket or Content exposes more choices than fit horizontally in the available row width
+- **THEN** the table remains bounded to the usable deck area and provides horizontal scrolling without expanding deck height
+
+#### Scenario: Root-only model is inspected
+- **WHEN** the selected root model declares no authored root sockets
+- **THEN** Socket still exposes Root as structural-monitoring evidence, no socket beacons are fabricated, and Content remains non-applicable
+
+#### Scenario: Socket selector opens
+- **WHEN** the user reviews the Socket table
+- **THEN** Root and every authored root socket remain directly reachable in deterministic order using authoritative identities
+
+#### Scenario: Content selector opens
+- **WHEN** the user reviews Content for an authored root socket
+- **THEN** Empty plus every compatible child-model/child-anchor pairing remains directly reachable and non-empty choices remain visual
 
 #### Scenario: Selector popover is dismissed
-- **WHEN** the user selects a value or dismisses a selector
-- **THEN** the transient selector closes back into the same bottom deck and does not create a persistent nested reviewer surface
+- **WHEN** the user completes or abandons direct Socket or Content navigation
+- **THEN** the reviewer remains in the same flat deck because navigation uses persistent horizontal tables and no popover, dialog, or nested surface is opened
 
 #### Scenario: Selector contains many choices
-- **WHEN** the available Socket or Content choice list is taller than the usable selector area
-- **THEN** the transient selector remains bounded to the usable panel area and provides scrolling without expanding the bottom deck
+- **WHEN** Socket or Content exposes more choices than fit in its lane width
+- **THEN** the table remains bounded to that lane and provides horizontal scrolling without expanding deck height
 
 ### Requirement: Reviewer applies resolved owned-part references for selected socket content
 When a root-socket content assignment includes validated owned-part references, the reviewer SHALL apply those references through the same provider Composite that owns the attachment and SHALL not create separate visual-model identities for the referenced parts.
@@ -591,3 +735,80 @@ Changing one socket's selected child SHALL publish the new attachment/reference 
 - **THEN** the choice remains available through ordinary attachment compatibility
 - **AND** the reviewer applies only the resolved references whose target frames exist on that child
 - **AND** unmatched root-owned parts remain on their authored hierarchy
+
+### Requirement: Visual choice rendering remains bounded for large catalogs
+The reviewer SHALL bound live visual-preview resources independently from total Model or Content choice count, so a large catalog does not require one live 3D renderer or render target per logical choice.
+
+#### Scenario: Large Model catalog is opened
+- **WHEN** the reviewer exposes hundreds of Model choices
+- **THEN** only a bounded visible/overscan set of visual cells owns active preview-rendering resources while every logical model remains reachable by horizontal scrolling and stepping
+
+#### Scenario: Large Content inventory is opened
+- **WHEN** a socket has many compatible Content choices
+- **THEN** visual preview resources are recycled as cells enter and leave the visible strip instead of growing with total compatible choice count
+
+#### Scenario: Visual cell is recycled
+- **WHEN** a recycled Model or Content cell is rebound to another model identity
+- **THEN** its visual preview updates to that exact baked model before being treated as ready while selection remains keyed by authoritative identity rather than cell object identity
+
+#### Scenario: Ordinary review frame occurs
+- **WHEN** strip visibility, scroll window, and bound choice identities have not changed
+- **THEN** the reviewer performs no repeated thumbnail rebuild, choice-list rebuild, or text measurement solely because another frame elapsed
+
+### Requirement: Focus exposes spatial socket beacons
+Focus SHALL project authored root sockets from their current animated world transforms into a non-modal viewport beacon overlay. The selected socket SHALL remain spatially identifiable without obscuring the model, and beacon interaction SHALL synchronize with Socket selection without taking ownership of camera drag gestures.
+
+#### Scenario: Focus model has authored sockets
+- **WHEN** Focus displays a root model with authored sockets
+- **THEN** each authored root socket has a marker at its current projected animated socket position while Root itself has no fabricated spatial marker
+
+#### Scenario: Socket is selected
+- **WHEN** an authored Socket becomes selected from the table or viewport
+- **THEN** its beacon receives stronger selected emphasis, its compact label is visible, and a one-shot locate pulse draws attention without continuous animation
+
+#### Scenario: Few sockets are visible
+- **WHEN** projected socket density is low enough for labels to remain readable
+- **THEN** the reviewer MAY show compact labels for all visible socket markers
+
+#### Scenario: Many sockets are visible
+- **WHEN** projected socket labels would materially overlap or obscure the model
+- **THEN** unselected sockets degrade to markers while the selected socket retains its compact label
+
+#### Scenario: Socket labels overlap
+- **WHEN** two or more visible socket labels would overlap
+- **THEN** label positions MAY be displaced or connected by short leader lines while each socket marker remains at its true projected position
+
+#### Scenario: Selected socket is outside the viewport
+- **WHEN** the selected authored socket projects off-screen or outside the usable viewport
+- **THEN** the reviewer shows a compact edge locator indicating the selected socket's direction instead of silently losing spatial feedback
+
+#### Scenario: Socket moves during root animation
+- **WHEN** root pose playback changes an authored socket's world transform
+- **THEN** its beacon follows the current animated socket position without changing the authored socket identity
+
+#### Scenario: User drags from near a beacon
+- **WHEN** pointer movement exceeds the viewport tap tolerance near a socket marker
+- **THEN** the gesture remains camera interaction and does not change Socket selection
+
+#### Scenario: Reference display is disabled
+- **WHEN** the user disables the world Reference overlay in Focus
+- **THEN** socket beacons remain available because they represent model structure rather than measurement/reference geometry
+
+### Requirement: Focus status panel remains geometrically stable
+The Focus status panel SHALL use a layout-determined width that is independent from current label text. Status values SHALL auto-fit within bounded single-line slots only when value or slot geometry changes, so model/socket/metric changes do not resize the panel or trigger per-frame text measurement.
+
+#### Scenario: Focus status values change
+- **WHEN** model, inspected instance, dimensions, VPU, triangle count, or facing text changes
+- **THEN** the outer Focus status panel keeps the same resolved width for the current layout while affected labels fit within their existing slots
+
+#### Scenario: Status value is too long
+- **WHEN** a status value does not fit its slot at the preferred font size
+- **THEN** only that value shrinks to its readable minimum before single-line ellipsis and neighboring slots keep stable geometry
+
+#### Scenario: Available width changes
+- **WHEN** safe area, panel width, or orientation changes
+- **THEN** the status panel recomputes its bounded layout width and label fitting without resetting review state
+
+#### Scenario: Ordinary frame updates occur
+- **WHEN** status values and resolved slot geometry are unchanged
+- **THEN** the reviewer does not repeat status text measurement or alter status-panel width solely because another frame elapsed

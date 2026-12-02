@@ -402,32 +402,6 @@
     color: rgb(239, 242, 245);
 }
 
-.selector-field {
-    flex-grow: 1;
-    min-width: 0;
-    height: 30px;
-    min-height: 30px;
-    margin-left: 2px;
-    margin-right: 2px;
-    font-size: 15px;
-    color: rgb(239, 242, 245);
-}
-
-.selector-field > .unity-base-field__input {
-    min-height: 30px;
-    background-color: rgba(43, 48, 55, 0.72);
-    border-top-left-radius: 5px;
-    border-top-right-radius: 5px;
-    border-bottom-left-radius: 5px;
-    border-bottom-right-radius: 5px;
-}
-
-.selector-field .unity-base-popup-field__text {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .row-position {
     width: 42px;
     min-width: 42px;
@@ -485,4 +459,375 @@
     min-height: 28px;
     font-size: 13px;
     -unity-font-style: bold;
+}
+
+
+/* Flat horizontal choice strips used by Focus review. */
+.visual-choice-row {
+    height: 54px;
+    min-height: 54px;
+}
+
+.text-choice-row {
+    height: 32px;
+    min-height: 32px;
+}
+
+.choice-strip {
+    flex-grow: 1;
+    min-width: 0;
+    margin-left: 2px;
+    margin-right: 2px;
+    overflow: hidden;
+}
+
+.visual-choice-strip {
+    height: 52px;
+    min-height: 52px;
+}
+
+.text-choice-strip {
+    height: 30px;
+    min-height: 30px;
+}
+
+.choice-scroll,
+.choice-scroll > .unity-scroll-view__content-viewport,
+.choice-canvas {
+    height: 100%;
+    min-height: 0;
+}
+
+.choice-scroll > .unity-scroll-view__content-viewport {
+    overflow: hidden;
+}
+
+.choice-canvas {
+    position: relative;
+}
+
+.choice-cell {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 3px;
+    padding-right: 3px;
+    padding-top: 1px;
+    padding-bottom: 1px;
+    background-color: rgba(43, 48, 55, 0.72);
+    color: rgb(239, 242, 245);
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    border-bottom-left-radius: 5px;
+    border-bottom-right-radius: 5px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(90, 98, 108, 0.55);
+    border-right-color: rgba(90, 98, 108, 0.55);
+    border-top-color: rgba(90, 98, 108, 0.55);
+    border-bottom-color: rgba(90, 98, 108, 0.55);
+}
+
+.choice-cell.selected {
+    background-color: rgb(73, 88, 104);
+    border-left-width: 2px;
+    border-right-width: 2px;
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    border-left-color: rgb(214, 224, 235);
+    border-right-color: rgb(214, 224, 235);
+    border-top-color: rgb(214, 224, 235);
+    border-bottom-color: rgb(214, 224, 235);
+}
+
+.choice-cell-visual {
+    height: 50px;
+    min-height: 50px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.choice-thumbnail {
+    width: 100%;
+    height: 31px;
+    min-height: 31px;
+    flex-grow: 0;
+}
+
+.choice-cell-text {
+    height: 28px;
+    min-height: 28px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.choice-label,
+.choice-secondary {
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-center;
+}
+
+.choice-label {
+    height: 13px;
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.choice-cell-text > .choice-label {
+    height: 18px;
+    font-size: 12px;
+}
+
+.choice-secondary {
+    height: 9px;
+    font-size: 9px;
+    color: rgb(170, 178, 187);
+}
+
+
+/* Focus deck redesign: stable two-lane review surface. */
+.viewport-status {
+    width: 320px;
+    min-width: 240px;
+    max-width: 320px;
+}
+
+.status-heading {
+    width: 100%;
+    height: 18px;
+    min-height: 18px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.status-position {
+    color: rgb(170, 178, 187);
+    font-size: 11px;
+    -unity-text-align: middle-right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.reference-metrics {
+    width: 100%;
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+.metric {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-right: 4px;
+}
+
+.metric-size {
+    flex-grow: 1;
+}
+
+.metric-vpu {
+    width: 48px;
+}
+
+.metric-tris {
+    width: 74px;
+}
+
+.metric-facing {
+    width: 64px;
+    margin-right: 0;
+}
+
+.focus-lanes {
+    flex-direction: row;
+    width: 100%;
+    min-width: 0;
+    align-items: flex-start;
+}
+
+.focus-lane {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.subject-lane {
+    margin-right: 3px;
+    padding-right: 3px;
+}
+
+.attachment-lane {
+    margin-left: 3px;
+    padding-left: 5px;
+    border-left-width: 1px;
+    border-left-color: rgba(120, 130, 142, 0.28);
+}
+
+.visual-choice-row {
+    height: 48px;
+    min-height: 48px;
+}
+
+.visual-choice-strip {
+    height: 46px;
+    min-height: 46px;
+}
+
+.choice-cell-visual {
+    height: 44px;
+    min-height: 44px;
+}
+
+.choice-thumbnail {
+    height: 27px;
+    min-height: 27px;
+}
+
+.text-choice-row {
+    height: 28px;
+    min-height: 28px;
+}
+
+.text-choice-strip {
+    height: 26px;
+    min-height: 26px;
+}
+
+.choice-cell-text {
+    height: 24px;
+    min-height: 24px;
+}
+
+.mode-button {
+    width: 28px;
+    min-width: 28px;
+    height: 26px;
+    min-height: 26px;
+    font-size: 12px;
+}
+
+.row-key {
+    width: 22px;
+    min-width: 22px;
+    font-size: 12px;
+}
+
+.tool-strip {
+    height: 24px;
+    min-height: 24px;
+    margin-top: 2px;
+}
+
+.compact-tool-button {
+    height: 24px;
+    min-height: 24px;
+}
+
+.socket-beacon-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.socket-beacon {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    margin-top: -6px;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+    background-color: rgba(210, 219, 229, 0.72);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(20, 24, 30, 0.9);
+    border-right-color: rgba(20, 24, 30, 0.9);
+    border-top-color: rgba(20, 24, 30, 0.9);
+    border-bottom-color: rgba(20, 24, 30, 0.9);
+}
+
+.socket-beacon.selected {
+    width: 16px;
+    height: 16px;
+    margin-left: -8px;
+    margin-top: -8px;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    background-color: rgb(255, 255, 255);
+    border-left-width: 2px;
+    border-right-width: 2px;
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    border-left-color: rgb(120, 190, 255);
+    border-right-color: rgb(120, 190, 255);
+    border-top-color: rgb(120, 190, 255);
+    border-bottom-color: rgb(120, 190, 255);
+}
+
+.socket-beacon.locate {
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
+    margin-top: -11px;
+    border-top-left-radius: 11px;
+    border-top-right-radius: 11px;
+    border-bottom-left-radius: 11px;
+    border-bottom-right-radius: 11px;
+}
+
+.socket-beacon-label {
+    position: absolute;
+    height: 18px;
+    min-width: 48px;
+    max-width: 110px;
+    padding-left: 4px;
+    padding-right: 4px;
+    background-color: rgba(18, 21, 25, 0.82);
+    color: rgb(239, 242, 245);
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.socket-edge-locator {
+    position: absolute;
+    height: 20px;
+    min-width: 52px;
+    max-width: 118px;
+    padding-left: 5px;
+    padding-right: 5px;
+    background-color: rgba(18, 21, 25, 0.90);
+    color: rgb(239, 242, 245);
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    border-bottom-left-radius: 5px;
+    border-bottom-right-radius: 5px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
 }

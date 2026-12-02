@@ -593,7 +593,7 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void ReviewerUxmlContainsAllRequiredRuntimeControls()
+        public void ReviewerUxmlContainsTwoLaneArrowFreeFocusControls()
         {
             VisualTreeAsset tree =
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
@@ -601,10 +601,38 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.That(tree, Is.Not.Null);
             TemplateContainer root = tree.CloneTree();
             VisualElement deck =
-                root.Q<VisualElement>(
-                    "bottom-interaction-deck");
+                root.Q<VisualElement>("bottom-interaction-deck");
+            VisualElement subject =
+                root.Q<VisualElement>("subject-lane");
+            VisualElement attachment =
+                root.Q<VisualElement>("attachment-lane");
             Assert.That(deck, Is.Not.Null);
+            Assert.That(subject, Is.Not.Null);
+            Assert.That(attachment, Is.Not.Null);
+            AssertInside(subject, deck, "subject-lane");
+            AssertInside(attachment, deck, "attachment-lane");
+
             string[] buttons =
+            {
+                "model-auto",
+                "root-pose-auto",
+                "socket-auto",
+                "content-auto",
+                "child-pose-auto",
+                "projection",
+                "reference",
+                "fit",
+                "grid",
+                "focus"
+            };
+            foreach (string name in buttons)
+            {
+                Button button = root.Q<Button>(name);
+                Assert.That(button, Is.Not.Null, name);
+                AssertInside(button, deck, name);
+            }
+
+            string[] removedArrows =
             {
                 "previous-model",
                 "next-model",
@@ -613,88 +641,61 @@ namespace VoxelStore.Preview.Editor.Tests
                 "previous-content",
                 "next-content",
                 "previous-pose",
-                "next-pose",
-                "model-auto",
-                "socket-auto",
-                "content-auto",
-                "pose-auto",
-                "projection",
-                "reference",
-                "fit",
-                "grid"
+                "next-pose"
             };
-            foreach (string name in buttons)
-            {
-                Button button =
-                    root.Q<Button>(name);
-                Assert.That(
-                    button,
-                    Is.Not.Null,
-                    name);
-                AssertInside(
-                    button,
-                    deck,
-                    name);
-            }
+            foreach (string name in removedArrows)
+                Assert.That(root.Q<Button>(name), Is.Null, name);
+
+            AssertInside(
+                root.Q<VisualElement>("model-strip"),
+                subject,
+                "model-strip");
+            AssertInside(
+                root.Q<VisualElement>("root-pose-strip"),
+                subject,
+                "root-pose-strip");
+            AssertInside(
+                root.Q<VisualElement>("socket-strip"),
+                attachment,
+                "socket-strip");
+            AssertInside(
+                root.Q<VisualElement>("content-strip"),
+                attachment,
+                "content-strip");
+            AssertInside(
+                root.Q<VisualElement>("child-pose-strip"),
+                attachment,
+                "child-pose-strip");
+
             Assert.That(
-                root.Query<Toggle>().ToList(),
+                root.Query<DropdownField>().ToList(),
                 Is.Empty,
-                "Compact Focus controls must not introduce detached toggle rows.");
+                "Focus navigation must remain flat and table-based.");
+            Assert.That(root.Q<Label>("model-navigation-position"), Is.Null);
+            Assert.That(root.Q<VisualElement>("pose-row"), Is.Null);
+
+            VisualElement beaconOverlay =
+                root.Q<VisualElement>("socket-beacon-overlay");
+            Assert.That(beaconOverlay, Is.Not.Null);
             Assert.That(
-                deck.Q<DropdownField>("model-selector"),
-                Is.Not.Null);
-            Assert.That(
-                deck.Q<DropdownField>("socket-selector"),
-                Is.Not.Null);
-            Assert.That(
-                deck.Q<DropdownField>("content-selector"),
-                Is.Not.Null);
-            Assert.That(
-                deck.Q<DropdownField>("pose-selector"),
-                Is.Not.Null);
-            Assert.That(root.Q<Label>("model-navigation-current"), Is.Null);
-            Assert.That(root.Q<Label>("pose-name"), Is.Null);
-            Assert.That(
-                deck.Q<VisualElement>("tool-strip"),
-                Is.Not.Null);
-            Assert.That(
-                root.Q<Label>("model-size"),
-                Is.Not.Null);
-            Assert.That(
-                root.Q<Label>("model-vpu"),
-                Is.Not.Null);
-            Assert.That(
-                root.Q<Label>("model-tris"),
-                Is.Not.Null);
-            Assert.That(
-                root.Q<Label>("model-facing"),
-                Is.Not.Null);
-            Assert.That(
-                root.Q<VisualElement>("reference-overlay"),
-                Is.Not.Null);
-            Assert.That(
-                root.Q<VisualElement>("orientation-compass"),
-                Is.Not.Null);
-            Assert.That(
-                root.Q<VisualElement>("ruler-labels"),
-                Is.Not.Null);
-            Assert.That(
-                root.Q<VisualElement>(
-                    "viewport-status")
-                    .pickingMode,
+                beaconOverlay.pickingMode,
                 Is.EqualTo(PickingMode.Ignore));
+
+            VisualElement status =
+                root.Q<VisualElement>("viewport-status");
+            Assert.That(status, Is.Not.Null);
+            Assert.That(status.pickingMode, Is.EqualTo(PickingMode.Ignore));
+            Assert.That(root.Q<Label>("model-position"), Is.Not.Null);
+            Assert.That(root.Q<Label>("model-size"), Is.Not.Null);
+            Assert.That(root.Q<Label>("model-vpu"), Is.Not.Null);
+            Assert.That(root.Q<Label>("model-tris"), Is.Not.Null);
+            Assert.That(root.Q<Label>("model-facing"), Is.Not.Null);
+
+            Assert.That(root.Query<Toggle>().ToList(), Is.Empty);
             Assert.That(
-                root.Query<Button>()
-                    .ToList()
-                    .Count,
-                Is.EqualTo(
-                    deck.Query<Button>()
-                        .ToList()
-                        .Count),
-                "Every explicit button must live inside the bottom interaction deck.");
-            Assert.That(
-                root.Query<Toggle>().ToList().Count,
-                Is.EqualTo(0));
+                root.Query<Button>().ToList().Count,
+                Is.EqualTo(deck.Query<Button>().ToList().Count),
+                "Every explicit button must live inside the bottom deck.");
         }
 
         [Test]
@@ -717,70 +718,36 @@ namespace VoxelStore.Preview.Editor.Tests
 
             Assert.AreEqual(1, decks.Count);
             Assert.AreEqual(1, statuses.Count);
-            AssertInside(
-                root.Q<Button>("previous-model"),
-                decks[0],
-                "previous-model");
             Assert.IsFalse(
-                IsInside(
-                    statuses[0],
-                    decks[0]),
-                "Viewport status must remain outside the bottom interaction deck.");
+                IsInside(statuses[0], decks[0]),
+                "Viewport status must remain outside the bottom deck.");
             Assert.AreEqual(
                 1,
-                root.Query<VisualElement>(
-                        "grid-controls")
-                    .ToList()
-                    .Count);
+                root.Query<VisualElement>("grid-controls")
+                    .ToList().Count);
             Assert.AreEqual(
                 1,
-                root.Query<VisualElement>(
-                        "focus-controls")
-                    .ToList()
-                    .Count);
-            AssertInside(
-                root.Q<Button>("focus"),
-                decks[0],
-                "focus");
-            AssertInside(
-                root.Q<Button>("grid"),
-                decks[0],
-                "grid");
-            AssertInside(
-                root.Q<DropdownField>("model-selector"),
-                decks[0],
-                "model-selector");
-            AssertInside(
-                root.Q<DropdownField>("socket-selector"),
-                decks[0],
-                "socket-selector");
-            AssertInside(
-                root.Q<DropdownField>("content-selector"),
-                decks[0],
-                "content-selector");
-            AssertInside(
-                root.Q<DropdownField>("pose-selector"),
-                decks[0],
-                "pose-selector");
-            AssertInside(
-                root.Q<Button>("previous-socket"),
-                decks[0],
-                "previous-socket");
-            AssertInside(
-                root.Q<Button>("next-socket"),
-                decks[0],
-                "next-socket");
-            AssertInside(
-                root.Q<Button>("previous-content"),
-                decks[0],
-                "previous-content");
-            AssertInside(
-                root.Q<Button>("next-content"),
-                decks[0],
-                "next-content");
+                root.Query<VisualElement>("focus-controls")
+                    .ToList().Count);
+            Assert.AreEqual(
+                1,
+                root.Query<VisualElement>("focus-lanes")
+                    .ToList().Count);
+            Assert.AreEqual(
+                1,
+                root.Query<VisualElement>("subject-lane")
+                    .ToList().Count);
+            Assert.AreEqual(
+                1,
+                root.Query<VisualElement>("attachment-lane")
+                    .ToList().Count);
             Assert.AreEqual(
                 1,
                 root.Query<VisualElement>("model-row")
+                    .ToList().Count);
+            Assert.AreEqual(
+                1,
+                root.Query<VisualElement>("root-pose-row")
                     .ToList().Count);
             Assert.AreEqual(
                 1,
@@ -792,7 +759,7 @@ namespace VoxelStore.Preview.Editor.Tests
                     .ToList().Count);
             Assert.AreEqual(
                 1,
-                root.Query<VisualElement>("pose-row")
+                root.Query<VisualElement>("child-pose-row")
                     .ToList().Count);
             Assert.AreEqual(
                 1,
@@ -801,44 +768,61 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void ReviewerSelectorsRetainLongAuthoritativeChoiceInventories()
+        public void ReviewerChoiceTablesUseVisualAndTextPresentations()
         {
             VisualTreeAsset tree =
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
                     VoxelPreviewPaths.Ui);
             Assert.That(tree, Is.Not.Null);
             TemplateContainer root = tree.CloneTree();
-            DropdownField socket =
-                root.Q<DropdownField>("socket-selector");
-            DropdownField content =
-                root.Q<DropdownField>("content-selector");
+
+            VisualElement model =
+                root.Q<VisualElement>("model-strip");
+            VisualElement rootPose =
+                root.Q<VisualElement>("root-pose-strip");
+            VisualElement socket =
+                root.Q<VisualElement>("socket-strip");
+            VisualElement content =
+                root.Q<VisualElement>("content-strip");
+            VisualElement childPose =
+                root.Q<VisualElement>("child-pose-strip");
+
+            Assert.That(model, Is.Not.Null);
+            Assert.That(rootPose, Is.Not.Null);
             Assert.That(socket, Is.Not.Null);
             Assert.That(content, Is.Not.Null);
+            Assert.That(childPose, Is.Not.Null);
+            Assert.IsTrue(
+                model.ClassListContains("visual-choice-strip"));
+            Assert.IsTrue(
+                content.ClassListContains("visual-choice-strip"));
+            Assert.IsTrue(
+                rootPose.ClassListContains("text-choice-strip"));
+            Assert.IsTrue(
+                socket.ClassListContains("text-choice-strip"));
+            Assert.IsTrue(
+                childPose.ClassListContains("text-choice-strip"));
+            Assert.That(root.Query<DropdownField>().ToList(), Is.Empty);
 
-            var socketChoices = new List<string>(128);
-            var contentChoices = new List<string>(192);
-            for (int i = 0; i < 128; i++)
-                socketChoices.Add(
-                    "Socket.Namespace.VeryLongStructuralTarget." + i);
-            for (int i = 0; i < 192; i++)
-                contentChoices.Add(
-                    "model.catalog.long-child-" + i + " · Anchor." + i);
-
-            socket.choices = socketChoices;
-            content.choices = contentChoices;
-            socket.SetValueWithoutNotify(socketChoices[127]);
-            content.SetValueWithoutNotify(contentChoices[191]);
-
-            Assert.AreEqual(128, socket.choices.Count);
-            Assert.AreEqual(192, content.choices.Count);
-            Assert.AreEqual(socketChoices[127], socket.value);
-            Assert.AreEqual(contentChoices[191], content.value);
-            Assert.IsTrue(socket.ClassListContains("selector-field"));
-            Assert.IsTrue(content.ClassListContains("selector-field"));
+            foreach (string name in new[]
+                     {
+                         "model-auto",
+                         "root-pose-auto",
+                         "socket-auto",
+                         "content-auto",
+                         "child-pose-auto"
+                     })
+            {
+                string text = root.Q<Button>(name).text;
+                Assert.That(
+                    text == "A" || text == "M",
+                    Is.True,
+                    name + " must reserve fixed A/M width.");
+            }
         }
 
         [Test]
-        public void ReviewerUssConstrainsInteractionDeckWidth()
+        public void ReviewerUssDefinesTwoLaneDeckStableStatusAndSocketBeacons()
         {
             string uss = File.ReadAllText(
                 "Assets/Preview/Runtime/UI/VoxelPreview.uss");
@@ -849,10 +833,22 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains(
                 "max-width: 820px;",
                 uss);
-            StringAssert.Contains(".selector-field", uss);
-            StringAssert.Contains("height: 32px;", uss);
+            StringAssert.Contains(".focus-lanes", uss);
+            StringAssert.Contains(".focus-lane", uss);
+            StringAssert.Contains(".attachment-lane", uss);
+            StringAssert.Contains(".visual-choice-strip", uss);
+            StringAssert.Contains(".text-choice-strip", uss);
+            StringAssert.Contains(".choice-cell-visual", uss);
+            StringAssert.Contains(".choice-thumbnail", uss);
+            StringAssert.Contains(".choice-cell.selected", uss);
+            StringAssert.Contains(".socket-beacon-overlay", uss);
+            StringAssert.Contains(".socket-beacon.selected", uss);
+            StringAssert.Contains(".socket-edge-locator", uss);
+            StringAssert.Contains("width: 320px;", uss);
+            StringAssert.Contains("height: 48px;", uss);
             StringAssert.Contains("white-space: nowrap;", uss);
             StringAssert.Contains("text-overflow: ellipsis;", uss);
+            StringAssert.DoesNotContain(".selector-field", uss);
         }
 
         [Test]

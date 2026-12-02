@@ -158,7 +158,8 @@ namespace VoxelStore.Preview.Editor
                 ValidateUi(controller, document);
                 ValidateResponsiveSteadyState(controller);
                 ValidateResponsivePolicyCoverage(controller, document);
-                ValidateLongSelectorInventory(document);
+                ValidateLongSelectorInventory(controller, document);
+                ValidateRootOnlySocketMonitoring(controller, document);
                 ValidateSpatialReference(controller, document);
                 ValidateGameStage(controller);
                 world.SubmitNow();
@@ -305,28 +306,59 @@ namespace VoxelStore.Preview.Editor
                     "Voxel Preview Focus UIDocument has no PanelSettings and cannot render.");
             }
 
-            VisualElement root =
-                document.rootVisualElement;
+            VisualElement root = document.rootVisualElement;
             if (root.panel == null)
             {
                 throw new InvalidOperationException(
                     "Voxel Preview Focus UI tree is not attached to a runtime panel.");
             }
+
             VisualElement deck =
-                root.Q<VisualElement>(
-                    "bottom-interaction-deck");
+                root.Q<VisualElement>("bottom-interaction-deck");
             VisualElement viewportStatus =
-                root.Q<VisualElement>(
-                    "viewport-status");
+                root.Q<VisualElement>("viewport-status");
+            VisualElement subjectLane =
+                deck?.Q<VisualElement>("subject-lane");
+            VisualElement attachmentLane =
+                deck?.Q<VisualElement>("attachment-lane");
+            VisualElement beaconOverlay =
+                root.Q<VisualElement>("socket-beacon-overlay");
             if (deck == null ||
                 viewportStatus == null ||
-                viewportStatus.pickingMode !=
-                PickingMode.Ignore)
+                viewportStatus.pickingMode != PickingMode.Ignore ||
+                subjectLane == null ||
+                attachmentLane == null ||
+                beaconOverlay == null ||
+                beaconOverlay.pickingMode != PickingMode.Ignore)
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus passive viewport or bottom interaction deck is missing.");
+                    "Voxel Preview Focus two-lane deck, passive status, or socket overlay is missing.");
             }
+
             string[] buttons =
+            {
+                "model-auto",
+                "root-pose-auto",
+                "socket-auto",
+                "content-auto",
+                "child-pose-auto",
+                "projection",
+                "reference",
+                "fit",
+                "grid"
+            };
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                Button button = root.Q<Button>(buttons[i]);
+                if (button == null || !IsInside(button, deck))
+                {
+                    throw new InvalidOperationException(
+                        "Voxel Preview Focus action is missing or escaped the bottom deck: " +
+                        buttons[i]);
+                }
+            }
+
+            string[] removedArrows =
             {
                 "previous-model",
                 "next-model",
@@ -335,79 +367,62 @@ namespace VoxelStore.Preview.Editor
                 "previous-content",
                 "next-content",
                 "previous-pose",
-                "next-pose",
-                "model-auto",
-                "socket-auto",
-                "content-auto",
-                "pose-auto",
-                "projection",
-                "reference",
-                "fit",
-                "grid"
+                "next-pose"
             };
-            for (int i = 0; i < buttons.Length; i++)
+            for (int i = 0; i < removedArrows.Length; i++)
             {
-                Button button =
-                    root.Q<Button>(buttons[i]);
-                if (button == null)
+                if (root.Q<Button>(removedArrows[i]) != null)
                 {
                     throw new InvalidOperationException(
-                        "Voxel Preview Focus UI is missing button: " +
-                        buttons[i]);
-                }
-                if (!IsInside(button, deck))
-                {
-                    throw new InvalidOperationException(
-                        "Voxel Preview Focus action escaped the bottom interaction deck: " +
-                        buttons[i]);
+                        "Voxel Preview Focus still contains obsolete arrow transport: " +
+                        removedArrows[i]);
                 }
             }
-            if (root.Query<Toggle>().ToList().Count != 0)
+
+            if (root.Query<Toggle>().ToList().Count != 0 ||
+                root.Query<DropdownField>().ToList().Count != 0)
+            {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus still contains detached toggle controls.");
+                    "Voxel Preview Focus must use flat choice tables, not detached toggles or comboboxes.");
+            }
+
+            VisualElement modelStrip =
+                subjectLane.Q<VisualElement>("model-strip");
+            VisualElement rootPoseStrip =
+                subjectLane.Q<VisualElement>("root-pose-strip");
+            VisualElement socketStrip =
+                attachmentLane.Q<VisualElement>("socket-strip");
+            VisualElement contentStrip =
+                attachmentLane.Q<VisualElement>("content-strip");
+            VisualElement childPoseStrip =
+                attachmentLane.Q<VisualElement>("child-pose-strip");
+            if (modelStrip == null ||
+                rootPoseStrip == null ||
+                socketStrip == null ||
+                contentStrip == null ||
+                childPoseStrip == null ||
+                !modelStrip.ClassListContains("visual-choice-strip") ||
+                !contentStrip.ClassListContains("visual-choice-strip") ||
+                !rootPoseStrip.ClassListContains("text-choice-strip") ||
+                !socketStrip.ClassListContains("text-choice-strip") ||
+                !childPoseStrip.ClassListContains("text-choice-strip"))
+            {
+                throw new InvalidOperationException(
+                    "Voxel Preview Focus did not realize the approved two-lane five-table grammar.");
+            }
+
             if (root.Q<Label>("model-size") == null ||
                 root.Q<Label>("model-vpu") == null ||
                 root.Q<Label>("model-tris") == null ||
                 root.Q<Label>("model-facing") == null ||
+                root.Q<Label>("model-position") == null ||
                 root.Q<VisualElement>("orientation-compass") == null ||
-                deck.Q<DropdownField>("model-selector") == null ||
-                deck.Q<DropdownField>("socket-selector") == null ||
-                deck.Q<DropdownField>("content-selector") == null ||
-                deck.Q<DropdownField>("pose-selector") == null ||
                 deck.Q<VisualElement>("tool-strip") == null)
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus UI is missing passive status or navigation state.");
-            }
-            DropdownField modelSelector =
-                deck.Q<DropdownField>("model-selector");
-            DropdownField socketSelector =
-                deck.Q<DropdownField>("socket-selector");
-            DropdownField contentSelector =
-                deck.Q<DropdownField>("content-selector");
-            DropdownField poseSelector =
-                deck.Q<DropdownField>("pose-selector");
-            if (!IsInside(modelSelector, deck) ||
-                !IsInside(socketSelector, deck) ||
-                !IsInside(contentSelector, deck) ||
-                !IsInside(poseSelector, deck))
-            {
-                throw new InvalidOperationException(
-                    "Voxel Preview Focus did not converge all four rows onto direct selectors.");
+                    "Voxel Preview Focus is missing passive status or tool state.");
             }
 
-            List<Button> allButtons =
-                root.Query<Button>().ToList();
-            for (int i = 0; i < allButtons.Count; i++)
-            {
-                if (!IsInside(
-                        allButtons[i],
-                        deck))
-                {
-                    throw new InvalidOperationException(
-                        "Voxel Preview Focus contains an actionable button outside the bottom deck.");
-                }
-            }
             VisualElement viewportIdentity =
                 root.Q<VisualElement>("viewport-identity");
             if (viewportIdentity == null ||
@@ -416,70 +431,91 @@ namespace VoxelStore.Preview.Editor
                 throw new InvalidOperationException(
                     "Voxel Preview Focus still duplicates model identity in the passive HUD.");
             }
-            VisualElement poseRow =
-                deck.Q<VisualElement>("pose-row");
+
+            VisualElement rootPoseRow =
+                deck.Q<VisualElement>("root-pose-row");
             VisualElement socketRow =
                 deck.Q<VisualElement>("socket-row");
             VisualElement contentRow =
                 deck.Q<VisualElement>("content-row");
-            bool expectPose =
+            VisualElement childPoseRow =
+                deck.Q<VisualElement>("child-pose-row");
+
+            bool expectRootPose =
                 VoxelPreviewController.IsPoseRowApplicable(
                     false,
-                    controller.Session.InspectedModel);
+                    controller.Session.Model);
             bool expectSocket =
                 VoxelPreviewController.IsSocketRowApplicable(
                     false,
                     controller.Session.Model);
+            bool rootTarget =
+                string.Equals(
+                    controller.CurrentSocketName,
+                    "Root",
+                    StringComparison.Ordinal);
+            VoxelPreviewRootSocket currentSocket =
+                rootTarget
+                    ? null
+                    : controller.Session.Model.RootSockets
+                        .FirstOrDefault(x =>
+                            string.Equals(
+                                x.Frame,
+                                controller.CurrentSocketName,
+                                StringComparison.Ordinal));
             bool expectContent =
                 VoxelPreviewController.IsContentRowApplicable(
                     false,
-                    string.Equals(
-                        controller.CurrentSocketName,
-                        "Root",
-                        StringComparison.Ordinal),
-                    string.Equals(
-                        controller.CurrentSocketName,
-                        "Root",
-                        StringComparison.Ordinal)
-                        ? null
-                        : controller.Session.Model.RootSockets
-                            .FirstOrDefault(x =>
-                                string.Equals(
-                                    x.Frame,
-                                    controller.CurrentSocketName,
-                                    StringComparison.Ordinal)));
-            if (poseRow == null ||
-                (poseRow.resolvedStyle.display == DisplayStyle.Flex) !=
-                expectPose ||
+                    rootTarget,
+                    currentSocket);
+            bool expectChildPose =
+                !rootTarget &&
+                VoxelPreviewController.IsPoseRowApplicable(
+                    false,
+                    controller.Session.InspectedModel);
+
+            if (rootPoseRow == null ||
+                (rootPoseRow.resolvedStyle.display == DisplayStyle.Flex) !=
+                expectRootPose ||
                 socketRow == null ||
                 (socketRow.resolvedStyle.display == DisplayStyle.Flex) !=
                 expectSocket ||
                 contentRow == null ||
                 (contentRow.resolvedStyle.display == DisplayStyle.Flex) !=
-                expectContent)
+                expectContent ||
+                childPoseRow == null ||
+                (childPoseRow.resolvedStyle.display == DisplayStyle.Flex) !=
+                expectChildPose)
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus compact row visibility does not match the active subject.");
+                    "Voxel Preview Focus Subject/Attachment row visibility does not match the active review state.");
             }
-            Button modelAuto = deck.Q<Button>("model-auto");
-            Button socketAuto = deck.Q<Button>("socket-auto");
-            Button contentAuto = deck.Q<Button>("content-auto");
-            Button poseAuto = deck.Q<Button>("pose-auto");
-            if (modelAuto == null || socketAuto == null ||
-                contentAuto == null || poseAuto == null)
+
+            if (controller.ModelActiveVisualCellCount <= 0 ||
+                controller.ThumbnailRenderRevision <= 0 ||
+                modelStrip.Query<Image>()
+                    .ToList()
+                    .All(image => image.image == null))
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus row-owned automatic state is missing.");
+                    "Voxel Preview Focus Model table did not realize actual voxel thumbnails.");
             }
+
+            if (controller.SocketBeaconCount !=
+                (controller.Session.Model.RootSockets?.Length ?? 0))
+            {
+                throw new InvalidOperationException(
+                    "Voxel Preview Focus socket beacon inventory does not match authored root sockets.");
+            }
+
             ValidateResponsiveLabels(controller, deck);
             if (root.Query<Label>()
                 .ToList()
-                .Any(
-                    label =>
-                        label.text != null &&
-                        label.text.IndexOf(
-                            "Drag to orbit",
-                            StringComparison.OrdinalIgnoreCase) >= 0))
+                .Any(label =>
+                    label.text != null &&
+                    label.text.IndexOf(
+                        "Drag to orbit",
+                        StringComparison.OrdinalIgnoreCase) >= 0))
             {
                 throw new InvalidOperationException(
                     "Voxel Preview Focus still shows persistent gesture-help text.");
@@ -497,19 +533,27 @@ namespace VoxelStore.Preview.Editor
                 deck.Q<Label>("model-key"),
                 fullRows ? "Model" : "M");
             RequireText(
+                deck.Q<Label>("root-pose-key"),
+                fullRows ? "Pose" : "P");
+            RequireText(
                 deck.Q<Label>("socket-key"),
                 fullRows ? "Socket" : "S");
             RequireText(
                 deck.Q<Label>("content-key"),
                 fullRows ? "Content" : "C");
             RequireText(
-                deck.Q<Label>("pose-key"),
-                fullRows ? "Pose" : "P");
+                deck.Q<Label>("child-pose-key"),
+                fullRows ? "Child Pose" : "CP");
 
             RequireText(
                 deck.Q<Button>("model-auto"),
                 ExpectedModeText(
                     controller.AutoNextModel,
+                    controller.RowLabelDensity));
+            RequireText(
+                deck.Q<Button>("root-pose-auto"),
+                ExpectedModeText(
+                    controller.RootPoseAuto,
                     controller.RowLabelDensity));
             RequireText(
                 deck.Q<Button>("socket-auto"),
@@ -522,9 +566,9 @@ namespace VoxelStore.Preview.Editor
                     controller.ContentAuto,
                     controller.RowLabelDensity));
             RequireText(
-                deck.Q<Button>("pose-auto"),
+                deck.Q<Button>("child-pose-auto"),
                 ExpectedModeText(
-                    controller.AutoplayPoses,
+                    controller.ChildPoseAuto,
                     controller.RowLabelDensity));
 
             ExpectedToolLabels(
@@ -544,37 +588,12 @@ namespace VoxelStore.Preview.Editor
             RequireText(deck.Q<Button>("reference"), reference);
             RequireText(deck.Q<Button>("fit"), fit);
 
-            DropdownField socket =
-                deck.Q<DropdownField>("socket-selector");
-            if (socket == null ||
-                socket.choices.Count !=
+            if (controller.SocketSelectorChoiceCount !=
                 controller.Session.Model.RootSockets.Length + 1 ||
-                !string.Equals(
-                    socket.value,
-                    controller.CurrentSocketName,
-                    StringComparison.Ordinal) ||
-                !string.Equals(
-                    socket.formatSelectedValueCallback(socket.value),
-                    VoxelPreviewResponsiveUi.FormatSocket(
-                        socket.value,
-                        controller.RowLabelDensity),
-                    StringComparison.Ordinal))
+                deck.Q<VisualElement>("socket-strip") == null)
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus Socket selector lost authoritative identity or responsive display formatting.");
-            }
-
-            for (int i = 0;
-                 i < controller.Session.Model.RootSockets.Length;
-                 i++)
-            {
-                if (!socket.choices.Contains(
-                        controller.Session.Model.RootSockets[i].Frame))
-                {
-                    throw new InvalidOperationException(
-                        "Voxel Preview Focus Socket selector omitted authored frame: " +
-                        controller.Session.Model.RootSockets[i].Frame);
-                }
+                    "Voxel Preview Focus Socket table lost Root-first structural inventory.");
             }
         }
 
@@ -582,12 +601,30 @@ namespace VoxelStore.Preview.Editor
             VoxelPreviewController controller)
         {
             int applyCount = controller.ResponsiveLayoutApplyCount;
+            int thumbnailRevision = controller.ThumbnailRenderRevision;
+            int statusFitRevision = controller.StatusFitRevision;
+            int beaconRevision = controller.SocketBeaconRebuildRevision;
             for (int i = 0; i < 64; i++)
                 controller.Tick(0f);
             if (controller.ResponsiveLayoutApplyCount != applyCount)
             {
                 throw new InvalidOperationException(
                     "Ordinary reviewer ticks recomputed responsive layout without an invalidation.");
+            }
+            if (controller.ThumbnailRenderRevision != thumbnailRevision)
+            {
+                throw new InvalidOperationException(
+                    "Ordinary reviewer ticks rerendered choice thumbnails without a table invalidation.");
+            }
+            if (controller.StatusFitRevision != statusFitRevision)
+            {
+                throw new InvalidOperationException(
+                    "Ordinary reviewer ticks remeasured status text without an input change.");
+            }
+            if (controller.SocketBeaconRebuildRevision != beaconRevision)
+            {
+                throw new InvalidOperationException(
+                    "Ordinary reviewer ticks rebuilt socket beacon elements without a model/socket inventory change.");
             }
         }
 
@@ -669,98 +706,107 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidateLongSelectorInventory(
+            VoxelPreviewController controller,
             UIDocument document)
         {
             VisualElement root = document.rootVisualElement;
             VisualElement deck =
                 root.Q<VisualElement>("bottom-interaction-deck");
-            DropdownField model =
-                root.Q<DropdownField>("model-selector");
-            DropdownField socket =
-                root.Q<DropdownField>("socket-selector");
-            DropdownField content =
-                root.Q<DropdownField>("content-selector");
-            DropdownField pose =
-                root.Q<DropdownField>("pose-selector");
+            VisualElement model =
+                root.Q<VisualElement>("model-strip");
+            VisualElement rootPose =
+                root.Q<VisualElement>("root-pose-strip");
+            VisualElement socket =
+                root.Q<VisualElement>("socket-strip");
+            VisualElement content =
+                root.Q<VisualElement>("content-strip");
+            VisualElement childPose =
+                root.Q<VisualElement>("child-pose-strip");
             if (deck == null ||
                 model == null ||
+                rootPose == null ||
                 socket == null ||
                 content == null ||
-                pose == null)
+                childPose == null)
             {
                 throw new InvalidOperationException(
-                    "Responsive reviewer selector proof is missing its deck or selectors.");
+                    "Responsive reviewer table proof is missing its deck or tables.");
             }
 
-            List<string> modelChoices = model.choices;
-            List<string> socketChoices = socket.choices;
-            List<string> contentChoices = content.choices;
-            List<string> poseChoices = pose.choices;
-            string modelValue = model.value;
-            string socketValue = socket.value;
-            string contentValue = content.value;
-            string poseValue = pose.value;
+            if (root.Query<DropdownField>().ToList().Count != 0 ||
+                root.Q<Button>("previous-model") != null ||
+                root.Q<Button>("next-model") != null ||
+                root.Q<Button>("previous-socket") != null ||
+                root.Q<Button>("next-socket") != null)
+            {
+                throw new InvalidOperationException(
+                    "Responsive reviewer still contains combobox or arrow navigation.");
+            }
+
+            if (controller.ModelSelectorChoiceCount <= 0 ||
+                controller.ModelActiveVisualCellCount <= 0 ||
+                controller.ModelActiveVisualCellCount >
+                    controller.ModelSelectorChoiceCount)
+            {
+                throw new InvalidOperationException(
+                    "Model table failed to expose a bounded live visual window.");
+            }
+            if (controller.ModelActiveVisualCellCount > 16 ||
+                (controller.ModelSelectorChoiceCount > 16 &&
+                 controller.ModelActiveVisualCellCount >=
+                    controller.ModelSelectorChoiceCount))
+            {
+                throw new InvalidOperationException(
+                    "Model table visual resources scale with total catalog size.");
+            }
+
+            VoxelPreviewChoiceWindowRange synthetic =
+                VoxelPreviewChoiceWindow.Calculate(
+                    336,
+                    960f,
+                    480f,
+                    96f,
+                    1);
+            if (synthetic.Count <= 0 ||
+                synthetic.Count >= 336)
+            {
+                throw new InvalidOperationException(
+                    "336-model table virtualization did not remain bounded.");
+            }
+
+            if (controller.ThumbnailRenderRevision <= 0 ||
+                !string.Equals(
+                    controller.ModelSelectedVisualId,
+                    controller.CurrentModelId,
+                    StringComparison.Ordinal) ||
+                model.Query<Image>()
+                    .ToList()
+                    .All(image => image.image == null))
+            {
+                throw new InvalidOperationException(
+                    "Visual Model table did not contain rendered voxel imagery.");
+            }
+
             float deckHeight = deck.resolvedStyle.height;
-
-            var manyModels = new List<string>(336);
-            var manySockets = new List<string>(128);
-            var manyContents = new List<string>(192);
-            var manyPoses = new List<string>(128);
-            for (int i = 0; i < 336; i++)
-                manyModels.Add("model.catalog.long-model-" + i);
-            for (int i = 0; i < 128; i++)
-                manySockets.Add(
-                    "Socket.Namespace.VeryLongStructuralTarget." + i);
-            for (int i = 0; i < 192; i++)
-                manyContents.Add(
-                    "model.catalog.long-child-" + i + " · Anchor." + i);
-            for (int i = 0; i < 128; i++)
-                manyPoses.Add("Pose.Profile.Long.Variant." + i);
-
-            try
+            float panelHeight = root.resolvedStyle.height;
+            float maxHeight =
+                VoxelPreviewController.ComputeInteractionDeckMaxHeight(
+                    panelHeight,
+                    controller.SafeAreaInsets);
+            if (float.IsFinite(deckHeight) &&
+                float.IsFinite(maxHeight) &&
+                maxHeight > 0f &&
+                deckHeight > maxHeight + 0.5f)
             {
-                model.choices = manyModels;
-                socket.choices = manySockets;
-                content.choices = manyContents;
-                pose.choices = manyPoses;
-                model.SetValueWithoutNotify(manyModels[335]);
-                socket.SetValueWithoutNotify(manySockets[127]);
-                content.SetValueWithoutNotify(manyContents[191]);
-                pose.SetValueWithoutNotify(manyPoses[127]);
-
-                if (model.choices.Count != 336 ||
-                    socket.choices.Count != 128 ||
-                    content.choices.Count != 192 ||
-                    pose.choices.Count != 128 ||
-                    Mathf.Abs(deck.resolvedStyle.height - deckHeight) > 0.25f)
-                {
-                    throw new InvalidOperationException(
-                        "Long four-row selector inventories expanded the bottom deck or lost reachable choices.");
-                }
-            }
-            finally
-            {
-                model.choices = modelChoices;
-                socket.choices = socketChoices;
-                content.choices = contentChoices;
-                pose.choices = poseChoices;
-                model.SetValueWithoutNotify(modelValue);
-                socket.SetValueWithoutNotify(socketValue);
-                content.SetValueWithoutNotify(contentValue);
-                pose.SetValueWithoutNotify(poseValue);
+                throw new InvalidOperationException(
+                    "Two-lane choice tables exceeded the interaction-deck height budget.");
             }
         }
 
         private static string ExpectedModeText(
             bool auto,
-            VoxelPreviewLabelDensity density)
-        {
-            if (density == VoxelPreviewLabelDensity.Full)
-                return auto ? "Auto" : "Manual";
-            if (density == VoxelPreviewLabelDensity.Compact)
-                return auto ? "A" : "M";
-            return auto ? "A" : "-";
-        }
+            VoxelPreviewLabelDensity density) =>
+            auto ? "A" : "M";
 
         private static void ExpectedToolLabels(
             VoxelPreviewLabelDensity density,
@@ -1022,55 +1068,52 @@ namespace VoxelStore.Preview.Editor
             VoxelPreviewController controller,
             UIDocument document)
         {
-            DropdownField selector =
-                document.rootVisualElement.Q<DropdownField>("pose-selector");
-            if (selector == null ||
-                selector.choices.Count != controller.PoseSelectorChoiceCount ||
-                !string.Equals(
-                    selector.value,
-                    controller.CurrentPoseName,
-                    StringComparison.Ordinal))
+            VisualElement strip =
+                document.rootVisualElement.Q<VisualElement>("root-pose-strip");
+            if (strip == null ||
+                controller.PoseSelectorChoiceCount <= 0)
             {
                 throw new InvalidOperationException(
-                    "Pose selector did not expose the current inspected instance's planned poses.");
+                    "Pose strip did not expose the current inspected instance's planned poses.");
             }
 
             bool autoplay = controller.AutoplayPoses;
             controller.SetAutoplayPoses(true);
-            if (selector.choices.Count > 1)
+            if (controller.PoseSelectorChoiceCount > 1)
             {
-                string currentPose = controller.CurrentPoseName;
-                int currentIndex = selector.choices.IndexOf(currentPose);
-                int nextIndex = (currentIndex + 1) % selector.choices.Count;
-                string selectedPose = selector.choices[nextIndex];
+                int originalIndex = controller.CurrentPoseIndex;
+                string originalPose = controller.CurrentPoseName;
+                int nextIndex =
+                    (originalIndex + 1) %
+                    controller.PoseSelectorChoiceCount;
                 int directFitCount = controller.FitCount;
                 CameraState directCamera =
                     CameraState.Capture(controller.CameraControl);
 
-                selector.value = selectedPose;
-                if (!string.Equals(
+                controller.SelectPoseIndex(nextIndex);
+                if (string.Equals(
                         controller.CurrentPoseName,
-                        selectedPose,
+                        originalPose,
                         StringComparison.Ordinal) ||
                     !controller.AutoplayPoses ||
                     controller.FitCount != directFitCount)
                 {
                     throw new InvalidOperationException(
-                        "Direct Pose selection did not preserve Auto or avoid an unnecessary fit.");
+                        "Direct Pose strip selection did not preserve Auto or avoid an unnecessary fit.");
                 }
                 directCamera.RequireSame(
                     controller.CameraControl,
-                    "Direct Pose selection changed the camera.");
+                    "Direct Pose strip selection changed the camera.");
 
-                selector.value = currentPose;
+                controller.SelectPoseIndex(originalIndex);
                 if (!string.Equals(
                         controller.CurrentPoseName,
-                        currentPose,
+                        originalPose,
                         StringComparison.Ordinal) ||
                     !controller.AutoplayPoses)
                 {
                     throw new InvalidOperationException(
-                        "Pose selector could not restore the previous pose while Auto remained enabled.");
+                        "Pose strip could not restore the previous pose while Auto remained enabled.");
                 }
             }
             controller.SetAutoplayPoses(autoplay);
@@ -1132,39 +1175,47 @@ namespace VoxelStore.Preview.Editor
             VoxelPreviewController controller,
             UIDocument document)
         {
-            DropdownField selector =
-                document.rootVisualElement.Q<DropdownField>("model-selector");
-            if (selector == null ||
-                selector.choices.Count != controller.ModelSelectorChoiceCount ||
-                !selector.choices.Contains(controller.CurrentModelId))
+            VisualElement strip =
+                document.rootVisualElement.Q<VisualElement>("model-strip");
+            if (strip == null ||
+                controller.ModelSelectorChoiceCount <= 0)
             {
                 throw new InvalidOperationException(
-                    "Model selector did not expose the complete catalog order and current model.");
+                    "Model strip did not expose the catalog.");
             }
 
-            if (selector.choices.Count > 1)
+            if (controller.ModelSelectorChoiceCount > 1)
             {
+                int originalIndex = controller.CurrentModelIndex;
                 string originalModel = controller.CurrentModelId;
                 bool autoplay = controller.AutoNextModel;
                 controller.SetAutoNextModel(true);
-                int currentIndex = selector.choices.IndexOf(originalModel);
-                string selectedModel =
-                    selector.choices[(currentIndex + 1) % selector.choices.Count];
+                int nextIndex =
+                    (originalIndex + 1) %
+                    controller.ModelSelectorChoiceCount;
                 int directFitCount = controller.FitCount;
 
-                selector.value = selectedModel;
+                controller.SelectModelIndex(nextIndex);
                 if (!string.Equals(
+                        controller.ModelSelectedVisualId,
                         controller.CurrentModelId,
-                        selectedModel,
+                        StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(
+                        "Recycled Model strip cell retained a stale visual identity.");
+                }
+                if (string.Equals(
+                        controller.CurrentModelId,
+                        originalModel,
                         StringComparison.Ordinal) ||
                     !controller.AutoNextModel ||
                     controller.FitCount <= directFitCount)
                 {
                     throw new InvalidOperationException(
-                        "Direct Model selection did not use the model-load/fit transition or preserve Auto.");
+                        "Direct Model strip selection did not use the model-load/fit transition or preserve Auto.");
                 }
 
-                selector.value = originalModel;
+                controller.SelectModelIndex(originalIndex);
                 if (!string.Equals(
                         controller.CurrentModelId,
                         originalModel,
@@ -1172,7 +1223,7 @@ namespace VoxelStore.Preview.Editor
                     !controller.AutoNextModel)
                 {
                     throw new InvalidOperationException(
-                        "Model selector could not restore the original model while Auto remained enabled.");
+                        "Model strip could not restore the original model while Auto remained enabled.");
                 }
                 controller.SetAutoNextModel(autoplay);
             }
@@ -1205,6 +1256,74 @@ namespace VoxelStore.Preview.Editor
             }
         }
 
+        private static void ValidateRootOnlySocketMonitoring(
+            VoxelPreviewController controller,
+            UIDocument document)
+        {
+            VoxelPreviewCatalog catalog =
+                Resources.Load<VoxelPreviewCatalog>(
+                    VoxelPreviewController.CatalogResourceName);
+            if (catalog == null)
+            {
+                throw new InvalidOperationException(
+                    "Prepared catalog unavailable for Root-only socket proof.");
+            }
+
+            int targetIndex = -1;
+            for (int i = 0; i < catalog.Count; i++)
+            {
+                VoxelPreviewModel model = catalog.GetModel(i);
+                if (model != null &&
+                    (model.RootSockets == null ||
+                     model.RootSockets.Length == 0))
+                {
+                    targetIndex = i;
+                    break;
+                }
+            }
+            if (targetIndex < 0)
+                return;
+
+            int originalIndex = controller.CurrentModelIndex;
+            controller.SelectModelIndex(targetIndex);
+
+            VisualElement root =
+                document.rootVisualElement;
+            VisualElement rootPoseRow =
+                root.Q<VisualElement>("root-pose-row");
+            VisualElement socketRow =
+                root.Q<VisualElement>("socket-row");
+            VisualElement contentRow =
+                root.Q<VisualElement>("content-row");
+            VisualElement childPoseRow =
+                root.Q<VisualElement>("child-pose-row");
+            bool expectRootPose =
+                VoxelPreviewController.IsPoseRowApplicable(
+                    false,
+                    controller.Session.Model);
+            if (rootPoseRow == null ||
+                (rootPoseRow.resolvedStyle.display == DisplayStyle.Flex) !=
+                    expectRootPose ||
+                socketRow == null ||
+                socketRow.resolvedStyle.display != DisplayStyle.Flex ||
+                controller.SocketSelectorChoiceCount != 1 ||
+                !string.Equals(
+                    controller.CurrentSocketName,
+                    "Root",
+                    StringComparison.Ordinal) ||
+                contentRow == null ||
+                contentRow.resolvedStyle.display != DisplayStyle.None ||
+                childPoseRow == null ||
+                childPoseRow.resolvedStyle.display != DisplayStyle.None ||
+                controller.SocketBeaconCount != 0)
+            {
+                throw new InvalidOperationException(
+                    "Root-only model did not preserve Subject pose semantics while exposing Root as sole structural monitoring evidence.");
+            }
+
+            controller.SelectModelIndex(originalIndex);
+        }
+
         private static void ValidateSocketContentPreservesCamera(
             VoxelPreviewController controller,
             UIDocument document)
@@ -1225,73 +1344,134 @@ namespace VoxelStore.Preview.Editor
                 }
             }
 
-            VoxelPreviewRootSocket target =
-                controller.Session.Model.RootSockets
-                    .First(socket =>
-                        socket != null &&
-                        socket.Choices != null &&
-                        socket.Choices.Length > 0);
-            controller.SetAutoplayPoses(false);
+            VoxelPreviewRootSocket[] sockets =
+                controller.Session.Model.RootSockets;
+            int socketIndex = Array.FindIndex(
+                sockets,
+                socket =>
+                    socket != null &&
+                    socket.Choices != null &&
+                    socket.Choices.Length > 0);
+            VoxelPreviewRootSocket target = sockets[socketIndex];
+
+            controller.SetRootPoseAuto(false);
+            controller.SetChildPoseAuto(true);
             controller.SetAutoNextModel(false);
             controller.SetSocketAuto(true);
             controller.SetContentAuto(true);
 
-            DropdownField socketSelector =
-                document.rootVisualElement.Q<DropdownField>("socket-selector");
-            DropdownField contentSelector =
-                document.rootVisualElement.Q<DropdownField>("content-selector");
-            if (socketSelector == null || contentSelector == null)
+            VisualElement root =
+                document.rootVisualElement;
+            VisualElement rootPoseRow =
+                root.Q<VisualElement>("root-pose-row");
+            VisualElement socketStrip =
+                root.Q<VisualElement>("socket-strip");
+            VisualElement contentStrip =
+                root.Q<VisualElement>("content-strip");
+            VisualElement childPoseRow =
+                root.Q<VisualElement>("child-pose-row");
+            VisualElement beaconOverlay =
+                root.Q<VisualElement>("socket-beacon-overlay");
+            VisualElement status =
+                root.Q<VisualElement>("viewport-status");
+            if (rootPoseRow == null ||
+                socketStrip == null ||
+                contentStrip == null ||
+                childPoseRow == null ||
+                beaconOverlay == null ||
+                status == null)
+            {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus direct selectors are unavailable in Play Mode.");
+                    "Voxel Preview Focus redesigned Subject/Attachment surfaces are unavailable in Play Mode.");
+            }
+
             string model = controller.CurrentModelId;
+            string rootPose = controller.CurrentPoseName;
             int fitCount = controller.FitCount;
+            float statusWidth = status.resolvedStyle.width;
             CameraState camera =
                 CameraState.Capture(controller.CameraControl);
             int bindingCount = controller.Session.BindingCount;
 
-            socketSelector.value = target.Frame;
+            controller.SelectSocketTarget(socketIndex + 1);
+            controller.Tick(0f);
             if (!string.Equals(
                     controller.CurrentSocketName,
                     target.Frame,
                     StringComparison.Ordinal) ||
-                !controller.SocketAuto)
-            {
-                throw new InvalidOperationException(
-                    "Direct Socket selection did not preserve Socket Auto or select the authored frame.");
-            }
-            camera.RequireSame(
-                controller.CameraControl,
-                "Direct Socket selection changed the camera.");
-
-            int socketBindingCount = controller.Session.BindingCount;
-            controller.NextSocket();
-            controller.PreviousSocket();
-            if (!string.Equals(
-                    controller.CurrentSocketName,
-                    target.Frame,
+                !string.Equals(
+                    controller.CurrentPoseName,
+                    rootPose,
                     StringComparison.Ordinal) ||
-                controller.Session.BindingCount != socketBindingCount ||
                 !controller.SocketAuto ||
-                controller.FitCount != fitCount)
+                controller.SocketBeaconCount != sockets.Length)
             {
                 throw new InvalidOperationException(
-                    "Socket arrows did not cycle back to the selected frame without changing assignments or Auto.");
+                    "Direct Socket table selection changed root Pose, disabled Socket Auto, or lost socket beacons.");
             }
             camera.RequireSame(
                 controller.CameraControl,
-                "Socket arrow navigation changed the camera.");
-
-            string authoritativeContent =
-                VoxelPreviewResponsiveUi.FormatContentAuthoritative(
-                    target.Choices[0]);
-            if (!contentSelector.choices.Contains(authoritativeContent))
+                "Direct Socket table selection changed the camera.");
+            if (controller.FitCount != fitCount)
+            {
                 throw new InvalidOperationException(
-                    "Content selector omitted the full authoritative child/anchor choice.");
-            contentSelector.value = authoritativeContent;
+                    "Socket selection triggered auto-fit.");
+            }
 
-            if (string.Equals(
+            int selectedBeaconCount =
+                beaconOverlay.Query<VisualElement>()
+                    .ToList()
+                    .Count(element =>
+                        element.ClassListContains("selected"));
+            if (selectedBeaconCount != 1)
+            {
+                throw new InvalidOperationException(
+                    "Socket table selection did not synchronize one selected viewport beacon.");
+            }
+
+            bool referenceVisible = controller.ReferenceVisible;
+            controller.SetReferenceVisible(false);
+            controller.Tick(0f);
+            if (controller.SocketBeaconCount != sockets.Length ||
+                beaconOverlay.resolvedStyle.display != DisplayStyle.Flex)
+            {
+                throw new InvalidOperationException(
+                    "Socket beacons incorrectly depend on the world Reference overlay.");
+            }
+            controller.SetReferenceVisible(referenceVisible);
+
+            Vector3 originalFocus =
+                controller.CameraControl.FocusPoint;
+            controller.CameraControl.SetFocus(
+                originalFocus + Vector3.right * 1000f);
+            controller.Tick(0f);
+            Label edgeLocator =
+                beaconOverlay.Query<Label>()
+                    .ToList()
+                    .FirstOrDefault(label =>
+                        label.ClassListContains(
+                            "socket-edge-locator"));
+            if (edgeLocator == null ||
+                edgeLocator.resolvedStyle.display != DisplayStyle.Flex)
+            {
+                controller.CameraControl.SetFocus(originalFocus);
+                throw new InvalidOperationException(
+                    "Selected off-screen socket did not expose an edge locator.");
+            }
+            controller.CameraControl.SetFocus(originalFocus);
+            controller.Tick(0f);
+            camera.RequireSame(
+                controller.CameraControl,
+                "Socket edge-locator proof failed to restore the camera.");
+
+            int renderRevision = controller.ThumbnailRenderRevision;
+            controller.SelectContentIndex(1);
+            VoxelPreviewSocketChoice selected = target.Choices[0];
+            string expectedContent =
+                selected.ChildModelId + "@" + selected.ChildAnchorFrame;
+            if (!string.Equals(
                     controller.CurrentContentLabel,
-                    "-",
+                    expectedContent,
                     StringComparison.Ordinal) ||
                 !string.Equals(
                     model,
@@ -1301,10 +1481,14 @@ namespace VoxelStore.Preview.Editor
                     target.Frame,
                     controller.CurrentSocketName,
                     StringComparison.Ordinal) ||
+                !string.Equals(
+                    controller.CurrentPoseName,
+                    rootPose,
+                    StringComparison.Ordinal) ||
                 !controller.ContentAuto)
             {
                 throw new InvalidOperationException(
-                    "Direct Content selection changed the wrong review dimension or disabled Content Auto.");
+                    "Direct Content table selection changed root Subject state or disabled Content Auto.");
             }
             if (controller.FitCount != fitCount)
             {
@@ -1326,65 +1510,116 @@ namespace VoxelStore.Preview.Editor
                 throw new InvalidOperationException(
                     "Attached child expanded structural navigation beyond root sockets.");
             }
-
-            string selectedContentLabel = controller.CurrentContentLabel;
-            int selectedBindingCount = controller.Session.BindingCount;
-            controller.NextContent();
-            controller.PreviousContent();
             if (!string.Equals(
-                    controller.CurrentContentLabel,
-                    selectedContentLabel,
+                    controller.ContentSelectedVisualId,
+                    selected.ChildModelId,
                     StringComparison.Ordinal) ||
-                controller.Session.BindingCount != selectedBindingCount ||
-                !controller.ContentAuto ||
-                controller.FitCount != fitCount)
+                controller.ContentSelectorChoiceCount !=
+                    target.Choices.Length + 1 ||
+                controller.ContentActiveVisualCellCount <= 0 ||
+                controller.ThumbnailRenderRevision < renderRevision ||
+                contentStrip.Query<Image>()
+                    .ToList()
+                    .All(image => image.image == null))
             {
                 throw new InvalidOperationException(
-                    "Content arrows did not return to the selected attachment while preserving Auto and other state.");
+                    "Content table did not expose bounded actual-model visual choices.");
             }
-            camera.RequireSame(
-                controller.CameraControl,
-                "Content arrow navigation changed the camera.");
 
-            string closedContent =
-                contentSelector.formatSelectedValueCallback(
-                    contentSelector.value);
-            if (string.IsNullOrWhiteSpace(closedContent) ||
-                string.Equals(
-                    closedContent,
-                    authoritativeContent,
-                    StringComparison.Ordinal) &&
-                target.Choices.Count(
-                    choice => string.Equals(
-                        choice.ChildModelId,
-                        target.Choices[0].ChildModelId,
-                        StringComparison.Ordinal)) == 1)
+            bool childHasPoses =
+                controller.ChildPoseSelectorChoiceCount > 0;
+            if ((childPoseRow.resolvedStyle.display == DisplayStyle.Flex) !=
+                childHasPoses)
             {
                 throw new InvalidOperationException(
-                    "Content selector did not keep authoritative popup identity separate from compact closed display.");
+                    "Contextual child Pose row visibility does not match the assigned child.");
+            }
+            if (childHasPoses)
+            {
+                string rootPoseBeforeChild = controller.CurrentPoseName;
+                string childPoseBefore = controller.CurrentChildPoseName;
+                int childFit = controller.FitCount;
+                if (controller.ChildPoseSelectorChoiceCount > 1)
+                {
+                    int nextChildPose =
+                        (controller.CurrentChildPoseIndex + 1) %
+                        controller.ChildPoseSelectorChoiceCount;
+                    controller.SelectChildPoseIndex(nextChildPose);
+                    if (string.Equals(
+                            controller.CurrentChildPoseName,
+                            childPoseBefore,
+                            StringComparison.Ordinal) ||
+                        !string.Equals(
+                            controller.CurrentPoseName,
+                            rootPoseBeforeChild,
+                            StringComparison.Ordinal))
+                    {
+                        throw new InvalidOperationException(
+                            "Child Pose table did not change only the assigned child pose.");
+                    }
+                }
+                if (!controller.ChildPoseAuto ||
+                    controller.FitCount != childFit)
+                {
+                    throw new InvalidOperationException(
+                        "Child Pose direct selection disabled Auto or triggered Fit.");
+                }
+                camera.RequireSame(
+                    controller.CameraControl,
+                    "Child Pose selection changed the camera.");
             }
 
-            contentSelector.value = "-";
+            float statusWidthAfterContent =
+                status.resolvedStyle.width;
+            if (float.IsFinite(statusWidth) &&
+                float.IsFinite(statusWidthAfterContent) &&
+                Mathf.Abs(
+                    statusWidthAfterContent - statusWidth) > 0.25f)
+            {
+                throw new InvalidOperationException(
+                    "Focus status panel width changed with inspected content.");
+            }
+
+            controller.SelectContentIndex(0);
             if (!string.Equals(
                     controller.CurrentContentLabel,
                     "-",
                     StringComparison.Ordinal) ||
-                controller.Session.BindingCount != bindingCount)
+                controller.Session.BindingCount != bindingCount ||
+                childPoseRow.resolvedStyle.display != DisplayStyle.None ||
+                !string.Equals(
+                    controller.CurrentPoseName,
+                    rootPose,
+                    StringComparison.Ordinal) ||
+                rootPoseRow.resolvedStyle.display !=
+                    (VoxelPreviewController.IsPoseRowApplicable(
+                        false,
+                        controller.Session.Model)
+                        ? DisplayStyle.Flex
+                        : DisplayStyle.None))
             {
                 throw new InvalidOperationException(
-                    "Clearing socket content did not remove only the selected binding.");
+                    "Clearing socket content did not remove only child state while preserving root Pose.");
             }
 
-            socketSelector.value = "Root";
+            controller.SelectSocketTarget(0);
             if (!string.Equals(
                     controller.CurrentSocketName,
                     "Root",
+                    StringComparison.Ordinal) ||
+                !string.Equals(
+                    controller.CurrentPoseName,
+                    rootPose,
                     StringComparison.Ordinal))
+            {
                 throw new InvalidOperationException(
-                    "Direct Socket selector could not return structural inspection to Root.");
+                    "Socket table could not return to Root without changing root Pose.");
+            }
+
             controller.SetSocketAuto(false);
             controller.SetContentAuto(false);
-            controller.SetAutoplayPoses(true);
+            controller.SetRootPoseAuto(true);
+            controller.SetChildPoseAuto(true);
             controller.SetAutoNextModel(true);
         }
 
@@ -1663,7 +1898,8 @@ namespace VoxelStore.Preview.Editor
             VoxelPreviewController controller)
         {
             const int MaxNavigation = 512;
-            controller.SetAutoplayPoses(false);
+            controller.SetRootPoseAuto(false);
+            controller.SetChildPoseAuto(false);
             controller.SetAutoNextModel(false);
             controller.SetSocketAuto(false);
             controller.SetContentAuto(false);
@@ -1706,7 +1942,8 @@ namespace VoxelStore.Preview.Editor
                         "Could not select final root pose for structural autoplay proof.");
             }
 
-            controller.SetAutoplayPoses(true);
+            controller.SetRootPoseAuto(true);
+            controller.SetChildPoseAuto(true);
             controller.SetSocketAuto(true);
             controller.SetContentAuto(true);
             controller.SetAutoNextModel(true);
@@ -1722,13 +1959,27 @@ namespace VoxelStore.Preview.Editor
                     model,
                     controller.CurrentModelId,
                     StringComparison.Ordinal) ||
+                !string.Equals(
+                    controller.CurrentSocketName,
+                    "Root",
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Root Pose autoplay did not complete the Subject phase before Attachment review.");
+            }
+
+            controller.Tick(2.01f);
+            if (!string.Equals(
+                    model,
+                    controller.CurrentModelId,
+                    StringComparison.Ordinal) ||
                 string.Equals(
                     controller.CurrentSocketName,
                     "Root",
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Structural autoplay did not carry from final root Pose to Socket before Model.");
+                    "Attachment autoplay did not advance Socket after the Subject phase completed.");
             }
 
             navigation = 0;
@@ -1754,19 +2005,19 @@ namespace VoxelStore.Preview.Editor
                 controller.Session.InspectedModel?.Poses != null &&
                 controller.Session.InspectedModel.Poses.Length > 0)
             {
+                int finalChildPoseIndex =
+                    controller.Session.InspectedModel.Poses.Length - 1;
+                controller.SelectChildPoseIndex(finalChildPoseIndex);
                 string finalChildPose =
                     controller.Session.InspectedModel.Poses[
-                        controller.Session.InspectedModel.Poses.Length - 1].Name;
-                navigation = 0;
-                while (!string.Equals(
-                           controller.CurrentPoseName,
-                           finalChildPose,
-                           StringComparison.Ordinal))
+                        finalChildPoseIndex].Name;
+                if (!string.Equals(
+                        controller.CurrentChildPoseName,
+                        finalChildPose,
+                        StringComparison.Ordinal))
                 {
-                    controller.NextPose();
-                    if (++navigation > controller.Session.InspectedModel.Poses.Length)
-                        throw new InvalidOperationException(
-                            "Could not select final child pose for structural autoplay proof.");
+                    throw new InvalidOperationException(
+                        "Could not select final child pose for structural autoplay proof.");
                 }
             }
 
@@ -1792,25 +2043,29 @@ namespace VoxelStore.Preview.Editor
                     "Structural autoplay did not carry Pose to Content on the selected socket.");
             }
 
-            controller.SetAutoplayPoses(false);
+            controller.SetRootPoseAuto(false);
+            controller.SetChildPoseAuto(false);
             controller.SetSocketAuto(false);
             controller.SetContentAuto(false);
             controller.SetAutoNextModel(false);
             string frozenModel = controller.CurrentModelId;
             string frozenSocket = controller.CurrentSocketName;
             string frozenContent = controller.CurrentContentLabel;
-            string frozenPose = controller.CurrentPoseName;
+            string frozenRootPose = controller.CurrentPoseName;
+            string frozenChildPose = controller.CurrentChildPoseName;
             controller.Tick(100f);
             if (!string.Equals(frozenModel, controller.CurrentModelId, StringComparison.Ordinal) ||
                 !string.Equals(frozenSocket, controller.CurrentSocketName, StringComparison.Ordinal) ||
                 !string.Equals(frozenContent, controller.CurrentContentLabel, StringComparison.Ordinal) ||
-                !string.Equals(frozenPose, controller.CurrentPoseName, StringComparison.Ordinal))
+                !string.Equals(frozenRootPose, controller.CurrentPoseName, StringComparison.Ordinal) ||
+                !string.Equals(frozenChildPose, controller.CurrentChildPoseName, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
                     "Disabled automatic review still changed structural state.");
             }
 
-            controller.SetAutoplayPoses(true);
+            controller.SetRootPoseAuto(true);
+            controller.SetChildPoseAuto(true);
             controller.SetAutoNextModel(true);
         }
         private static float VisibleHeight(
