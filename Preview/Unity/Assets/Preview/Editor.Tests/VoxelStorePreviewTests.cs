@@ -915,7 +915,7 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void BoneSentinelUpperLimbFollowsSword02GripThroughProviderComposite()
+        public void BoneSentinelHandReferenceClearsBeforeSword02AttachmentReleaseAndRegrips()
         {
             PreviewPlanContract plan = PreviewPlanClient.Load(
                 new[]
@@ -937,7 +937,7 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.AreEqual(1, choice.PartReferences.Length);
             VoxelPreviewPartReference reference = choice.PartReferences.Single();
 
-            Assert.AreEqual("UpperLimb.Right", reference.RootPartName);
+            Assert.AreEqual("Hand.Right", reference.RootPartName);
             Assert.AreEqual("Hand.Right.Anchor", reference.RootPartAnchorFrame);
             Assert.AreEqual("Grip.Primary", reference.TargetSocketFrame);
 
@@ -952,11 +952,11 @@ namespace VoxelStore.Preview.Editor.Tests
                 body = world.Spawn(rootUnit.Assembly, rootUnit.Animation);
                 sword = world.Spawn(swordUnit.Assembly, swordUnit.Animation);
 
-                int limbPart = body.RequirePart(reference.RootPartName);
+                int handPart = body.RequirePart(reference.RootPartName);
                 int handAnchor = body.RequireSocket(reference.RootPartAnchorFrame);
                 int grip = sword.RequireSocket(reference.TargetSocketFrame);
-                Vector3 authoredLimbOrigin =
-                    body.GetPartWorldMatrix(limbPart).MultiplyPoint3x4(Vector3.zero);
+                Vector3 authoredHandOrigin =
+                    body.GetPartWorldMatrix(handPart).MultiplyPoint3x4(Vector3.zero);
                 Vector3 authoredHandAnchor =
                     body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero);
 
@@ -977,42 +977,70 @@ namespace VoxelStore.Preview.Editor.Tests
                     new[] { "Slash.DiagonalDown" });
                 swordTrack.Play(slash, false);
 
-                float[] phases = { 0f, 0.46f, 1f };
-                float[] expectedInfluence = { 1f, 0.15f, 1f };
-                var limbOrigins = new Vector3[phases.Length];
-                for (int i = 0; i < phases.Length; i++)
-                {
-                    swordTrack.SampleNormalized(phases[i]);
-                    composite.Refresh();
-                    Assert.That(
-                        swordTrack.ReferenceInfluence,
-                        Is.EqualTo(expectedInfluence[i]).Within(0.0001f));
-
-                    Vector3 hand =
-                        body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero);
-                    Vector3 target =
-                        sword.GetSocketWorldMatrix(grip).MultiplyPoint3x4(Vector3.zero);
-                    Assert.That(
-                        Vector3.Distance(hand, target),
-                        Is.LessThan(0.0001f),
-                        "the complete referenced upper limb must keep its hand anchor on Sword02 Grip.Primary");
-                    limbOrigins[i] =
-                        body.GetPartWorldMatrix(limbPart).MultiplyPoint3x4(Vector3.zero);
-                }
-
+                swordTrack.SampleNormalized(0f);
+                composite.Refresh();
                 Assert.That(
-                    Vector3.Distance(limbOrigins[0], limbOrigins[1]),
-                    Is.GreaterThan(0.1f),
-                    "Sword02 release must move the complete UpperLimb.Right, not only a hand visual");
+                    swordTrack.ReferenceInfluence,
+                    Is.EqualTo(1f).Within(0.0001f));
+                Assert.That(
+                    Vector3.Distance(
+                        body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero),
+                        sword.GetSocketWorldMatrix(grip).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f),
+                    "referenced Hand.Right must exactly follow Sword02 Grip.Primary");
                 Assert.That(composite.RootPartReferenceCount, Is.EqualTo(1));
+
+                Assert.IsTrue(composite.ClearRootPartReference(reference.RootPartName));
+                Assert.That(composite.RootPartReferenceCount, Is.Zero);
+                swordTrack.SampleNormalized(0.46f);
+                composite.Refresh();
+                Assert.That(
+                    swordTrack.ReferenceInfluence,
+                    Is.EqualTo(0.15f).Within(0.0001f));
+                Assert.That(
+                    Vector3.Distance(
+                        authoredHandOrigin,
+                        body.GetPartWorldMatrix(handPart).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f),
+                    "cleared Hand.Right must stay on its authored Body hierarchy during attachment release");
+                Assert.That(
+                    Vector3.Distance(
+                        authoredHandAnchor,
+                        body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
+                Assert.That(
+                    Vector3.Distance(
+                        authoredHandAnchor,
+                        sword.GetSocketWorldMatrix(grip).MultiplyPoint3x4(Vector3.zero)),
+                    Is.GreaterThan(0.01f),
+                    "Sword02 must be free to move away after the hand reference is cleared");
+
+                swordTrack.SampleNormalized(1f);
+                composite.Refresh();
+                Assert.That(
+                    swordTrack.ReferenceInfluence,
+                    Is.EqualTo(1f).Within(0.0001f));
+                composite.SetRootPartReference(
+                    reference.RootPartName,
+                    reference.RootPartAnchorFrame,
+                    binding,
+                    reference.TargetSocketFrame);
+                composite.Refresh();
+                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(1));
+                Assert.That(
+                    Vector3.Distance(
+                        body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero),
+                        sword.GetSocketWorldMatrix(grip).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f),
+                    "re-gripped Hand.Right must return to exact Grip.Primary follow");
 
                 Assert.IsTrue(composite.Remove(binding));
                 composite.Refresh();
                 Assert.That(composite.RootPartReferenceCount, Is.Zero);
                 Assert.That(
                     Vector3.Distance(
-                        authoredLimbOrigin,
-                        body.GetPartWorldMatrix(limbPart).MultiplyPoint3x4(Vector3.zero)),
+                        authoredHandOrigin,
+                        body.GetPartWorldMatrix(handPart).MultiplyPoint3x4(Vector3.zero)),
                     Is.LessThan(0.0001f));
                 Assert.That(
                     Vector3.Distance(
@@ -1030,7 +1058,7 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void BoneSentinelLeftUpperLimbFollowsAxe03GripThroughProviderComposite()
+        public void BoneSentinelLeftHandFollowsAxe03GripThroughProviderComposite()
         {
             PreviewPlanContract plan = PreviewPlanClient.Load(
                 new[] { "model.bone-sentinel-01", "equipment.axe-03" });
@@ -1048,7 +1076,7 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.AreEqual(1, choice.PartReferences.Length);
             VoxelPreviewPartReference reference = choice.PartReferences.Single();
 
-            Assert.AreEqual("UpperLimb.Left", reference.RootPartName);
+            Assert.AreEqual("Hand.Left", reference.RootPartName);
             Assert.AreEqual("Hand.Left.Anchor", reference.RootPartAnchorFrame);
             Assert.AreEqual("Grip.Primary", reference.TargetSocketFrame);
 
@@ -1063,14 +1091,14 @@ namespace VoxelStore.Preview.Editor.Tests
                 body = world.Spawn(rootUnit.Assembly, rootUnit.Animation);
                 axe = world.Spawn(axeUnit.Assembly, axeUnit.Animation);
 
-                int limbPart = body.RequirePart(reference.RootPartName);
+                int handPart = body.RequirePart(reference.RootPartName);
                 int handAnchor = body.RequireSocket(reference.RootPartAnchorFrame);
                 int grip = axe.RequireSocket(reference.TargetSocketFrame);
-                Vector3 authoredLimbOrigin =
-                    body.GetPartWorldMatrix(limbPart).MultiplyPoint3x4(Vector3.zero);
-                int oppositeLimbPart = body.RequirePart("UpperLimb.Right");
-                Vector3 authoredOppositeLimbOrigin =
-                    body.GetPartWorldMatrix(oppositeLimbPart).MultiplyPoint3x4(Vector3.zero);
+                Vector3 authoredHandOrigin =
+                    body.GetPartWorldMatrix(handPart).MultiplyPoint3x4(Vector3.zero);
+                int oppositeHandPart = body.RequirePart("Hand.Right");
+                Vector3 authoredOppositeHandOrigin =
+                    body.GetPartWorldMatrix(oppositeHandPart).MultiplyPoint3x4(Vector3.zero);
 
                 composite = new VoxelCompositeInstance(body);
                 VoxelCompositeBindingId binding = composite.Attach(
@@ -1090,7 +1118,7 @@ namespace VoxelStore.Preview.Editor.Tests
 
                 axeTrack.SampleNormalized(0f);
                 composite.Refresh();
-                Vector3 start = body.GetPartWorldMatrix(limbPart)
+                Vector3 start = body.GetPartWorldMatrix(handPart)
                     .MultiplyPoint3x4(Vector3.zero);
 
                 axeTrack.SampleNormalized(0.5f);
@@ -1099,20 +1127,20 @@ namespace VoxelStore.Preview.Editor.Tests
                     .MultiplyPoint3x4(Vector3.zero);
                 Vector3 target = axe.GetSocketWorldMatrix(grip)
                     .MultiplyPoint3x4(Vector3.zero);
-                Vector3 mid = body.GetPartWorldMatrix(limbPart)
+                Vector3 mid = body.GetPartWorldMatrix(handPart)
                     .MultiplyPoint3x4(Vector3.zero);
 
                 Assert.That(Vector3.Distance(hand, target), Is.LessThan(0.0001f));
                 Assert.That(
                     Vector3.Distance(start, mid),
                     Is.GreaterThan(0.1f),
-                    "Axe03 Chop.Downward must move the complete UpperLimb.Left");
+                    "Axe03 Chop.Downward must move the exact Hand.Left part");
                 Assert.That(
                     Vector3.Distance(
-                        authoredOppositeLimbOrigin,
-                        body.GetPartWorldMatrix(oppositeLimbPart).MultiplyPoint3x4(Vector3.zero)),
+                        authoredOppositeHandOrigin,
+                        body.GetPartWorldMatrix(oppositeHandPart).MultiplyPoint3x4(Vector3.zero)),
                     Is.LessThan(0.0001f),
-                    "one-handed Axe03 must not pull the opposite UpperLimb.Right");
+                    "one-handed Axe03 must not pull the opposite Hand.Right");
                 Assert.That(composite.RootPartReferenceCount, Is.EqualTo(1));
 
                 Assert.IsTrue(composite.Remove(binding));
@@ -1120,8 +1148,8 @@ namespace VoxelStore.Preview.Editor.Tests
                 Assert.That(composite.RootPartReferenceCount, Is.Zero);
                 Assert.That(
                     Vector3.Distance(
-                        authoredLimbOrigin,
-                        body.GetPartWorldMatrix(limbPart).MultiplyPoint3x4(Vector3.zero)),
+                        authoredHandOrigin,
+                        body.GetPartWorldMatrix(handPart).MultiplyPoint3x4(Vector3.zero)),
                     Is.LessThan(0.0001f));
             }
             finally
@@ -1134,7 +1162,7 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void BoneSentinelBothUpperLimbsFollowRifle02PrimaryAndSecondaryGrips()
+        public void BoneSentinelBothHandsFollowRifle02PrimaryAndSecondaryGrips()
         {
             PreviewPlanContract plan = PreviewPlanClient.Load(
                 new[] { "model.bone-sentinel-01", "equipment.rifle-02" });
@@ -1155,9 +1183,9 @@ namespace VoxelStore.Preview.Editor.Tests
             VoxelPreviewPartReference secondary = choice.PartReferences.Single(
                 x => x.TargetSocketFrame == "Grip.Secondary");
 
-            Assert.AreEqual("UpperLimb.Right", primary.RootPartName);
+            Assert.AreEqual("Hand.Right", primary.RootPartName);
             Assert.AreEqual("Hand.Right.Anchor", primary.RootPartAnchorFrame);
-            Assert.AreEqual("UpperLimb.Left", secondary.RootPartName);
+            Assert.AreEqual("Hand.Left", secondary.RootPartName);
             Assert.AreEqual("Hand.Left.Anchor", secondary.RootPartAnchorFrame);
 
             var worldRoot = new GameObject("bone-sentinel-rifle-reference-test");
@@ -1171,20 +1199,18 @@ namespace VoxelStore.Preview.Editor.Tests
                 body = world.Spawn(rootUnit.Assembly, rootUnit.Animation);
                 rifle = world.Spawn(rifleUnit.Assembly, rifleUnit.Animation);
 
-                int primaryLimb = body.RequirePart(primary.RootPartName);
-                int secondaryLimb = body.RequirePart(secondary.RootPartName);
+                int primaryHand = body.RequirePart(primary.RootPartName);
+                int secondaryHand = body.RequirePart(secondary.RootPartName);
                 int primaryAnchor = body.RequireSocket(primary.RootPartAnchorFrame);
                 int secondaryAnchor = body.RequireSocket(secondary.RootPartAnchorFrame);
                 int primaryGrip = rifle.RequireSocket(primary.TargetSocketFrame);
                 int secondaryGrip = rifle.RequireSocket(secondary.TargetSocketFrame);
-                Matrix4x4 authoredSecondaryPart = body.GetPartWorldMatrix(secondaryLimb);
-                Matrix4x4 secondaryAnchorLocal =
-                    authoredSecondaryPart.inverse *
-                    body.GetSocketWorldMatrix(secondaryAnchor);
-                Vector3 authoredPrimary = body.GetPartWorldMatrix(primaryLimb)
+                Vector3 authoredPrimary = body.GetPartWorldMatrix(primaryHand)
                     .MultiplyPoint3x4(Vector3.zero);
-                Vector3 authoredSecondary = body.GetPartWorldMatrix(secondaryLimb)
+                Vector3 authoredSecondary = body.GetPartWorldMatrix(secondaryHand)
                     .MultiplyPoint3x4(Vector3.zero);
+                Vector3 authoredSecondaryAnchor =
+                    body.GetSocketWorldMatrix(secondaryAnchor).MultiplyPoint3x4(Vector3.zero);
 
                 composite = new VoxelCompositeInstance(body);
                 VoxelCompositeBindingId binding = composite.Attach(
@@ -1208,9 +1234,9 @@ namespace VoxelStore.Preview.Editor.Tests
                 rifleTrack.Play(sway, true);
                 rifleTrack.SampleNormalized(0f);
                 composite.Refresh();
-                Vector3 primaryStart = body.GetPartWorldMatrix(primaryLimb)
+                Vector3 primaryStart = body.GetPartWorldMatrix(primaryHand)
                     .MultiplyPoint3x4(Vector3.zero);
-                Vector3 secondaryStart = body.GetPartWorldMatrix(secondaryLimb)
+                Vector3 secondaryStart = body.GetPartWorldMatrix(secondaryHand)
                     .MultiplyPoint3x4(Vector3.zero);
 
                 rifleTrack.SampleNormalized(0.5f);
@@ -1229,12 +1255,12 @@ namespace VoxelStore.Preview.Editor.Tests
                 Assert.That(
                     Vector3.Distance(
                         primaryStart,
-                        body.GetPartWorldMatrix(primaryLimb).MultiplyPoint3x4(Vector3.zero)),
+                        body.GetPartWorldMatrix(primaryHand).MultiplyPoint3x4(Vector3.zero)),
                     Is.GreaterThan(0.01f));
                 Assert.That(
                     Vector3.Distance(
                         secondaryStart,
-                        body.GetPartWorldMatrix(secondaryLimb).MultiplyPoint3x4(Vector3.zero)),
+                        body.GetPartWorldMatrix(secondaryHand).MultiplyPoint3x4(Vector3.zero)),
                     Is.GreaterThan(0.01f));
                 Assert.That(composite.RootPartReferenceCount, Is.EqualTo(2));
 
@@ -1244,39 +1270,74 @@ namespace VoxelStore.Preview.Editor.Tests
                 rifleTrack.SampleNormalized(0.34f);
                 composite.Refresh();
 
-                Matrix4x4 primaryTargetWorld = rifle.GetSocketWorldMatrix(primaryGrip);
-                Matrix4x4 secondaryTargetWorld = rifle.GetSocketWorldMatrix(secondaryGrip);
                 Assert.That(
                     Vector3.Distance(
                         body.GetSocketWorldMatrix(primaryAnchor).MultiplyPoint3x4(Vector3.zero),
-                        primaryTargetWorld.MultiplyPoint3x4(Vector3.zero)),
+                        rifle.GetSocketWorldMatrix(primaryGrip).MultiplyPoint3x4(Vector3.zero)),
                     Is.LessThan(0.0001f),
-                    "Grip.Primary must remain full-follow when only Grip.Secondary authors weight.");
-
-                Matrix4x4 externalSecondaryBind =
-                    secondaryTargetWorld * secondaryAnchorLocal.inverse;
-                Assert.That(
-                    VoxelTransformBlend.TryBlend(
-                        authoredSecondaryPart,
-                        externalSecondaryBind,
-                        0.25f,
-                        out Matrix4x4 expectedSecondaryPart),
-                    Is.True);
-                AssertMatrixApproximately(
-                    body.GetPartWorldMatrix(secondaryLimb),
-                    expectedSecondaryPart,
-                    0.0002f,
-                    "Grip.Secondary must use the authored 0.25 weighted reference at peak recoil.");
-                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(2));
-
-                rifleTrack.SampleNormalized(1f);
-                composite.Refresh();
+                    "Grip.Primary must remain exact while Hand.Right is referenced.");
                 Assert.That(
                     Vector3.Distance(
                         body.GetSocketWorldMatrix(secondaryAnchor).MultiplyPoint3x4(Vector3.zero),
                         rifle.GetSocketWorldMatrix(secondaryGrip).MultiplyPoint3x4(Vector3.zero)),
                     Is.LessThan(0.0001f),
-                    "Grip.Secondary must rejoin the exact target at terminal influence 1.");
+                    "Grip.Secondary must remain exact while Hand.Left is referenced.");
+                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(2));
+
+                Assert.IsTrue(composite.ClearRootPartReference(secondary.RootPartName));
+                composite.Refresh();
+                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(1));
+                Assert.That(
+                    Vector3.Distance(
+                        body.GetSocketWorldMatrix(primaryAnchor).MultiplyPoint3x4(Vector3.zero),
+                        rifle.GetSocketWorldMatrix(primaryGrip).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f),
+                    "clearing Hand.Left must not disturb the primary exact reference.");
+                Assert.That(
+                    Vector3.Distance(
+                        authoredSecondary,
+                        body.GetPartWorldMatrix(secondaryHand).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f),
+                    "cleared Hand.Left must return directly to authored Body hierarchy.");
+                Assert.That(
+                    Vector3.Distance(
+                        authoredSecondaryAnchor,
+                        body.GetSocketWorldMatrix(secondaryAnchor).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
+
+                Assert.IsTrue(composite.ClearRootPartReference(primary.RootPartName));
+                composite.Refresh();
+                Assert.That(composite.RootPartReferenceCount, Is.Zero);
+                Assert.That(
+                    Vector3.Distance(
+                        authoredPrimary,
+                        body.GetPartWorldMatrix(primaryHand).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
+
+                rifleTrack.SampleNormalized(1f);
+                composite.Refresh();
+                composite.SetRootPartReference(
+                    primary.RootPartName,
+                    primary.RootPartAnchorFrame,
+                    binding,
+                    primary.TargetSocketFrame);
+                composite.SetRootPartReference(
+                    secondary.RootPartName,
+                    secondary.RootPartAnchorFrame,
+                    binding,
+                    secondary.TargetSocketFrame);
+                composite.Refresh();
+                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(2));
+                Assert.That(
+                    Vector3.Distance(
+                        body.GetSocketWorldMatrix(primaryAnchor).MultiplyPoint3x4(Vector3.zero),
+                        rifle.GetSocketWorldMatrix(primaryGrip).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
+                Assert.That(
+                    Vector3.Distance(
+                        body.GetSocketWorldMatrix(secondaryAnchor).MultiplyPoint3x4(Vector3.zero),
+                        rifle.GetSocketWorldMatrix(secondaryGrip).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
 
                 Assert.IsTrue(composite.Remove(binding));
                 composite.Refresh();
@@ -1284,12 +1345,12 @@ namespace VoxelStore.Preview.Editor.Tests
                 Assert.That(
                     Vector3.Distance(
                         authoredPrimary,
-                        body.GetPartWorldMatrix(primaryLimb).MultiplyPoint3x4(Vector3.zero)),
+                        body.GetPartWorldMatrix(primaryHand).MultiplyPoint3x4(Vector3.zero)),
                     Is.LessThan(0.0001f));
                 Assert.That(
                     Vector3.Distance(
                         authoredSecondary,
-                        body.GetPartWorldMatrix(secondaryLimb).MultiplyPoint3x4(Vector3.zero)),
+                        body.GetPartWorldMatrix(secondaryHand).MultiplyPoint3x4(Vector3.zero)),
                     Is.LessThan(0.0001f));
             }
             finally
@@ -1321,23 +1382,5 @@ namespace VoxelStore.Preview.Editor.Tests
                 UnityEngine.Object.DestroyImmediate(debug);
             }
         }
-        private static void AssertMatrixApproximately(
-            Matrix4x4 actual,
-            Matrix4x4 expected,
-            float tolerance,
-            string message)
-        {
-            for (int row = 0; row < 4; row++)
-            {
-                for (int column = 0; column < 4; column++)
-                {
-                    Assert.That(
-                        actual[row, column],
-                        Is.EqualTo(expected[row, column]).Within(tolerance),
-                        $"{message} matrix[{row},{column}]");
-                }
-            }
-        }
-
     }
 }

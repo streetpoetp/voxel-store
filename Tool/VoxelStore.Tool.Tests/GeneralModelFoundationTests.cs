@@ -449,7 +449,7 @@ internal static class GeneralModelFoundationTests
                     },
                     new PartSpec
                     {
-                        Part = "UpperLimb.Right",
+                        Part = "Hand.Right",
                         Parent = "Body",
                         Pivot = new float[] { 2, 1, 0 },
                         Voxels = new()

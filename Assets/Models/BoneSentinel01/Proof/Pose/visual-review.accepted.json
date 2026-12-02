@@ -5,7 +5,7 @@
   "Families": [
     {
       "Family": "Collapse",
-      "Summary": "Fresh paired BoneSentinel01 capture shows four clearly different terminal trajectories: rearward fall, forward fall, controlled kneeling collapse, and left-side collapse. The model remains readable and preserves scale throughout the sequence. The owned UpperLimb.Left and UpperLimb.Right rigid parts preserve the complete shoulder-through-hand visual chains across the sampled family, with no duplicated or stranded limb geometry after the visual partition.",
+      "Summary": "Current rendered comparison shows four clearly different terminal trajectories: rearward fall, forward fall, controlled kneeling collapse, and left-side collapse. The model remains readable and preserves scale throughout the sequence.",
       "Individual": {
         "Collapse.Backward": "PASS",
         "Collapse.Forward": "PASS",
@@ -13,47 +13,17 @@
         "Collapse.Left": "PASS"
       },
       "Pairwise": [
-        {
-          "Left": "Collapse.Backward",
-          "Right": "Collapse.Forward",
-          "Outcome": "PASS",
-          "Note": "Rendered checkpoints clearly separate rearward rotation from the opposite forward pitch."
-        },
-        {
-          "Left": "Collapse.Backward",
-          "Right": "Collapse.Kneel",
-          "Outcome": "PASS",
-          "Note": "Backward fall reaches a reclined terminal silhouette while Kneel remains controlled around a lowered upright/kneeling axis."
-        },
-        {
-          "Left": "Collapse.Backward",
-          "Right": "Collapse.Left",
-          "Outcome": "PASS",
-          "Note": "Backward fall is sagittal while Left has strong lateral rotation and displacement."
-        },
-        {
-          "Left": "Collapse.Forward",
-          "Right": "Collapse.Kneel",
-          "Outcome": "PASS",
-          "Note": "Forward collapse pitches the full body toward the ground while Kneel preserves a more upright lowered silhouette."
-        },
-        {
-          "Left": "Collapse.Forward",
-          "Right": "Collapse.Left",
-          "Outcome": "PASS",
-          "Note": "Forward pitch and left-side fall have visibly different terminal orientation and travel."
-        },
-        {
-          "Left": "Collapse.Kneel",
-          "Right": "Collapse.Left",
-          "Outcome": "PASS",
-          "Note": "Kneel is a controlled vertical lowering; Left is an unmistakable lateral collapse."
-        }
+        {"Left": "Collapse.Backward", "Right": "Collapse.Forward", "Outcome": "PASS", "Note": "Rendered checkpoints clearly separate rearward rotation from the opposite forward pitch."},
+        {"Left": "Collapse.Backward", "Right": "Collapse.Kneel", "Outcome": "PASS", "Note": "Backward fall reaches a reclined terminal silhouette while Kneel remains controlled around a lowered upright/kneeling axis."},
+        {"Left": "Collapse.Backward", "Right": "Collapse.Left", "Outcome": "PASS", "Note": "Backward fall is sagittal while Left has strong lateral rotation and displacement."},
+        {"Left": "Collapse.Forward", "Right": "Collapse.Kneel", "Outcome": "PASS", "Note": "Forward collapse pitches the full body toward the ground while Kneel preserves a more upright lowered silhouette."},
+        {"Left": "Collapse.Forward", "Right": "Collapse.Left", "Outcome": "PASS", "Note": "Forward pitch and left-side fall have visibly different terminal orientation and travel."},
+        {"Left": "Collapse.Kneel", "Right": "Collapse.Left", "Outcome": "PASS", "Note": "Kneel is a controlled vertical lowering; Left is an unmistakable lateral collapse."}
       ]
     },
     {
       "Family": "Commit",
-      "Summary": "Fresh paired BoneSentinel01 capture separates a direct forward commitment, a heavier compressed commitment, and mirrored left/right commitments. All four poses are physically readable on the rigid humanoid candidate. The owned UpperLimb.Left and UpperLimb.Right rigid parts preserve the complete shoulder-through-hand visual chains across the sampled family, with no duplicated or stranded limb geometry after the visual partition.",
+      "Summary": "Current rendered comparison separates a direct forward commitment, a heavier compressed commitment, and mirrored left/right commitments. All four poses are physically readable on the rigid humanoid candidate.",
       "Individual": {
         "Commit.Forward": "PASS",
         "Commit.Heavy": "PASS",
@@ -61,47 +31,17 @@
         "Commit.Right": "PASS"
       },
       "Pairwise": [
-        {
-          "Left": "Commit.Forward",
-          "Right": "Commit.Heavy",
-          "Outcome": "PASS",
-          "Note": "Forward remains a direct centered drive while Heavy visibly compresses and commits more body mass."
-        },
-        {
-          "Left": "Commit.Forward",
-          "Right": "Commit.Left",
-          "Outcome": "PASS",
-          "Note": "Forward stays centered; Left visibly rotates and shifts into the left-side line."
-        },
-        {
-          "Left": "Commit.Forward",
-          "Right": "Commit.Right",
-          "Outcome": "PASS",
-          "Note": "Forward stays centered; Right visibly rotates and shifts into the right-side line."
-        },
-        {
-          "Left": "Commit.Heavy",
-          "Right": "Commit.Left",
-          "Outcome": "PASS",
-          "Note": "Heavy reads as a deeper centered compression while Left is a lateral commitment."
-        },
-        {
-          "Left": "Commit.Heavy",
-          "Right": "Commit.Right",
-          "Outcome": "PASS",
-          "Note": "Heavy reads as a deeper centered compression while Right is a lateral commitment."
-        },
-        {
-          "Left": "Commit.Left",
-          "Right": "Commit.Right",
-          "Outcome": "PASS",
-          "Note": "The two takes are visibly mirrored side commitments with distinct orientation and placement."
-        }
+        {"Left": "Commit.Forward", "Right": "Commit.Heavy", "Outcome": "PASS", "Note": "Forward remains a direct centered drive while Heavy visibly compresses and commits more body mass."},
+        {"Left": "Commit.Forward", "Right": "Commit.Left", "Outcome": "PASS", "Note": "Forward stays centered; Left visibly rotates and shifts into the left-side line."},
+        {"Left": "Commit.Forward", "Right": "Commit.Right", "Outcome": "PASS", "Note": "Forward stays centered; Right visibly rotates and shifts into the right-side line."},
+        {"Left": "Commit.Heavy", "Right": "Commit.Left", "Outcome": "PASS", "Note": "Heavy reads as a deeper centered compression while Left is a lateral commitment."},
+        {"Left": "Commit.Heavy", "Right": "Commit.Right", "Outcome": "PASS", "Note": "Heavy reads as a deeper centered compression while Right is a lateral commitment."},
+        {"Left": "Commit.Left", "Right": "Commit.Right", "Outcome": "PASS", "Note": "The two takes are visibly mirrored side commitments with distinct orientation and placement."}
       ]
     },
     {
       "Family": "Idle",
-      "Summary": "The looping idle comparison is subtle by design but readable: armor settling, centered breathing, guarded lateral weight shift, and scan rotation remain distinct without breaking the grounded stance. The owned UpperLimb.Left and UpperLimb.Right rigid parts preserve the complete shoulder-through-hand visual chains across the sampled family, with no duplicated or stranded limb geometry after the visual partition.",
+      "Summary": "The looping idle comparison is subtle by design but readable: armor settling, centered breathing, guarded lateral weight shift, and scan rotation remain distinct without breaking the grounded stance.",
       "Individual": {
         "Idle.ArmorSettle": "PASS",
         "Idle.Breathing": "PASS",
@@ -109,47 +49,17 @@
         "Idle.Scan": "PASS"
       },
       "Pairwise": [
-        {
-          "Left": "Idle.ArmorSettle",
-          "Right": "Idle.Breathing",
-          "Outcome": "PASS",
-          "Note": "ArmorSettle shows a settling/downward beat while Breathing stays centered with a quieter cyclical rise."
-        },
-        {
-          "Left": "Idle.ArmorSettle",
-          "Right": "Idle.GuardShift",
-          "Outcome": "PASS",
-          "Note": "ArmorSettle is primarily vertical settling; GuardShift visibly moves weight laterally into a guarded stance."
-        },
-        {
-          "Left": "Idle.ArmorSettle",
-          "Right": "Idle.Scan",
-          "Outcome": "PASS",
-          "Note": "ArmorSettle preserves forward orientation while Scan introduces a clear yaw/orientation change."
-        },
-        {
-          "Left": "Idle.Breathing",
-          "Right": "Idle.GuardShift",
-          "Outcome": "PASS",
-          "Note": "Breathing remains centered while GuardShift holds a visible lateral offset."
-        },
-        {
-          "Left": "Idle.Breathing",
-          "Right": "Idle.Scan",
-          "Outcome": "PASS",
-          "Note": "Breathing is a centered pulse; Scan is distinguished by rotational scanning motion."
-        },
-        {
-          "Left": "Idle.GuardShift",
-          "Right": "Idle.Scan",
-          "Outcome": "PASS",
-          "Note": "GuardShift is dominated by lateral weight placement while Scan is dominated by yaw/orientation change."
-        }
+        {"Left": "Idle.ArmorSettle", "Right": "Idle.Breathing", "Outcome": "PASS", "Note": "ArmorSettle shows a settling/downward beat while Breathing stays centered with a quieter cyclical rise."},
+        {"Left": "Idle.ArmorSettle", "Right": "Idle.GuardShift", "Outcome": "PASS", "Note": "ArmorSettle is primarily vertical settling; GuardShift visibly moves weight laterally into a guarded stance."},
+        {"Left": "Idle.ArmorSettle", "Right": "Idle.Scan", "Outcome": "PASS", "Note": "ArmorSettle preserves forward orientation while Scan introduces a clear yaw/orientation change."},
+        {"Left": "Idle.Breathing", "Right": "Idle.GuardShift", "Outcome": "PASS", "Note": "Breathing remains centered while GuardShift holds a visible lateral offset."},
+        {"Left": "Idle.Breathing", "Right": "Idle.Scan", "Outcome": "PASS", "Note": "Breathing is a centered pulse; Scan is distinguished by rotational scanning motion."},
+        {"Left": "Idle.GuardShift", "Right": "Idle.Scan", "Outcome": "PASS", "Note": "GuardShift is dominated by lateral weight placement while Scan is dominated by yaw/orientation change."}
       ]
     },
     {
       "Family": "Recoil",
-      "Summary": "Fresh paired BoneSentinel01 capture clearly separates rearward recoil, compressed/downward recoil, and mirrored left/right lateral reactions. The reactions remain grounded and readable. The owned UpperLimb.Left and UpperLimb.Right rigid parts preserve the complete shoulder-through-hand visual chains across the sampled family, with no duplicated or stranded limb geometry after the visual partition.",
+      "Summary": "Current rendered comparison clearly separates rearward recoil, compressed/downward recoil, and mirrored left/right lateral reactions. The reactions remain grounded and readable.",
       "Individual": {
         "Recoil.Backward": "PASS",
         "Recoil.Compress": "PASS",
@@ -157,47 +67,17 @@
         "Recoil.Right": "PASS"
       },
       "Pairwise": [
-        {
-          "Left": "Recoil.Backward",
-          "Right": "Recoil.Compress",
-          "Outcome": "PASS",
-          "Note": "Backward moves the body rearward while Compress folds/downshifts around a more centered axis."
-        },
-        {
-          "Left": "Recoil.Backward",
-          "Right": "Recoil.Left",
-          "Outcome": "PASS",
-          "Note": "Backward is rear-driven; Left visibly displaces and rotates laterally."
-        },
-        {
-          "Left": "Recoil.Backward",
-          "Right": "Recoil.Right",
-          "Outcome": "PASS",
-          "Note": "Backward is rear-driven; Right visibly displaces and rotates laterally in the opposite direction."
-        },
-        {
-          "Left": "Recoil.Compress",
-          "Right": "Recoil.Left",
-          "Outcome": "PASS",
-          "Note": "Compress is a centered/downward reaction while Left is a lateral stagger."
-        },
-        {
-          "Left": "Recoil.Compress",
-          "Right": "Recoil.Right",
-          "Outcome": "PASS",
-          "Note": "Compress is a centered/downward reaction while Right is a lateral stagger."
-        },
-        {
-          "Left": "Recoil.Left",
-          "Right": "Recoil.Right",
-          "Outcome": "PASS",
-          "Note": "Left and Right are visibly mirrored reactions with different lateral placement and orientation."
-        }
+        {"Left": "Recoil.Backward", "Right": "Recoil.Compress", "Outcome": "PASS", "Note": "Backward moves the body rearward while Compress folds/downshifts around a more centered axis."},
+        {"Left": "Recoil.Backward", "Right": "Recoil.Left", "Outcome": "PASS", "Note": "Backward is rear-driven; Left visibly displaces and rotates laterally."},
+        {"Left": "Recoil.Backward", "Right": "Recoil.Right", "Outcome": "PASS", "Note": "Backward is rear-driven; Right visibly displaces and rotates laterally in the opposite direction."},
+        {"Left": "Recoil.Compress", "Right": "Recoil.Left", "Outcome": "PASS", "Note": "Compress is a centered/downward reaction while Left is a lateral stagger."},
+        {"Left": "Recoil.Compress", "Right": "Recoil.Right", "Outcome": "PASS", "Note": "Compress is a centered/downward reaction while Right is a lateral stagger."},
+        {"Left": "Recoil.Left", "Right": "Recoil.Right", "Outcome": "PASS", "Note": "Left and Right are visibly mirrored reactions with different lateral placement and orientation."}
       ]
     },
     {
       "Family": "WalkForward",
-      "Summary": "The looping locomotion comparison keeps four readable cadences: cautious guarded movement, compact guard step, heavier body-weight step, and longer stride. The model remains grounded at authored scale. The owned UpperLimb.Left and UpperLimb.Right rigid parts preserve the complete shoulder-through-hand visual chains across the sampled family, with no duplicated or stranded limb geometry after the visual partition.",
+      "Summary": "The looping locomotion comparison keeps four readable cadences: cautious guarded movement, compact guard step, heavier body-weight step, and longer stride. The model remains grounded at authored scale.",
       "Individual": {
         "WalkForward.Cautious": "PASS",
         "WalkForward.Guard": "PASS",
@@ -205,42 +85,12 @@
         "WalkForward.Stride": "PASS"
       },
       "Pairwise": [
-        {
-          "Left": "WalkForward.Cautious",
-          "Right": "WalkForward.Guard",
-          "Outcome": "PASS",
-          "Note": "Cautious maintains a restrained guarded cadence while Guard has a more direct compact stepping beat."
-        },
-        {
-          "Left": "WalkForward.Cautious",
-          "Right": "WalkForward.Heavy",
-          "Outcome": "PASS",
-          "Note": "Cautious stays restrained while Heavy shows stronger body-weight compression and lift."
-        },
-        {
-          "Left": "WalkForward.Cautious",
-          "Right": "WalkForward.Stride",
-          "Outcome": "PASS",
-          "Note": "Cautious uses shorter guarded travel while Stride reaches a visibly longer forward-oriented gait."
-        },
-        {
-          "Left": "WalkForward.Guard",
-          "Right": "WalkForward.Heavy",
-          "Outcome": "PASS",
-          "Note": "Guard remains compact and ready while Heavy has a more pronounced weighted rise/compression."
-        },
-        {
-          "Left": "WalkForward.Guard",
-          "Right": "WalkForward.Stride",
-          "Outcome": "PASS",
-          "Note": "Guard uses compact guarded stepping while Stride visibly lengthens the gait."
-        },
-        {
-          "Left": "WalkForward.Heavy",
-          "Right": "WalkForward.Stride",
-          "Outcome": "PASS",
-          "Note": "Heavy emphasizes vertical weight and compression; Stride emphasizes longer forward travel."
-        }
+        {"Left": "WalkForward.Cautious", "Right": "WalkForward.Guard", "Outcome": "PASS", "Note": "Cautious maintains a restrained guarded cadence while Guard has a more direct compact stepping beat."},
+        {"Left": "WalkForward.Cautious", "Right": "WalkForward.Heavy", "Outcome": "PASS", "Note": "Cautious stays restrained while Heavy shows stronger body-weight compression and lift."},
+        {"Left": "WalkForward.Cautious", "Right": "WalkForward.Stride", "Outcome": "PASS", "Note": "Cautious uses shorter guarded travel while Stride reaches a visibly longer forward-oriented gait."},
+        {"Left": "WalkForward.Guard", "Right": "WalkForward.Heavy", "Outcome": "PASS", "Note": "Guard remains compact and ready while Heavy has a more pronounced weighted rise/compression."},
+        {"Left": "WalkForward.Guard", "Right": "WalkForward.Stride", "Outcome": "PASS", "Note": "Guard uses compact guarded stepping while Stride visibly lengthens the gait."},
+        {"Left": "WalkForward.Heavy", "Right": "WalkForward.Stride", "Outcome": "PASS", "Note": "Heavy emphasizes vertical weight and compression; Stride emphasizes longer forward travel."}
       ]
     }
   ]

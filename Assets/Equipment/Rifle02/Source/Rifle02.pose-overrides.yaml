@@ -3,22 +3,12 @@ takes:
   - poseSetId: equipment.ranged.core
     revision: 1
     poseSetSha256: acdb53bf506f4309a447f3cc18cabb80fa80120ddbf750c48c8fd54f3d8c4098
-    rationale: Rifle02 support-hand pilot preserves the shared straight-release recoil while allowing the secondary grip reference to absorb peak recoil and rejoin by the terminal pose.
+    rationale: Rifle02 preserves the shared straight-release choreography with model-scale recoil adaptation; hand-to-grip references remain exact/binary.
     pose:
       clip: Release.Straight
       family: Release
       duration: 0.5
       loop: false
-      partReferenceInfluences:
-        - targetSocket: Grip.Secondary
-          influence:
-            interpolation: smoothstep
-            keys:
-              - { time: 0, value: 1 }
-              - { time: 0.18, value: 1 }
-              - { time: 0.34, value: 0.25 }
-              - { time: 0.62, value: 0.65 }
-              - { time: 1, value: 1 }
       tracks:
         - part: Rifle
           position:
