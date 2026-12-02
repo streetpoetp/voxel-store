@@ -619,6 +619,10 @@ static string EquipmentProfileVoxelSpec()
     builder.AppendLine("    parent: Staff");
     builder.AppendLine("    transform:");
     builder.AppendLine("      translate: [2, 2, 48]");
+    builder.AppendLine("  - socket: Grip.Primary");
+    builder.AppendLine("    parent: Staff");
+    builder.AppendLine("    transform:");
+    builder.AppendLine("      translate: [2, 2, 48]");
     builder.AppendLine("animations:");
     foreach (string family in new[] { "Idle", "Cast", "Drop" })
     foreach ((string name, int variant) in
@@ -4276,6 +4280,42 @@ Require(
             equipmentWithReferenceTarget)
         .Single().Frame == "Mount",
     "additional equipment target sockets must not become attachment anchors or compatibility interfaces");
+
+ExpectFailure(
+    () => StoreEngine.ValidateHandEquipmentGripContract(
+        EquipmentManifest(),
+        highDensityEquipment),
+    "Grip.Primary");
+StoreEngine.ValidateHandEquipmentGripContract(
+    EquipmentManifest(),
+    equipmentWithReferenceTarget);
+var equipmentWithSecondaryGrip = equipmentWithReferenceTarget with
+{
+    Sockets = equipmentWithReferenceTarget.Sockets.Concat(new[]
+    {
+        new Hero.Voxel.Tool.CompiledSocket(
+            "Grip.Secondary",
+            "Staff",
+            new Hero.Voxel.Tool.CompiledTransform(
+                new Hero.Voxel.Tool.Int3(0, 4, 0)))
+    }).ToArray()
+};
+StoreEngine.ValidateHandEquipmentGripContract(
+    EquipmentManifest(),
+    equipmentWithSecondaryGrip);
+StoreEngine.ValidateHandEquipmentGripContract(
+    new AssetManifest
+    {
+        Version = 4,
+        Id = "model.fixture-non-hand",
+        Kind = "model",
+        UnitRef = "fixture/model/non-hand"
+    },
+    highDensityEquipment);
+Require(
+    StoreEngine.IsPreviewUpstreamGate("generation") &&
+    !StoreEngine.IsPreviewUpstreamGate("hand-grip"),
+    "hand-grip publication validation must not block candidate preview after current generation");
 
 ExpectFailure(
     () => StoreEngine.ValidateEquipmentCompositionFrame(

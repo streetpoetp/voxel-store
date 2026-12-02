@@ -1009,19 +1009,9 @@ public sealed class StoreEngine
         AssetHealth health,
         EvaluationContext context)
     {
-        string[] upstreamGates =
-        {
-            "manifest",
-            "reference",
-            "density",
-            "source",
-            "generation"
-        };
         GateResult? failed = health.Gates.FirstOrDefault(
             gate =>
-                upstreamGates.Contains(
-                    gate.Id,
-                    StringComparer.Ordinal) &&
+                IsPreviewUpstreamGate(gate.Id) &&
                 !gate.Passed &&
                 !string.Equals(
                     gate.Message,
@@ -1046,6 +1036,9 @@ public sealed class StoreEngine
             compiled.Compilation.Parts.Count,
             context.StorePolicy.Budget);
     }
+
+    internal static bool IsPreviewUpstreamGate(string gateId) =>
+        gateId is "manifest" or "reference" or "density" or "source" or "generation";
 
     internal static bool HasCompatiblePreviewInterface(
         AssetHealth parent,
@@ -1934,6 +1927,21 @@ public sealed class StoreEngine
                 compiled);
             return compiled.GeneratedVoxPath;
         });
+        AddGate(health, "hand-grip", () =>
+        {
+            compiled ??= context.Compile(
+                asset,
+                allowProvisional: true);
+            ValidateHandEquipmentGripContract(
+                asset.Manifest,
+                compiled.Compilation);
+            return string.Equals(
+                asset.Manifest.Attachment?.Capability,
+                "Hand",
+                StringComparison.Ordinal)
+                ? "Grip.Primary"
+                : null;
+        });
         if (poseAuthored)
         {
             AddGate(health, "pose-proof", () =>
@@ -2115,6 +2123,33 @@ public sealed class StoreEngine
                 "Target, provenance, fidelity, Composition, and Part mappings must resolve to unique files.");
 
         return contract;
+    }
+
+    internal static void ValidateHandEquipmentGripContract(
+        AssetManifest manifest,
+        VoxelCompilation compilation)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+        ArgumentNullException.ThrowIfNull(compilation);
+        if (!string.Equals(manifest.Kind, "equipment", StringComparison.Ordinal) ||
+            !string.Equals(
+                manifest.Attachment?.Capability,
+                "Hand",
+                StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (!compilation.Sockets.Any(socket =>
+                string.Equals(
+                    socket.Name,
+                    "Grip.Primary",
+                    StringComparison.Ordinal)))
+        {
+            throw new InvalidDataException(
+                $"Hand equipment '{manifest.Id}' must publish exact socket 'Grip.Primary'; " +
+                "Mount remains attachment authority and is not a grip fallback.");
+        }
     }
 
     internal static void ValidateCompiledRequiredParts(

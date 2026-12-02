@@ -929,11 +929,16 @@ namespace VoxelStore.Preview.Editor.Tests
                 x => x.Unit.Id == "equipment.sword-02");
             PreviewInterfaceContract rightSocket = rootUnit.Unit.ParentSockets.Single(
                 x => x.Frame == "Equip.Hand.Right.0");
-            PreviewPartReferenceContract reference = rightSocket.PartReferences.Single();
+            VoxelPreviewSocketChoice choice =
+                VoxelPreviewPreparation.BuildRootSockets(rootUnit.Unit, plan.Units)
+                    .Single(x => x.Frame == rightSocket.Frame)
+                    .Choices.Single(x => x.ChildModelId == "equipment.sword-02");
+            Assert.AreEqual(1, choice.PartReferences.Length);
+            VoxelPreviewPartReference reference = choice.PartReferences.Single();
 
             Assert.AreEqual("UpperLimb.Right", reference.RootPartName);
-            Assert.AreEqual("Hand.Right.Anchor", reference.PartAnchor);
-            Assert.AreEqual("Grip.Primary", reference.TargetSocket);
+            Assert.AreEqual("Hand.Right.Anchor", reference.RootPartAnchorFrame);
+            Assert.AreEqual("Grip.Primary", reference.TargetSocketFrame);
 
             var worldRoot = new GameObject("bone-sentinel-sword-reference-test");
             VoxelRenderWorld world = worldRoot.AddComponent<VoxelRenderWorld>();
@@ -947,8 +952,8 @@ namespace VoxelStore.Preview.Editor.Tests
                 sword = world.Spawn(swordUnit.Assembly, swordUnit.Animation);
 
                 int limbPart = body.RequirePart(reference.RootPartName);
-                int handAnchor = body.RequireSocket(reference.PartAnchor);
-                int grip = sword.RequireSocket(reference.TargetSocket);
+                int handAnchor = body.RequireSocket(reference.RootPartAnchorFrame);
+                int grip = sword.RequireSocket(reference.TargetSocketFrame);
                 Vector3 authoredLimbOrigin =
                     body.GetPartWorldMatrix(limbPart).MultiplyPoint3x4(Vector3.zero);
                 Vector3 authoredHandAnchor =
@@ -961,9 +966,9 @@ namespace VoxelStore.Preview.Editor.Tests
                     "Mount");
                 composite.SetRootPartReference(
                     reference.RootPartName,
-                    reference.PartAnchor,
+                    reference.RootPartAnchorFrame,
                     binding,
-                    reference.TargetSocket);
+                    reference.TargetSocketFrame);
 
                 VoxelModelAnimationTrack swordTrack =
                     composite.GetAttachmentTrack(binding);
@@ -1018,6 +1023,234 @@ namespace VoxelStore.Preview.Editor.Tests
             {
                 composite?.Dispose();
                 sword?.Dispose();
+                body?.Dispose();
+                UnityEngine.Object.DestroyImmediate(worldRoot);
+            }
+        }
+
+        [Test]
+        public void BoneSentinelLeftUpperLimbFollowsAxe03GripThroughProviderComposite()
+        {
+            PreviewPlanContract plan = PreviewPlanClient.Load(
+                new[] { "model.bone-sentinel-01", "equipment.axe-03" });
+            List<BakedPreviewUnit> baked = PreviewBake.BakeFocused(plan);
+            BakedPreviewUnit rootUnit = baked.Single(
+                x => x.Unit.Id == "model.bone-sentinel-01");
+            BakedPreviewUnit axeUnit = baked.Single(
+                x => x.Unit.Id == "equipment.axe-03");
+            PreviewInterfaceContract leftSocket = rootUnit.Unit.ParentSockets.Single(
+                x => x.Frame == "Equip.Hand.Left.0");
+            VoxelPreviewSocketChoice choice =
+                VoxelPreviewPreparation.BuildRootSockets(rootUnit.Unit, plan.Units)
+                    .Single(x => x.Frame == leftSocket.Frame)
+                    .Choices.Single(x => x.ChildModelId == "equipment.axe-03");
+            Assert.AreEqual(1, choice.PartReferences.Length);
+            VoxelPreviewPartReference reference = choice.PartReferences.Single();
+
+            Assert.AreEqual("UpperLimb.Left", reference.RootPartName);
+            Assert.AreEqual("Hand.Left.Anchor", reference.RootPartAnchorFrame);
+            Assert.AreEqual("Grip.Primary", reference.TargetSocketFrame);
+
+            var worldRoot = new GameObject("bone-sentinel-axe-reference-test");
+            VoxelRenderWorld world = worldRoot.AddComponent<VoxelRenderWorld>();
+            VoxelRenderInstance body = null;
+            VoxelRenderInstance axe = null;
+            VoxelCompositeInstance composite = null;
+            try
+            {
+                world.Initialize();
+                body = world.Spawn(rootUnit.Assembly, rootUnit.Animation);
+                axe = world.Spawn(axeUnit.Assembly, axeUnit.Animation);
+
+                int limbPart = body.RequirePart(reference.RootPartName);
+                int handAnchor = body.RequireSocket(reference.RootPartAnchorFrame);
+                int grip = axe.RequireSocket(reference.TargetSocketFrame);
+                Vector3 authoredLimbOrigin =
+                    body.GetPartWorldMatrix(limbPart).MultiplyPoint3x4(Vector3.zero);
+                int oppositeLimbPart = body.RequirePart("UpperLimb.Right");
+                Vector3 authoredOppositeLimbOrigin =
+                    body.GetPartWorldMatrix(oppositeLimbPart).MultiplyPoint3x4(Vector3.zero);
+
+                composite = new VoxelCompositeInstance(body);
+                VoxelCompositeBindingId binding = composite.Attach(
+                    axe,
+                    leftSocket.Frame,
+                    "Mount");
+                composite.SetRootPartReference(
+                    reference.RootPartName,
+                    reference.RootPartAnchorFrame,
+                    binding,
+                    reference.TargetSocketFrame);
+
+                VoxelModelAnimationTrack axeTrack = composite.GetAttachmentTrack(binding);
+                VoxelModelResolvedClip chop = axeTrack.ResolveRequired(
+                    new[] { "Chop.Downward" });
+                axeTrack.Play(chop, false);
+
+                axeTrack.SampleNormalized(0f);
+                composite.Refresh();
+                Vector3 start = body.GetPartWorldMatrix(limbPart)
+                    .MultiplyPoint3x4(Vector3.zero);
+
+                axeTrack.SampleNormalized(0.5f);
+                composite.Refresh();
+                Vector3 hand = body.GetSocketWorldMatrix(handAnchor)
+                    .MultiplyPoint3x4(Vector3.zero);
+                Vector3 target = axe.GetSocketWorldMatrix(grip)
+                    .MultiplyPoint3x4(Vector3.zero);
+                Vector3 mid = body.GetPartWorldMatrix(limbPart)
+                    .MultiplyPoint3x4(Vector3.zero);
+
+                Assert.That(Vector3.Distance(hand, target), Is.LessThan(0.0001f));
+                Assert.That(
+                    Vector3.Distance(start, mid),
+                    Is.GreaterThan(0.1f),
+                    "Axe03 Chop.Downward must move the complete UpperLimb.Left");
+                Assert.That(
+                    Vector3.Distance(
+                        authoredOppositeLimbOrigin,
+                        body.GetPartWorldMatrix(oppositeLimbPart).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f),
+                    "one-handed Axe03 must not pull the opposite UpperLimb.Right");
+                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(1));
+
+                Assert.IsTrue(composite.Remove(binding));
+                composite.Refresh();
+                Assert.That(composite.RootPartReferenceCount, Is.Zero);
+                Assert.That(
+                    Vector3.Distance(
+                        authoredLimbOrigin,
+                        body.GetPartWorldMatrix(limbPart).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
+            }
+            finally
+            {
+                composite?.Dispose();
+                axe?.Dispose();
+                body?.Dispose();
+                UnityEngine.Object.DestroyImmediate(worldRoot);
+            }
+        }
+
+        [Test]
+        public void BoneSentinelBothUpperLimbsFollowRifle02PrimaryAndSecondaryGrips()
+        {
+            PreviewPlanContract plan = PreviewPlanClient.Load(
+                new[] { "model.bone-sentinel-01", "equipment.rifle-02" });
+            List<BakedPreviewUnit> baked = PreviewBake.BakeFocused(plan);
+            BakedPreviewUnit rootUnit = baked.Single(
+                x => x.Unit.Id == "model.bone-sentinel-01");
+            BakedPreviewUnit rifleUnit = baked.Single(
+                x => x.Unit.Id == "equipment.rifle-02");
+            PreviewInterfaceContract rightSocket = rootUnit.Unit.ParentSockets.Single(
+                x => x.Frame == "Equip.Hand.Right.0");
+            VoxelPreviewSocketChoice choice =
+                VoxelPreviewPreparation.BuildRootSockets(rootUnit.Unit, plan.Units)
+                    .Single(x => x.Frame == rightSocket.Frame)
+                    .Choices.Single(x => x.ChildModelId == "equipment.rifle-02");
+            Assert.AreEqual(2, choice.PartReferences.Length);
+            VoxelPreviewPartReference primary = choice.PartReferences.Single(
+                x => x.TargetSocketFrame == "Grip.Primary");
+            VoxelPreviewPartReference secondary = choice.PartReferences.Single(
+                x => x.TargetSocketFrame == "Grip.Secondary");
+
+            Assert.AreEqual("UpperLimb.Right", primary.RootPartName);
+            Assert.AreEqual("Hand.Right.Anchor", primary.RootPartAnchorFrame);
+            Assert.AreEqual("UpperLimb.Left", secondary.RootPartName);
+            Assert.AreEqual("Hand.Left.Anchor", secondary.RootPartAnchorFrame);
+
+            var worldRoot = new GameObject("bone-sentinel-rifle-reference-test");
+            VoxelRenderWorld world = worldRoot.AddComponent<VoxelRenderWorld>();
+            VoxelRenderInstance body = null;
+            VoxelRenderInstance rifle = null;
+            VoxelCompositeInstance composite = null;
+            try
+            {
+                world.Initialize();
+                body = world.Spawn(rootUnit.Assembly, rootUnit.Animation);
+                rifle = world.Spawn(rifleUnit.Assembly, rifleUnit.Animation);
+
+                int primaryLimb = body.RequirePart(primary.RootPartName);
+                int secondaryLimb = body.RequirePart(secondary.RootPartName);
+                int primaryAnchor = body.RequireSocket(primary.RootPartAnchorFrame);
+                int secondaryAnchor = body.RequireSocket(secondary.RootPartAnchorFrame);
+                int primaryGrip = rifle.RequireSocket(primary.TargetSocketFrame);
+                int secondaryGrip = rifle.RequireSocket(secondary.TargetSocketFrame);
+                Vector3 authoredPrimary = body.GetPartWorldMatrix(primaryLimb)
+                    .MultiplyPoint3x4(Vector3.zero);
+                Vector3 authoredSecondary = body.GetPartWorldMatrix(secondaryLimb)
+                    .MultiplyPoint3x4(Vector3.zero);
+
+                composite = new VoxelCompositeInstance(body);
+                VoxelCompositeBindingId binding = composite.Attach(
+                    rifle,
+                    rightSocket.Frame,
+                    "Mount");
+                composite.SetRootPartReference(
+                    primary.RootPartName,
+                    primary.RootPartAnchorFrame,
+                    binding,
+                    primary.TargetSocketFrame);
+                composite.SetRootPartReference(
+                    secondary.RootPartName,
+                    secondary.RootPartAnchorFrame,
+                    binding,
+                    secondary.TargetSocketFrame);
+
+                VoxelModelAnimationTrack rifleTrack = composite.GetAttachmentTrack(binding);
+                VoxelModelResolvedClip sway = rifleTrack.ResolveRequired(
+                    new[] { "Idle.Sway" });
+                rifleTrack.Play(sway, true);
+                rifleTrack.SampleNormalized(0f);
+                composite.Refresh();
+                Vector3 primaryStart = body.GetPartWorldMatrix(primaryLimb)
+                    .MultiplyPoint3x4(Vector3.zero);
+                Vector3 secondaryStart = body.GetPartWorldMatrix(secondaryLimb)
+                    .MultiplyPoint3x4(Vector3.zero);
+
+                rifleTrack.SampleNormalized(0.5f);
+                composite.Refresh();
+
+                Assert.That(
+                    Vector3.Distance(
+                        body.GetSocketWorldMatrix(primaryAnchor).MultiplyPoint3x4(Vector3.zero),
+                        rifle.GetSocketWorldMatrix(primaryGrip).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
+                Assert.That(
+                    Vector3.Distance(
+                        body.GetSocketWorldMatrix(secondaryAnchor).MultiplyPoint3x4(Vector3.zero),
+                        rifle.GetSocketWorldMatrix(secondaryGrip).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
+                Assert.That(
+                    Vector3.Distance(
+                        primaryStart,
+                        body.GetPartWorldMatrix(primaryLimb).MultiplyPoint3x4(Vector3.zero)),
+                    Is.GreaterThan(0.01f));
+                Assert.That(
+                    Vector3.Distance(
+                        secondaryStart,
+                        body.GetPartWorldMatrix(secondaryLimb).MultiplyPoint3x4(Vector3.zero)),
+                    Is.GreaterThan(0.01f));
+                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(2));
+
+                Assert.IsTrue(composite.Remove(binding));
+                composite.Refresh();
+                Assert.That(composite.RootPartReferenceCount, Is.Zero);
+                Assert.That(
+                    Vector3.Distance(
+                        authoredPrimary,
+                        body.GetPartWorldMatrix(primaryLimb).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
+                Assert.That(
+                    Vector3.Distance(
+                        authoredSecondary,
+                        body.GetPartWorldMatrix(secondaryLimb).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f));
+            }
+            finally
+            {
+                composite?.Dispose();
+                rifle?.Dispose();
                 body?.Dispose();
                 UnityEngine.Object.DestroyImmediate(worldRoot);
             }
