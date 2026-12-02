@@ -91,8 +91,6 @@ namespace VoxelStore.Preview.Runtime
         private Label _trisLabel;
         private VisualElement _viewportStatus;
         private VisualElement _viewportIdentity;
-        private VisualElement _subjectLane;
-        private VisualElement _attachmentLane;
         private VisualElement _rootPoseRow;
         private VisualElement _socketRow;
         private VisualElement _contentRow;
@@ -150,8 +148,6 @@ namespace VoxelStore.Preview.Runtime
         private string _choiceStripRootPoseName;
         private string _choiceStripChildModelId;
         private string _choiceStripChildPoseName;
-        private VoxelPreviewLabelDensity _rowLabelDensity =
-            VoxelPreviewLabelDensity.Tight;
         private VoxelPreviewLabelDensity _toolLabelDensity =
             VoxelPreviewLabelDensity.Tight;
         private bool _responsiveLayoutScheduled;
@@ -235,8 +231,6 @@ namespace VoxelStore.Preview.Runtime
             _safeAreaInsets;
         public float BottomSafeAreaInset =>
             _safeAreaInsets.Bottom;
-        public VoxelPreviewLabelDensity RowLabelDensity =>
-            _rowLabelDensity;
         public VoxelPreviewLabelDensity ToolLabelDensity =>
             _toolLabelDensity;
         public int ResponsiveLayoutApplyCount =>
@@ -371,7 +365,8 @@ namespace VoxelStore.Preview.Runtime
                 ? "-"
                 : choice.ChildModelId + "@" + choice.ChildAnchorFrame;
 
-        private void RefreshChoiceStrips()
+        private void RefreshChoiceStrips(
+            bool revealChangedSelection = true)
         {
             if (_modelStrip == null ||
                 _rootPoseStrip == null ||
@@ -438,12 +433,13 @@ namespace VoxelStore.Preview.Runtime
                     new VoxelPreviewChoiceItem(
                         model.Id,
                         ShortModelLabel(model.Id),
+                        secondary: string.Empty,
                         visualModel: model));
             }
             _modelStrip.SetItems(
                 _modelChoiceItems,
                 _navigation.ModelIndex,
-                modelChanged);
+                revealChangedSelection && modelChanged);
 
             _rootPoseChoiceItems.Clear();
             VoxelPreviewPose[] rootPoses =
@@ -464,7 +460,7 @@ namespace VoxelStore.Preview.Runtime
                         _navigation.RootPoseIndex,
                         0,
                         _rootPoseChoiceItems.Count - 1),
-                rootPoseChanged);
+                revealChangedSelection && rootPoseChanged);
 
             _socketChoiceItems.Clear();
             _socketChoiceItems.Add(
@@ -479,7 +475,7 @@ namespace VoxelStore.Preview.Runtime
                         sockets[i].Frame,
                         VoxelPreviewResponsiveUi.FormatSocket(
                             sockets[i].Frame,
-                            _rowLabelDensity)));
+                            VoxelPreviewLabelDensity.Tight)));
             }
             _socketStrip.SetItems(
                 _socketChoiceItems,
@@ -487,7 +483,7 @@ namespace VoxelStore.Preview.Runtime
                     _navigation.StructuralTargetIndex,
                     0,
                     _socketChoiceItems.Count - 1),
-                socketChanged);
+                revealChangedSelection && socketChanged);
             _socketBeaconOverlay?.SetSockets(
                 modelId,
                 sockets);
@@ -506,11 +502,8 @@ namespace VoxelStore.Preview.Runtime
                     choice.ChildModelId,
                     out VoxelPreviewModel childModel);
                 string secondary =
-                    CountChoicesForModel(
-                        choices,
-                        choice.ChildModelId) > 1
-                        ? choice.ChildAnchorFrame
-                        : string.Empty;
+                    VoxelPreviewResponsiveUi.FormatCompactFrame(
+                        choice.ChildAnchorFrame);
                 _contentChoiceItems.Add(
                     new VoxelPreviewChoiceItem(
                         FormatContentChoice(choice),
@@ -524,7 +517,7 @@ namespace VoxelStore.Preview.Runtime
                     _navigation.CurrentContentIndex,
                     0,
                     _contentChoiceItems.Count - 1),
-                contentChanged);
+                revealChangedSelection && contentChanged);
 
             _childPoseChoiceItems.Clear();
             VoxelPreviewPose[] childPoses =
@@ -547,7 +540,7 @@ namespace VoxelStore.Preview.Runtime
                         _navigation.SelectedChildPoseIndex,
                         0,
                         _childPoseChoiceItems.Count - 1),
-                childPoseChanged);
+                revealChangedSelection && childPoseChanged);
 
             _choiceStripModelId = modelId;
             _choiceStripSocketName = socketName;
@@ -555,27 +548,6 @@ namespace VoxelStore.Preview.Runtime
             _choiceStripRootPoseName = rootPoseName;
             _choiceStripChildModelId = childModelId;
             _choiceStripChildPoseName = childPoseName;
-        }
-
-        private static int CountChoicesForModel(
-            IReadOnlyList<VoxelPreviewSocketChoice> choices,
-            string modelId)
-        {
-            int count = 0;
-            if (choices == null)
-                return count;
-            for (int i = 0; i < choices.Count; i++)
-            {
-                if (choices[i] != null &&
-                    string.Equals(
-                        choices[i].ChildModelId,
-                        modelId,
-                        StringComparison.Ordinal))
-                {
-                    count++;
-                }
-            }
-            return count;
         }
 
         private static string ShortModelLabel(string id)
@@ -775,7 +747,9 @@ namespace VoxelStore.Preview.Runtime
                         rootLoop,
                         childDuration,
                         childLoop);
-                ApplyNavigationResult(result);
+                ApplyNavigationResult(
+                    result,
+                    revealSelection: false);
                 UpdateSocketBeacons();
             }
             UpdateReferenceUi();
@@ -1296,7 +1270,8 @@ namespace VoxelStore.Preview.Runtime
         }
 
         private void ApplyNavigationResult(
-            VoxelPreviewAdvanceResult result)
+            VoxelPreviewAdvanceResult result,
+            bool revealSelection = true)
         {
             if (result == VoxelPreviewAdvanceResult.None)
                 return;
@@ -1320,7 +1295,7 @@ namespace VoxelStore.Preview.Runtime
                 default:
                     throw new ArgumentOutOfRangeException(nameof(result));
             }
-            RefreshUi();
+            RefreshUi(revealChoiceSelection: revealSelection);
         }
 
         public static bool NavigationResultRequestsAutoFit(
@@ -1377,10 +1352,6 @@ namespace VoxelStore.Preview.Runtime
                 root.Q<VisualElement>("viewport-status");
             _viewportIdentity =
                 root.Q<VisualElement>("viewport-identity");
-            _subjectLane =
-                root.Q<VisualElement>("subject-lane");
-            _attachmentLane =
-                root.Q<VisualElement>("attachment-lane");
             _rootPoseRow =
                 root.Q<VisualElement>("root-pose-row");
             _socketRow = root.Q<VisualElement>("socket-row");
@@ -1448,8 +1419,6 @@ namespace VoxelStore.Preview.Runtime
             RequireElement(_childPoseStripHost, "child-pose-strip");
             RequireElement(_viewportStatus, "viewport-status");
             RequireElement(_viewportIdentity, "viewport-identity");
-            RequireElement(_subjectLane, "subject-lane");
-            RequireElement(_attachmentLane, "attachment-lane");
             RequireElement(_rootPoseRow, "root-pose-row");
             RequireElement(_socketRow, "socket-row");
             RequireElement(_contentRow, "content-row");
@@ -1509,7 +1478,7 @@ namespace VoxelStore.Preview.Runtime
                 new VoxelPreviewChoiceStrip(
                     _modelStripHost,
                     true,
-                    96f,
+                    VoxelPreviewResponsiveUi.VisualChoiceCellWidth,
                     _thumbnailRenderer,
                     SelectModelIndex,
                     1);
@@ -1517,7 +1486,7 @@ namespace VoxelStore.Preview.Runtime
                 new VoxelPreviewChoiceStrip(
                     _rootPoseStripHost,
                     false,
-                    126f,
+                    VoxelPreviewResponsiveUi.TextChoiceCellWidth,
                     null,
                     SelectRootPoseIndex,
                     1);
@@ -1525,7 +1494,7 @@ namespace VoxelStore.Preview.Runtime
                 new VoxelPreviewChoiceStrip(
                     _socketStripHost,
                     false,
-                    104f,
+                    VoxelPreviewResponsiveUi.TextChoiceCellWidth,
                     null,
                     SelectSocketTarget,
                     1);
@@ -1533,7 +1502,7 @@ namespace VoxelStore.Preview.Runtime
                 new VoxelPreviewChoiceStrip(
                     _contentStripHost,
                     true,
-                    92f,
+                    VoxelPreviewResponsiveUi.VisualChoiceCellWidth,
                     _thumbnailRenderer,
                     SelectContentIndex,
                     1);
@@ -1541,7 +1510,7 @@ namespace VoxelStore.Preview.Runtime
                 new VoxelPreviewChoiceStrip(
                     _childPoseStripHost,
                     false,
-                    126f,
+                    VoxelPreviewResponsiveUi.TextChoiceCellWidth,
                     null,
                     SelectChildPoseIndex,
                     1);
@@ -1702,7 +1671,8 @@ namespace VoxelStore.Preview.Runtime
                 HandleNavigationKey(KeyCode.RightArrow);
         }
 
-        private void RefreshUi()
+        private void RefreshUi(
+            bool revealChoiceSelection = true)
         {
             if (!_initialized ||
                 _modelLabel == null)
@@ -1725,7 +1695,7 @@ namespace VoxelStore.Preview.Runtime
             _gridSelectionLabel.text = model.Id;
 
             if (!grid)
-                RefreshChoiceStrips();
+                RefreshChoiceStrips(revealChoiceSelection);
 
             bool hasRootPoseRow =
                 IsPoseRowApplicable(grid, model);
@@ -1939,18 +1909,6 @@ namespace VoxelStore.Preview.Runtime
                 _responsiveLastRevision = _responsiveDisplayRevision;
                 _responsiveLayoutApplyCount++;
 
-                float laneWidth =
-                    Mathf.Max(1f, (deckWidth - 12f) * 0.5f);
-                _rowLabelDensity =
-                    VoxelPreviewResponsiveUi.ChooseDensity(
-                        laneWidth,
-                        ComputeRowRequiredWidth(
-                            VoxelPreviewLabelDensity.Full),
-                        ComputeRowRequiredWidth(
-                            VoxelPreviewLabelDensity.Compact),
-                        ComputeRowRequiredWidth(
-                            VoxelPreviewLabelDensity.Tight),
-                        _rowLabelDensity);
                 _toolLabelDensity =
                     VoxelPreviewResponsiveUi.ChooseDensity(
                         toolWidth,
@@ -1963,7 +1921,6 @@ namespace VoxelStore.Preview.Runtime
                         _toolLabelDensity);
 
                 UpdateResponsiveControlText();
-                ApplyResponsiveControlWidths();
                 RefreshChoiceStripLayout();
             }
             finally
@@ -1988,25 +1945,6 @@ namespace VoxelStore.Preview.Runtime
             return mask;
         }
 
-        private float ComputeRowRequiredWidth(
-            VoxelPreviewLabelDensity density)
-        {
-            string key = density == VoxelPreviewLabelDensity.Full
-                ? "Child Pose"
-                : "CP";
-            float keyWidth =
-                MeasureText(_childPoseKeyLabel, key) + 8f;
-            const float modeWidth = 28f;
-            float valueMinimum = density switch
-            {
-                VoxelPreviewLabelDensity.Full => 190f,
-                VoxelPreviewLabelDensity.Compact => 132f,
-                _ => 82f
-            };
-            const float margins = 10f;
-            return keyWidth + modeWidth + valueMinimum + margins;
-        }
-
         private float ComputeToolRequiredWidth(
             VoxelPreviewLabelDensity density)
         {
@@ -2017,27 +1955,20 @@ namespace VoxelStore.Preview.Runtime
                 out string perspective,
                 out string reference,
                 out string fit);
-            float projection = Mathf.Max(
-                MeasureText(_projectionButton, orthographic),
-                MeasureText(_projectionButton, perspective));
-            return MeasureText(_gridButton, grid) +
-                   projection +
-                   MeasureText(_referenceButton, reference) +
-                   MeasureText(_fitButton, fit) +
-                   112f;
+            float widestLabel = Mathf.Max(
+                MeasureText(_gridButton, grid),
+                Mathf.Max(
+                    Mathf.Max(
+                        MeasureText(_projectionButton, orthographic),
+                        MeasureText(_projectionButton, perspective)),
+                    Mathf.Max(
+                        MeasureText(_referenceButton, reference),
+                        MeasureText(_fitButton, fit))));
+            return widestLabel * 4f + 16f;
         }
 
         private void UpdateResponsiveControlText()
         {
-            bool fullRows =
-                _rowLabelDensity == VoxelPreviewLabelDensity.Full;
-            _modelKeyLabel.text = fullRows ? "Model" : "M";
-            _rootPoseKeyLabel.text = fullRows ? "Pose" : "P";
-            _socketKeyLabel.text = fullRows ? "Socket" : "S";
-            _contentKeyLabel.text = fullRows ? "Content" : "C";
-            _childPoseKeyLabel.text =
-                fullRows ? "Child Pose" : "CP";
-
             _modelAutoButton.text =
                 ModeText(_navigation.ModelAuto);
             _rootPoseAutoButton.text =
@@ -2064,72 +1995,6 @@ namespace VoxelStore.Preview.Runtime
                     : perspective;
             _referenceButton.text = reference;
             _fitButton.text = fit;
-        }
-
-        private void ApplyResponsiveControlWidths()
-        {
-            float keyWidth = Mathf.Max(
-                22f,
-                Mathf.Max(
-                    Mathf.Max(
-                        MeasureText(
-                            _modelKeyLabel,
-                            _modelKeyLabel.text),
-                        MeasureText(
-                            _rootPoseKeyLabel,
-                            _rootPoseKeyLabel.text)),
-                    Mathf.Max(
-                        MeasureText(
-                            _socketKeyLabel,
-                            _socketKeyLabel.text),
-                        Mathf.Max(
-                            MeasureText(
-                                _contentKeyLabel,
-                                _contentKeyLabel.text),
-                            MeasureText(
-                                _childPoseKeyLabel,
-                                _childPoseKeyLabel.text)))) + 8f);
-            SetWidth(_modelKeyLabel, keyWidth);
-            SetWidth(_rootPoseKeyLabel, keyWidth);
-            SetWidth(_socketKeyLabel, keyWidth);
-            SetWidth(_contentKeyLabel, keyWidth);
-            SetWidth(_childPoseKeyLabel, keyWidth);
-
-            const float modeWidth = 28f;
-            SetWidth(_modelAutoButton, modeWidth);
-            SetWidth(_rootPoseAutoButton, modeWidth);
-            SetWidth(_socketAutoButton, modeWidth);
-            SetWidth(_contentAutoButton, modeWidth);
-            SetWidth(_childPoseAutoButton, modeWidth);
-
-            SetWidth(
-                _gridButton,
-                Mathf.Max(
-                    34f,
-                    MeasureText(
-                        _gridButton,
-                        _gridButton.text) + 20f));
-            SetWidth(
-                _projectionButton,
-                Mathf.Max(
-                    34f,
-                    MeasureText(
-                        _projectionButton,
-                        _projectionButton.text) + 20f));
-            SetWidth(
-                _referenceButton,
-                Mathf.Max(
-                    34f,
-                    MeasureText(
-                        _referenceButton,
-                        _referenceButton.text) + 20f));
-            SetWidth(
-                _fitButton,
-                Mathf.Max(
-                    34f,
-                    MeasureText(
-                        _fitButton,
-                        _fitButton.text) + 20f));
         }
 
         private void RefreshChoiceStripLayout()
@@ -2189,12 +2054,6 @@ namespace VoxelStore.Preview.Runtime
                 VisualElement.MeasureMode.Undefined).x;
         }
 
-        private static void SetWidth(VisualElement element, float width)
-        {
-            element.style.width = width;
-            element.style.minWidth = width;
-        }
-
         public static VoxelPreviewSafeAreaInsets
             ComputeSafeAreaInsets(
                 Rect safeArea,
@@ -2245,25 +2104,6 @@ namespace VoxelStore.Preview.Runtime
                 (screenHeight - yMax) * verticalScale,
                 (screenWidth - xMax) * horizontalScale,
                 yMin * verticalScale);
-        }
-
-        public static float ComputeInteractionDeckMaxHeight(
-            float panelHeight,
-            VoxelPreviewSafeAreaInsets insets)
-        {
-            if (!float.IsFinite(panelHeight) ||
-                panelHeight <= 0f)
-            {
-                return 0f;
-            }
-
-            float usableHeight =
-                Mathf.Max(
-                    0f,
-                    panelHeight -
-                    Mathf.Max(0f, insets.Top) -
-                    Mathf.Max(0f, insets.Bottom));
-            return usableHeight * 0.25f;
         }
 
         private void UpdateSafeAreaLayout()
@@ -2322,10 +2162,7 @@ namespace VoxelStore.Preview.Runtime
                 12f + _safeAreaInsets.Right;
             root.style.paddingBottom =
                 12f + _safeAreaInsets.Bottom;
-            _bottomDeck.style.maxHeight =
-                ComputeInteractionDeckMaxHeight(
-                    panelHeight,
-                    _safeAreaInsets);
+            _bottomDeck.style.maxHeight = StyleKeyword.None;
 
             if (_viewportStatus != null)
             {

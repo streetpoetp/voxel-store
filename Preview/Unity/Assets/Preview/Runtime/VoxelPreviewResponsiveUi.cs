@@ -13,6 +13,13 @@ namespace VoxelStore.Preview.Runtime
     public static class VoxelPreviewResponsiveUi
     {
         public const float DensityHysteresis = 4f;
+        public const float VisualChoiceCellWidth = 116f;
+        public const float TextChoiceCellWidth = 124f;
+
+        public static string FormatCompactFrame(string frame) =>
+            string.IsNullOrWhiteSpace(frame)
+                ? string.Empty
+                : FormatSocket(frame, VoxelPreviewLabelDensity.Tight);
 
         public static VoxelPreviewLabelDensity ChooseDensity(
             float availableWidth,

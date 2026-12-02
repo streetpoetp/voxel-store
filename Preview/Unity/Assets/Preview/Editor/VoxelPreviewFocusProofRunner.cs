@@ -317,22 +317,27 @@ namespace VoxelStore.Preview.Editor
                 root.Q<VisualElement>("bottom-interaction-deck");
             VisualElement viewportStatus =
                 root.Q<VisualElement>("viewport-status");
-            VisualElement subjectLane =
-                deck?.Q<VisualElement>("subject-lane");
-            VisualElement attachmentLane =
-                deck?.Q<VisualElement>("attachment-lane");
+            VisualElement focusControls =
+                deck?.Q<VisualElement>("focus-controls");
+            VisualElement selectionRows =
+                deck?.Q<VisualElement>("focus-selection-rows");
+            VisualElement tools =
+                deck?.Q<VisualElement>("tool-strip");
             VisualElement beaconOverlay =
                 root.Q<VisualElement>("socket-beacon-overlay");
             if (deck == null ||
                 viewportStatus == null ||
                 viewportStatus.pickingMode != PickingMode.Ignore ||
-                subjectLane == null ||
-                attachmentLane == null ||
+                focusControls == null ||
+                selectionRows == null ||
+                tools == null ||
+                selectionRows.parent != focusControls ||
+                tools.parent != focusControls ||
                 beaconOverlay == null ||
                 beaconOverlay.pickingMode != PickingMode.Ignore)
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus two-lane deck, passive status, or socket overlay is missing.");
+                    "Voxel Preview Focus selection-row deck, passive status, or socket overlay is missing.");
             }
 
             string[] buttons =
@@ -387,15 +392,15 @@ namespace VoxelStore.Preview.Editor
             }
 
             VisualElement modelStrip =
-                subjectLane.Q<VisualElement>("model-strip");
+                selectionRows.Q<VisualElement>("model-strip");
             VisualElement rootPoseStrip =
-                subjectLane.Q<VisualElement>("root-pose-strip");
+                selectionRows.Q<VisualElement>("root-pose-strip");
             VisualElement socketStrip =
-                attachmentLane.Q<VisualElement>("socket-strip");
+                selectionRows.Q<VisualElement>("socket-strip");
             VisualElement contentStrip =
-                attachmentLane.Q<VisualElement>("content-strip");
+                selectionRows.Q<VisualElement>("content-strip");
             VisualElement childPoseStrip =
-                attachmentLane.Q<VisualElement>("child-pose-strip");
+                selectionRows.Q<VisualElement>("child-pose-strip");
             if (modelStrip == null ||
                 rootPoseStrip == null ||
                 socketStrip == null ||
@@ -408,7 +413,7 @@ namespace VoxelStore.Preview.Editor
                 !childPoseStrip.ClassListContains("text-choice-strip"))
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus did not realize the approved two-lane five-table grammar.");
+                    "Voxel Preview Focus did not realize the universal five-row choice grammar.");
             }
 
             if (root.Q<Label>("model-size") == null ||
@@ -488,7 +493,7 @@ namespace VoxelStore.Preview.Editor
                 expectChildPose)
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus Subject/Attachment row visibility does not match the active review state.");
+                    "Voxel Preview Focus selection-row visibility does not match the active review state.");
             }
 
             if (controller.ModelActiveVisualCellCount <= 0 ||
@@ -526,50 +531,69 @@ namespace VoxelStore.Preview.Editor
             VoxelPreviewController controller,
             VisualElement deck)
         {
-            bool fullRows =
-                controller.RowLabelDensity ==
-                VoxelPreviewLabelDensity.Full;
+            VisualElement focusControls =
+                deck.Q<VisualElement>("focus-controls");
+            VisualElement selectionRows =
+                deck.Q<VisualElement>("focus-selection-rows");
+            VisualElement tools =
+                deck.Q<VisualElement>("tool-strip");
+            string[] expectedRows =
+            {
+                "model-row",
+                "root-pose-row",
+                "socket-row",
+                "content-row",
+                "child-pose-row"
+            };
+            if (focusControls == null ||
+                selectionRows == null ||
+                tools == null ||
+                selectionRows.parent != focusControls ||
+                tools.parent != focusControls ||
+                !selectionRows.Children()
+                    .Select(child => child.name)
+                    .SequenceEqual(expectedRows))
+            {
+                throw new InvalidOperationException(
+                    "Focus must expose the five universal selection rows in order and a separate sibling tools bar.");
+            }
+
             RequireText(
                 deck.Q<Label>("model-key"),
-                fullRows ? "Model" : "M");
+                "M");
             RequireText(
                 deck.Q<Label>("root-pose-key"),
-                fullRows ? "Pose" : "P");
+                "P");
             RequireText(
                 deck.Q<Label>("socket-key"),
-                fullRows ? "Socket" : "S");
+                "S");
             RequireText(
                 deck.Q<Label>("content-key"),
-                fullRows ? "Content" : "C");
+                "C");
             RequireText(
                 deck.Q<Label>("child-pose-key"),
-                fullRows ? "Child Pose" : "CP");
+                "CP");
 
             RequireText(
                 deck.Q<Button>("model-auto"),
                 ExpectedModeText(
-                    controller.AutoNextModel,
-                    controller.RowLabelDensity));
+                    controller.AutoNextModel));
             RequireText(
                 deck.Q<Button>("root-pose-auto"),
                 ExpectedModeText(
-                    controller.RootPoseAuto,
-                    controller.RowLabelDensity));
+                    controller.RootPoseAuto));
             RequireText(
                 deck.Q<Button>("socket-auto"),
                 ExpectedModeText(
-                    controller.SocketAuto,
-                    controller.RowLabelDensity));
+                    controller.SocketAuto));
             RequireText(
                 deck.Q<Button>("content-auto"),
                 ExpectedModeText(
-                    controller.ContentAuto,
-                    controller.RowLabelDensity));
+                    controller.ContentAuto));
             RequireText(
                 deck.Q<Button>("child-pose-auto"),
                 ExpectedModeText(
-                    controller.ChildPoseAuto,
-                    controller.RowLabelDensity));
+                    controller.ChildPoseAuto));
 
             ExpectedToolLabels(
                 controller.ToolLabelDensity,
@@ -587,6 +611,31 @@ namespace VoxelStore.Preview.Editor
                     : perspective);
             RequireText(deck.Q<Button>("reference"), reference);
             RequireText(deck.Q<Button>("fit"), fit);
+
+            Button[] toolButtons =
+            {
+                deck.Q<Button>("grid"),
+                deck.Q<Button>("projection"),
+                deck.Q<Button>("reference"),
+                deck.Q<Button>("fit")
+            };
+            float minimumToolWidth = float.PositiveInfinity;
+            float maximumToolWidth = 0f;
+            for (int i = 0; i < toolButtons.Length; i++)
+            {
+                if (toolButtons[i] == null)
+                    throw new InvalidOperationException(
+                        "Focus tools bar is missing an action.");
+                float width = toolButtons[i].resolvedStyle.width;
+                minimumToolWidth = Mathf.Min(minimumToolWidth, width);
+                maximumToolWidth = Mathf.Max(maximumToolWidth, width);
+            }
+            if (maximumToolWidth <= 1f ||
+                maximumToolWidth - minimumToolWidth > 1f)
+            {
+                throw new InvalidOperationException(
+                    "Focus tools bar actions do not share equal-width touch regions.");
+            }
 
             if (controller.SocketSelectorChoiceCount !=
                 controller.Session.Model.RootSockets.Length + 1 ||
@@ -765,7 +814,7 @@ namespace VoxelStore.Preview.Editor
                     336,
                     960f,
                     480f,
-                    96f,
+                    VoxelPreviewResponsiveUi.VisualChoiceCellWidth,
                     1);
             if (synthetic.Count <= 0 ||
                 synthetic.Count >= 336)
@@ -787,25 +836,59 @@ namespace VoxelStore.Preview.Editor
                     "Visual Model table did not contain rendered voxel imagery.");
             }
 
-            float deckHeight = deck.resolvedStyle.height;
-            float panelHeight = root.resolvedStyle.height;
-            float maxHeight =
-                VoxelPreviewController.ComputeInteractionDeckMaxHeight(
-                    panelHeight,
-                    controller.SafeAreaInsets);
-            if (float.IsFinite(deckHeight) &&
-                float.IsFinite(maxHeight) &&
-                maxHeight > 0f &&
-                deckHeight > maxHeight + 0.5f)
+            ScrollView modelScroll = model.Q<ScrollView>();
+            ScrollView contentScroll = content.Q<ScrollView>();
+            Scroller modelNativeScroller =
+                model.Q<Scroller>(className: "choice-native-scroller");
+            Scroller contentNativeScroller =
+                content.Q<Scroller>(className: "choice-native-scroller");
+            if (modelScroll == null ||
+                contentScroll == null ||
+                modelNativeScroller == null ||
+                contentNativeScroller == null ||
+                modelScroll.horizontalScrollerVisibility !=
+                    ScrollerVisibility.Hidden ||
+                contentScroll.horizontalScrollerVisibility !=
+                    ScrollerVisibility.Hidden)
             {
                 throw new InvalidOperationException(
-                    "Two-lane choice tables exceeded the interaction-deck height budget.");
+                    "Visual choice rows are not using separate Unity native horizontal scrollers.");
+            }
+            if (modelNativeScroller.resolvedStyle.height > 10.5f ||
+                contentNativeScroller.resolvedStyle.height > 10.5f)
+            {
+                throw new InvalidOperationException(
+                    "Choice native scroller theme exceeded the approved tight 10px height.");
+            }
+
+            Image modelImage =
+                model.Query<Image>()
+                    .ToList()
+                    .FirstOrDefault(image => image.image != null);
+            if (modelImage == null ||
+                modelImage.resolvedStyle.height < 69.5f)
+            {
+                throw new InvalidOperationException(
+                    "Model choice imagery is below the required 70px review height.");
+            }
+
+            if (content.resolvedStyle.display != DisplayStyle.None)
+            {
+                Image contentImage =
+                    content.Query<Image>()
+                        .ToList()
+                        .FirstOrDefault(image => image.image != null);
+                if (contentImage != null &&
+                    contentImage.resolvedStyle.height < 69.5f)
+                {
+                    throw new InvalidOperationException(
+                        "Content choice imagery is below the required 70px review height.");
+                }
             }
         }
 
         private static string ExpectedModeText(
-            bool auto,
-            VoxelPreviewLabelDensity density) =>
+            bool auto) =>
             auto ? "A" : "M";
 
         private static void ExpectedToolLabels(

@@ -96,6 +96,7 @@ namespace VoxelStore.Preview.Runtime
                 throw new ArgumentOutOfRangeException(nameof(tolerance));
             return (end - start).sqrMagnitude <= tolerance * tolerance;
         }
+
     }
 
     internal sealed class VoxelPreviewChoiceItem
@@ -235,7 +236,9 @@ namespace VoxelStore.Preview.Runtime
         }
 
         private readonly VisualElement _host;
+        private readonly VisualElement _shell;
         private readonly ScrollView _scroll;
+        private readonly Scroller _nativeScroller;
         private readonly VisualElement _canvas;
         private readonly List<VoxelPreviewChoiceItem> _items =
             new List<VoxelPreviewChoiceItem>();
@@ -246,6 +249,7 @@ namespace VoxelStore.Preview.Runtime
         private readonly VoxelPreviewThumbnailRenderer _thumbnailRenderer;
         private readonly Action<int> _activate;
         private readonly Action<float> _scrollChanged;
+        private bool _syncingScroller;
         private int _selectedIndex = -1;
         private VoxelPreviewChoiceWindowRange _boundRange;
         private bool _disposed;
@@ -265,24 +269,38 @@ namespace VoxelStore.Preview.Runtime
             _thumbnailRenderer = thumbnailRenderer;
             _activate = activate ?? throw new ArgumentNullException(nameof(activate));
 
+            _shell = new VisualElement();
+            _shell.AddToClassList("choice-scroll-shell");
+
             _scroll = new ScrollView(ScrollViewMode.Horizontal);
             _scroll.AddToClassList("choice-scroll");
             _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            _nativeScroller = new Scroller(
+                0f,
+                0f,
+                OnNativeScrollerChanged,
+                SliderDirection.Horizontal);
+            _nativeScroller.AddToClassList("choice-native-scroller");
+            _nativeScroller.lowButton.style.display = DisplayStyle.None;
+            _nativeScroller.highButton.style.display = DisplayStyle.None;
             _canvas = new VisualElement
             {
                 pickingMode = PickingMode.Position
             };
             _canvas.AddToClassList("choice-canvas");
             _scroll.Add(_canvas);
+            _shell.Add(_scroll);
+            _shell.Add(_nativeScroller);
             _host.Clear();
-            _host.Add(_scroll);
+            _host.Add(_shell);
 
             _scroll.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
-            _scroll.RegisterCallback<WheelEvent>(
-                OnWheel,
-                TrickleDown.TrickleDown);
-            _scrollChanged = _ => RefreshVisibleCells();
+            _scrollChanged = _ =>
+            {
+                SyncNativeScroller();
+                RefreshVisibleCells();
+            };
             _scroll.horizontalScroller.valueChanged += _scrollChanged;
         }
 
@@ -325,13 +343,14 @@ namespace VoxelStore.Preview.Runtime
             _canvas.style.width = _items.Count * _cellWidth;
             if (ensureSelectedVisible)
                 EnsureSelectedVisible();
+            SyncNativeScroller();
             RefreshVisibleCells(forceRebind: true);
         }
 
         internal void RefreshLayout()
         {
             EnsureNotDisposed();
-            EnsureSelectedVisible();
+            SyncNativeScroller();
             RefreshVisibleCells();
         }
 
@@ -342,9 +361,6 @@ namespace VoxelStore.Preview.Runtime
             _disposed = true;
             _scroll.horizontalScroller.valueChanged -= _scrollChanged;
             _scroll.UnregisterCallback<GeometryChangedEvent>(OnGeometryChanged);
-            _scroll.UnregisterCallback<WheelEvent>(
-                OnWheel,
-                TrickleDown.TrickleDown);
             for (int i = 0; i < _cells.Count; i++)
                 _cells[i].Dispose();
             _cells.Clear();
@@ -423,9 +439,14 @@ namespace VoxelStore.Preview.Runtime
             cell.Button.tooltip = item.Identity;
             cell.Label.text = item.Label;
             cell.Secondary.text = item.Secondary;
-            cell.Secondary.style.display = string.IsNullOrEmpty(item.Secondary)
-                ? DisplayStyle.None
-                : DisplayStyle.Flex;
+            bool hasSecondary = !string.IsNullOrEmpty(item.Secondary);
+            cell.Secondary.style.display = hasSecondary
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
+            if (hasSecondary)
+                cell.Button.AddToClassList("has-secondary");
+            else
+                cell.Button.RemoveFromClassList("has-secondary");
 
             if (_visual && cell.Image != null)
             {
@@ -474,30 +495,57 @@ namespace VoxelStore.Preview.Runtime
         }
 
         private void OnGeometryChanged(GeometryChangedEvent evt) =>
-            RefreshVisibleCells();
+            RefreshAfterGeometryChange();
 
-        private void OnWheel(WheelEvent evt)
+        private void RefreshAfterGeometryChange()
         {
-            float delta = Mathf.Abs(evt.delta.x) > Mathf.Abs(evt.delta.y)
-                ? evt.delta.x
-                : evt.delta.y;
-            if (Mathf.Abs(delta) <= 0.001f)
+            SyncNativeScroller();
+            RefreshVisibleCells();
+        }
+
+        private void OnNativeScrollerChanged(float value)
+        {
+            if (_syncingScroller)
+                return;
+            float current = _scroll.scrollOffset.x;
+            if (Mathf.Abs(current - value) <= 0.25f)
+                return;
+            _scroll.scrollOffset = new Vector2(value, 0f);
+            RefreshVisibleCells();
+        }
+
+        private void SyncNativeScroller()
+        {
+            if (_disposed)
                 return;
             float viewportWidth = ResolvedViewportWidth();
-            float max = Mathf.Max(
-                0f,
-                _items.Count * _cellWidth - viewportWidth);
-            float next = Mathf.Clamp(
-                _scroll.scrollOffset.x + delta * 18f,
-                0f,
-                max);
-            _scroll.scrollOffset = new Vector2(next, 0f);
-            evt.StopPropagation();
+            float contentWidth = Mathf.Max(0f, _items.Count * _cellWidth);
+            float maxOffset = Mathf.Max(0f, contentWidth - viewportWidth);
+            float value = Mathf.Clamp(_scroll.scrollOffset.x, 0f, maxOffset);
+
+            _syncingScroller = true;
+            try
+            {
+                _nativeScroller.lowValue = 0f;
+                _nativeScroller.highValue = maxOffset;
+                _nativeScroller.value = value;
+                float visibleRatio = contentWidth <= 1f
+                    ? 1f
+                    : Mathf.Clamp01(viewportWidth / contentWidth);
+                _nativeScroller.Adjust(visibleRatio);
+                _nativeScroller.SetEnabled(maxOffset > 0.5f);
+            }
+            finally
+            {
+                _syncingScroller = false;
+            }
         }
 
         private float ResolvedViewportWidth()
         {
-            float width = _scroll.resolvedStyle.width;
+            float width = _scroll.contentViewport.resolvedStyle.width;
+            if (!float.IsFinite(width) || width <= 1f)
+                width = _scroll.resolvedStyle.width;
             if (!float.IsFinite(width) || width <= 1f)
                 width = _host.resolvedStyle.width;
             return !float.IsFinite(width) || width <= 1f
@@ -719,15 +767,35 @@ namespace VoxelStore.Preview.Runtime
         {
             Vector3 direction =
                 new Vector3(1f, 0.72f, -1.15f).normalized;
-            float radius = Mathf.Max(0.2f, bounds.extents.magnitude);
+            Quaternion rotation =
+                Quaternion.LookRotation(direction, Vector3.up);
+            Vector3 right = rotation * Vector3.right;
+            Vector3 up = rotation * Vector3.up;
+            Vector3 forward = rotation * Vector3.forward;
+            Vector3 extents = bounds.extents;
+            float projectedHalfWidth =
+                Mathf.Abs(right.x) * extents.x +
+                Mathf.Abs(right.y) * extents.y +
+                Mathf.Abs(right.z) * extents.z;
+            float projectedHalfHeight =
+                Mathf.Abs(up.x) * extents.x +
+                Mathf.Abs(up.y) * extents.y +
+                Mathf.Abs(up.z) * extents.z;
+            float projectedHalfDepth =
+                Mathf.Abs(forward.x) * extents.x +
+                Mathf.Abs(forward.y) * extents.y +
+                Mathf.Abs(forward.z) * extents.z;
+            float halfFrame = Mathf.Max(
+                0.1f,
+                Mathf.Max(projectedHalfWidth, projectedHalfHeight));
+            float cameraDistance = projectedHalfDepth + halfFrame + 1f;
             _camera.transform.position =
-                bounds.center - direction * (radius * 3.2f + 1f);
-            _camera.transform.rotation = Quaternion.LookRotation(
-                bounds.center - _camera.transform.position,
-                Vector3.up);
-            _camera.orthographicSize = radius * 1.18f;
+                bounds.center - direction * cameraDistance;
+            _camera.transform.rotation = rotation;
+            _camera.orthographicSize = halfFrame * 1.06f;
             _camera.nearClipPlane = 0.01f;
-            _camera.farClipPlane = radius * 8f + 4f;
+            _camera.farClipPlane =
+                cameraDistance + projectedHalfDepth + halfFrame + 1f;
         }
 
         private Material GetMaterial(VoxelRenderDomain domain)

@@ -530,11 +530,11 @@
 }
 
 .choice-cell.selected {
-    background-color: rgb(73, 88, 104);
-    border-left-width: 2px;
-    border-right-width: 2px;
-    border-top-width: 2px;
-    border-bottom-width: 2px;
+    background-color: rgb(92, 112, 132);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
     border-left-color: rgb(214, 224, 235);
     border-right-color: rgb(214, 224, 235);
     border-top-color: rgb(214, 224, 235);
@@ -591,7 +591,7 @@
 }
 
 
-/* Focus deck redesign: stable two-lane review surface. */
+/* Focus deck: one fixed-width swipe row per selectable dimension. */
 .viewport-status {
     width: 320px;
     min-width: 240px;
@@ -647,89 +647,232 @@
     margin-right: 0;
 }
 
-.focus-lanes {
-    flex-direction: row;
+.focus-selection-rows {
+    flex-direction: column;
     width: 100%;
     min-width: 0;
-    align-items: flex-start;
 }
 
-.focus-lane {
-    flex-grow: 1;
-    flex-basis: 0;
+.selection-row {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
     min-width: 0;
+    margin-top: 0;
+    margin-bottom: 0;
 }
 
-.subject-lane {
-    margin-right: 3px;
-    padding-right: 3px;
-}
-
-.attachment-lane {
-    margin-left: 3px;
-    padding-left: 5px;
-    border-left-width: 1px;
-    border-left-color: rgba(120, 130, 142, 0.28);
+.bottom-interaction-deck {
+    padding-top: 2px;
+    padding-bottom: 2px;
 }
 
 .visual-choice-row {
-    height: 48px;
-    min-height: 48px;
+    height: 108px;
+    min-height: 108px;
+    max-height: 108px;
 }
 
 .visual-choice-strip {
-    height: 46px;
-    min-height: 46px;
+    height: 106px;
+    min-height: 106px;
+    max-height: 106px;
 }
 
 .choice-cell-visual {
-    height: 44px;
-    min-height: 44px;
+    height: 92px;
+    min-height: 92px;
+    max-height: 92px;
+}
+
+.choice-cell-visual > .choice-label {
+    height: 12px;
+    font-size: 11px;
+}
+
+.choice-cell-visual > .choice-secondary {
+    height: 8px;
+    font-size: 8px;
 }
 
 .choice-thumbnail {
-    height: 27px;
-    min-height: 27px;
+    height: 70px;
+    min-height: 70px;
+    max-height: 70px;
+}
+
+.choice-cell-visual.has-secondary > .choice-thumbnail {
+    height: 70px;
+    min-height: 70px;
+    max-height: 70px;
+}
+
+.choice-cell-visual.has-secondary > .choice-label {
+    height: 12px;
+    font-size: 10px;
+}
+
+.choice-cell-visual.has-secondary > .choice-secondary {
+    height: 8px;
+    font-size: 8px;
 }
 
 .text-choice-row {
-    height: 28px;
-    min-height: 28px;
+    height: 34px;
+    min-height: 34px;
+    max-height: 34px;
 }
 
 .text-choice-strip {
-    height: 26px;
-    min-height: 26px;
+    height: 32px;
+    min-height: 32px;
+    max-height: 32px;
 }
 
 .choice-cell-text {
-    height: 24px;
-    min-height: 24px;
+    height: 20px;
+    min-height: 20px;
+    max-height: 20px;
+}
+
+.choice-cell-text > .choice-label {
+    height: 16px;
+    font-size: 11px;
+}
+
+.choice-cell-text > .choice-secondary {
+    height: 6px;
+    font-size: 7px;
+}
+
+.choice-strip {
+    overflow: visible;
+}
+
+.choice-scroll-shell {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+}
+
+.choice-scroll {
+    width: 100%;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.visual-choice-strip .choice-scroll {
+    height: 94px;
+    min-height: 94px;
+    max-height: 94px;
+}
+
+.text-choice-strip .choice-scroll {
+    height: 20px;
+    min-height: 20px;
+    max-height: 20px;
+}
+
+.choice-scroll > .unity-scroll-view__content-viewport {
+    height: 100%;
+    min-height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+}
+
+.visual-choice-strip .choice-canvas {
+    height: 92px;
+    min-height: 92px;
+    max-height: 92px;
+}
+
+.text-choice-strip .choice-canvas {
+    height: 20px;
+    min-height: 20px;
+    max-height: 20px;
+}
+
+.choice-native-scroller {
+    height: 10px;
+    min-height: 10px;
+    max-height: 10px;
+    margin-top: 2px;
+    padding-left: 0;
+    padding-right: 0;
+    background-color: rgba(20, 24, 29, 0.82);
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    border-bottom-left-radius: 5px;
+    border-bottom-right-radius: 5px;
+}
+
+.choice-native-scroller .unity-scroller__slider {
+    height: 10px;
+    min-height: 10px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.choice-native-scroller .unity-base-slider__tracker {
+    height: 4px;
+    min-height: 4px;
+    background-color: rgb(46, 53, 61);
+    border-top-left-radius: 2px;
+    border-top-right-radius: 2px;
+    border-bottom-left-radius: 2px;
+    border-bottom-right-radius: 2px;
+}
+
+.choice-native-scroller .unity-base-slider__dragger {
+    height: 8px;
+    min-height: 8px;
+    background-color: rgb(137, 151, 166);
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+}
+
+.choice-native-scroller:disabled {
+    opacity: 0.35;
 }
 
 .mode-button {
     width: 28px;
     min-width: 28px;
-    height: 26px;
-    min-height: 26px;
+    height: 20px;
+    min-height: 20px;
     font-size: 12px;
 }
 
 .row-key {
-    width: 22px;
-    min-width: 22px;
+    width: 24px;
+    min-width: 24px;
     font-size: 12px;
 }
 
 .tool-strip {
-    height: 24px;
-    min-height: 24px;
-    margin-top: 2px;
+    height: 20px;
+    min-height: 20px;
+    margin-top: 0;
 }
 
 .compact-tool-button {
-    height: 24px;
-    min-height: 24px;
+    height: 20px;
+    min-height: 20px;
+}
+
+.reviewer-tools-bar > .compact-tool-button {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    width: auto;
+    min-width: 0;
+    margin-left: 2px;
+    margin-right: 2px;
 }
 
 .socket-beacon-overlay {

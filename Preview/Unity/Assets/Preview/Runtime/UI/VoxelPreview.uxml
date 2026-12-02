@@ -44,40 +44,35 @@
             </ui:VisualElement>
 
             <ui:VisualElement name="focus-controls" class="mode-controls">
-                <ui:VisualElement name="focus-lanes" class="focus-lanes">
-                    <ui:VisualElement name="subject-lane" class="focus-lane subject-lane">
-                        <ui:VisualElement name="model-row" class="transport-row visual-choice-row">
-                            <ui:Label name="model-key" text="M" class="row-key" picking-mode="Ignore" />
-                            <ui:VisualElement name="model-strip" class="choice-strip visual-choice-strip" />
-                            <ui:Button name="model-auto" text="A" tooltip="Model Auto / Manual" class="mode-button" />
-                        </ui:VisualElement>
-                        <ui:VisualElement name="root-pose-row" class="transport-row text-choice-row">
-                            <ui:Label name="root-pose-key" text="P" class="row-key" picking-mode="Ignore" />
-                            <ui:VisualElement name="root-pose-strip" class="choice-strip text-choice-strip" />
-                            <ui:Button name="root-pose-auto" text="A" tooltip="Root pose Auto / Manual" class="mode-button" />
-                        </ui:VisualElement>
+                <ui:VisualElement name="focus-selection-rows" class="focus-selection-rows">
+                    <ui:VisualElement name="model-row" class="transport-row selection-row visual-choice-row">
+                        <ui:Label name="model-key" text="M" class="row-key" picking-mode="Ignore" />
+                        <ui:VisualElement name="model-strip" class="choice-strip visual-choice-strip" />
+                        <ui:Button name="model-auto" text="A" tooltip="Model Auto / Manual" class="mode-button" />
                     </ui:VisualElement>
-
-                    <ui:VisualElement name="attachment-lane" class="focus-lane attachment-lane">
-                        <ui:VisualElement name="socket-row" class="transport-row text-choice-row">
-                            <ui:Label name="socket-key" text="S" class="row-key" picking-mode="Ignore" />
-                            <ui:VisualElement name="socket-strip" class="choice-strip text-choice-strip" />
-                            <ui:Button name="socket-auto" text="M" tooltip="Socket Auto / Manual" class="mode-button" />
-                        </ui:VisualElement>
-                        <ui:VisualElement name="content-row" class="transport-row visual-choice-row">
-                            <ui:Label name="content-key" text="C" class="row-key" picking-mode="Ignore" />
-                            <ui:VisualElement name="content-strip" class="choice-strip visual-choice-strip" />
-                            <ui:Button name="content-auto" text="M" tooltip="Content Auto / Manual" class="mode-button" />
-                        </ui:VisualElement>
-                        <ui:VisualElement name="child-pose-row" class="transport-row text-choice-row">
-                            <ui:Label name="child-pose-key" text="CP" class="row-key" picking-mode="Ignore" />
-                            <ui:VisualElement name="child-pose-strip" class="choice-strip text-choice-strip" />
-                            <ui:Button name="child-pose-auto" text="A" tooltip="Child pose Auto / Manual" class="mode-button" />
-                        </ui:VisualElement>
+                    <ui:VisualElement name="root-pose-row" class="transport-row selection-row text-choice-row">
+                        <ui:Label name="root-pose-key" text="P" class="row-key" picking-mode="Ignore" />
+                        <ui:VisualElement name="root-pose-strip" class="choice-strip text-choice-strip" />
+                        <ui:Button name="root-pose-auto" text="A" tooltip="Root pose Auto / Manual" class="mode-button" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="socket-row" class="transport-row selection-row text-choice-row">
+                        <ui:Label name="socket-key" text="S" class="row-key" picking-mode="Ignore" />
+                        <ui:VisualElement name="socket-strip" class="choice-strip text-choice-strip" />
+                        <ui:Button name="socket-auto" text="M" tooltip="Socket Auto / Manual" class="mode-button" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="content-row" class="transport-row selection-row visual-choice-row">
+                        <ui:Label name="content-key" text="C" class="row-key" picking-mode="Ignore" />
+                        <ui:VisualElement name="content-strip" class="choice-strip visual-choice-strip" />
+                        <ui:Button name="content-auto" text="M" tooltip="Content Auto / Manual" class="mode-button" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="child-pose-row" class="transport-row selection-row text-choice-row">
+                        <ui:Label name="child-pose-key" text="CP" class="row-key" picking-mode="Ignore" />
+                        <ui:VisualElement name="child-pose-strip" class="choice-strip text-choice-strip" />
+                        <ui:Button name="child-pose-auto" text="A" tooltip="Child pose Auto / Manual" class="mode-button" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
-                <ui:VisualElement name="tool-strip" class="tool-strip">
+                <ui:VisualElement name="tool-strip" class="tool-strip reviewer-tools-bar">
                     <ui:Button name="grid" text="G" tooltip="Grid" class="compact-tool-button" />
                     <ui:Button name="projection" text="O" tooltip="Orthographic / Perspective" class="compact-tool-button" />
                     <ui:Button name="reference" text="R" tooltip="Reference" class="compact-tool-button" />

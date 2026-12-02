@@ -1176,6 +1176,49 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
+        public void ChoiceStrip_UsesFixedVisualAndTextCellPitchesAcrossViewports()
+        {
+            Assert.AreEqual(
+                116f,
+                VoxelPreviewResponsiveUi.VisualChoiceCellWidth);
+            Assert.AreEqual(
+                124f,
+                VoxelPreviewResponsiveUi.TextChoiceCellWidth);
+
+            VoxelPreviewChoiceWindowRange portrait =
+                VoxelPreviewChoiceWindow.Calculate(
+                    336,
+                    0f,
+                    300f,
+                    VoxelPreviewResponsiveUi.VisualChoiceCellWidth,
+                    1);
+            VoxelPreviewChoiceWindowRange landscape =
+                VoxelPreviewChoiceWindow.Calculate(
+                    336,
+                    0f,
+                    600f,
+                    VoxelPreviewResponsiveUi.VisualChoiceCellWidth,
+                    1);
+
+            Assert.AreEqual(0, portrait.First);
+            Assert.AreEqual(0, landscape.First);
+            Assert.Less(
+                portrait.Count,
+                landscape.Count,
+                "A wider viewport must reveal more cells without resizing the cells.");
+            Assert.AreEqual(
+                20f * VoxelPreviewResponsiveUi.VisualChoiceCellWidth +
+                VoxelPreviewResponsiveUi.VisualChoiceCellWidth -
+                300f,
+                VoxelPreviewChoiceWindow.EnsureVisibleOffset(
+                    20,
+                    336,
+                    0f,
+                    300f,
+                    VoxelPreviewResponsiveUi.VisualChoiceCellWidth));
+        }
+
+        [Test]
         public void ChoiceWindow_OnlyMovesEnoughToRevealSelectedCell()
         {
             Assert.AreEqual(
@@ -1217,7 +1260,6 @@ namespace VoxelStore.Preview.Runtime.Tests
                     start,
                     new Vector2(18.1f, 10f)));
         }
-
 
         [Test]
         public void SocketOverlay_CompactsUniqueSocketIdentityButKeepsAmbiguousIndex()
@@ -1380,6 +1422,19 @@ namespace VoxelStore.Preview.Runtime.Tests
                     start,
                     new Vector2(107f, 100f)));
         }
+
+        [Test]
+        public void ChoiceCellContext_CompactsContentAnchorWithoutChangingIdentity()
+        {
+            Assert.AreEqual(
+                "Hand.R.0",
+                VoxelPreviewResponsiveUi.FormatCompactFrame(
+                    "Equip.Hand.Right.0"));
+            Assert.AreEqual(
+                string.Empty,
+                VoxelPreviewResponsiveUi.FormatCompactFrame(string.Empty));
+        }
+
         [Test]
         public void ResponsiveUi_ChoosesDensityWithHysteresis()
         {
@@ -2599,35 +2654,6 @@ namespace VoxelStore.Preview.Runtime.Tests
                 landscape.Right,
                 Is.EqualTo(66.6667f)
                     .Within(0.001f));
-        }
-
-        [Test]
-        public void InteractionDeckBudget_IsTwentyFivePercentOfUsablePanelHeight()
-        {
-            var insets =
-                new VoxelPreviewSafeAreaInsets(
-                    20f,
-                    60f,
-                    20f,
-                    40f);
-            Assert.That(
-                VoxelPreviewController
-                    .ComputeInteractionDeckMaxHeight(
-                        1600f,
-                        insets),
-                Is.EqualTo(375f)
-                    .Within(0.0001f));
-            Assert.That(
-                VoxelPreviewController
-                    .ComputeInteractionDeckMaxHeight(
-                        800f,
-                        new VoxelPreviewSafeAreaInsets(
-                            60f,
-                            20f,
-                            60f,
-                            20f)),
-                Is.EqualTo(190f)
-                    .Within(0.0001f));
         }
 
         private VoxelPreviewModel ValidModel(

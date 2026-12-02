@@ -35,12 +35,16 @@ VoxelStore.Preview.Runtime
 Controls:
 
 - The upper/central screen is passive review space: model identity, focused dimensions, VPU, facing, and the optional orientation/reference readouts only.
-- All explicit touch actions live in the bottom interaction deck.
-- The first bottom row is `previous | current Model | next`; Up/down remain the desktop keyboard equivalents.
-- The second bottom row is `previous | current Pose | next`; Left/right remain the desktop keyboard equivalents.
-- Bottom secondary controls contain equipment `Mounted / Isolated`, `Orthographic / Perspective`, `Reference`, `Fit`, `Autoplay Poses`, and `Auto Next Model`.
+- All explicit touch actions live in the bottom interaction deck. Focus presents one ordered stack of `M`, `P`, `S`, `C`, and contextual `CP` selection rows, each using `key | horizontal choices | A/M`.
+- Model (`M`) and Content (`C`) both reserve at least 70 logical pixels for the rendered voxel/model preview so root models and equipment/weapons are visually recognizable. Root Pose (`P`), Socket (`S`), and child Pose (`CP`) use compact identity cells. Each cell has a fixed logical width.
+- Every choice row uses a clipped Unity UI Toolkit `ScrollView` for content plus a separate themed native horizontal `Scroller` directly below it. The bar is intentionally tight (~10 logical pixels), has no arrow buttons, and never overlays labels or thumbnails. A deliberate cell tap/click selects; Auto, keyboard, and socket-beacon selection keep the selected cell visible. No custom strip-level mouse-drag/wheel scrolling layer is used.
+- Thumbnail framing uses projected orthographic bounds so long/thin equipment fills the 70px visual preview instead of being reduced by bounding-sphere framing.
+- Root Pose remains independent from Socket and child Pose. Content is contextual to the selected authored socket; child Pose appears only when the assigned child has authored poses. Non-applicable rows disappear without repurposing another row.
+- Automatic review keeps a deterministic progression: root Pose, child Pose, Content, Socket, then Model when each corresponding row is Auto.
+- Grid, `Orthographic / Perspective`, `Reference`, and `Fit` live in a separate equal-width bottom tools bar. Focus does not use dropdowns, previous/next arrows, popovers, or nested reviewer screens.
+- Up/down remain the desktop Model keyboard equivalents; Left/right remain the root Pose equivalents.
 - `Fit` or viewport double-click fits the current sampled motion envelope. Changing only the pose never refits; changing the model does.
-- The bottom deck applies the runtime `Screen.safeArea` bottom inset so touch controls remain above reserved mobile system space.
+- The bottom deck applies the runtime `Screen.safeArea` inset so controls remain above reserved mobile system space, but it is not given a max-height that can clip an applicable selection row.
 - Drag/pinch/wheel/pan gestures remain owned by Hero Camera. The normal HUD does not reserve screen space for permanent gesture-help text.
 
 Changing only the pose never refits the camera. Changing the model does. The model itself remains stationary while Hero Camera orbits around it.

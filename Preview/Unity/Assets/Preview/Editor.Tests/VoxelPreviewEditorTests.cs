@@ -593,7 +593,7 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void ReviewerUxmlContainsTwoLaneArrowFreeFocusControls()
+        public void ReviewerUxmlUsesUniversalSwipeRowsAndSeparateToolsBar()
         {
             VisualTreeAsset tree =
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
@@ -602,15 +602,40 @@ namespace VoxelStore.Preview.Editor.Tests
             TemplateContainer root = tree.CloneTree();
             VisualElement deck =
                 root.Q<VisualElement>("bottom-interaction-deck");
-            VisualElement subject =
-                root.Q<VisualElement>("subject-lane");
-            VisualElement attachment =
-                root.Q<VisualElement>("attachment-lane");
+            VisualElement focusControls =
+                root.Q<VisualElement>("focus-controls");
+            VisualElement selectionRows =
+                root.Q<VisualElement>("focus-selection-rows");
+            VisualElement tools =
+                root.Q<VisualElement>("tool-strip");
             Assert.That(deck, Is.Not.Null);
-            Assert.That(subject, Is.Not.Null);
-            Assert.That(attachment, Is.Not.Null);
-            AssertInside(subject, deck, "subject-lane");
-            AssertInside(attachment, deck, "attachment-lane");
+            Assert.That(focusControls, Is.Not.Null);
+            Assert.That(selectionRows, Is.Not.Null);
+            Assert.That(tools, Is.Not.Null);
+            AssertInside(focusControls, deck, "focus-controls");
+            AssertInside(selectionRows, focusControls, "focus-selection-rows");
+            Assert.AreSame(
+                focusControls,
+                tools.parent,
+                "The global tools bar must be a sibling of the selection-row stack.");
+
+            string[] rows =
+            {
+                "model-row",
+                "root-pose-row",
+                "socket-row",
+                "content-row",
+                "child-pose-row"
+            };
+            foreach (string name in rows)
+            {
+                VisualElement row = root.Q<VisualElement>(name);
+                Assert.That(row, Is.Not.Null, name);
+                AssertInside(row, selectionRows, name);
+                Assert.IsTrue(
+                    row.ClassListContains("selection-row"),
+                    name + " must use the shared selection-row geometry.");
+            }
 
             string[] buttons =
             {
@@ -648,23 +673,23 @@ namespace VoxelStore.Preview.Editor.Tests
 
             AssertInside(
                 root.Q<VisualElement>("model-strip"),
-                subject,
+                selectionRows,
                 "model-strip");
             AssertInside(
                 root.Q<VisualElement>("root-pose-strip"),
-                subject,
+                selectionRows,
                 "root-pose-strip");
             AssertInside(
                 root.Q<VisualElement>("socket-strip"),
-                attachment,
+                selectionRows,
                 "socket-strip");
             AssertInside(
                 root.Q<VisualElement>("content-strip"),
-                attachment,
+                selectionRows,
                 "content-strip");
             AssertInside(
                 root.Q<VisualElement>("child-pose-strip"),
-                attachment,
+                selectionRows,
                 "child-pose-strip");
 
             Assert.That(
@@ -731,15 +756,7 @@ namespace VoxelStore.Preview.Editor.Tests
                     .ToList().Count);
             Assert.AreEqual(
                 1,
-                root.Query<VisualElement>("focus-lanes")
-                    .ToList().Count);
-            Assert.AreEqual(
-                1,
-                root.Query<VisualElement>("subject-lane")
-                    .ToList().Count);
-            Assert.AreEqual(
-                1,
-                root.Query<VisualElement>("attachment-lane")
+                root.Query<VisualElement>("focus-selection-rows")
                     .ToList().Count);
             Assert.AreEqual(
                 1,
@@ -765,6 +782,9 @@ namespace VoxelStore.Preview.Editor.Tests
                 1,
                 root.Query<VisualElement>("tool-strip")
                     .ToList().Count);
+            Assert.AreSame(
+                root.Q<VisualElement>("focus-controls"),
+                root.Q<VisualElement>("tool-strip").parent);
         }
 
         [Test]
@@ -792,6 +812,11 @@ namespace VoxelStore.Preview.Editor.Tests
             Assert.That(socket, Is.Not.Null);
             Assert.That(content, Is.Not.Null);
             Assert.That(childPose, Is.Not.Null);
+            Assert.AreEqual("M", root.Q<Label>("model-key").text);
+            Assert.AreEqual("P", root.Q<Label>("root-pose-key").text);
+            Assert.AreEqual("S", root.Q<Label>("socket-key").text);
+            Assert.AreEqual("C", root.Q<Label>("content-key").text);
+            Assert.AreEqual("CP", root.Q<Label>("child-pose-key").text);
             Assert.IsTrue(
                 model.ClassListContains("visual-choice-strip"));
             Assert.IsTrue(
@@ -822,7 +847,7 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void ReviewerUssDefinesTwoLaneDeckStableStatusAndSocketBeacons()
+        public void ReviewerUssDefinesUniversalRowsEqualToolsAndStableBeacons()
         {
             string uss = File.ReadAllText(
                 "Assets/Preview/Runtime/UI/VoxelPreview.uss");
@@ -833,9 +858,37 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains(
                 "max-width: 820px;",
                 uss);
-            StringAssert.Contains(".focus-lanes", uss);
-            StringAssert.Contains(".focus-lane", uss);
-            StringAssert.Contains(".attachment-lane", uss);
+            StringAssert.Contains(".focus-selection-rows", uss);
+            StringAssert.Contains(".selection-row", uss);
+            StringAssert.Contains(".reviewer-tools-bar > .compact-tool-button", uss);
+            StringAssert.Contains("flex-basis: 0;", uss);
+            StringAssert.Contains("width: auto;", uss);
+            StringAssert.Contains("min-width: 0;", uss);
+            StringAssert.Contains("height: 108px;", uss);
+            StringAssert.Contains("height: 106px;", uss);
+            StringAssert.Contains("height: 94px;", uss);
+            StringAssert.Contains("height: 92px;", uss);
+            StringAssert.Contains("height: 70px;", uss);
+            StringAssert.Contains("height: 34px;", uss);
+            StringAssert.Contains("height: 32px;", uss);
+            StringAssert.Contains("height: 20px;", uss);
+            StringAssert.Contains(".choice-cell-visual.has-secondary > .choice-thumbnail", uss);
+            StringAssert.Contains("height: 16px;", uss);
+            StringAssert.Contains("overflow: visible;", uss);
+            StringAssert.Contains(".choice-scroll-shell", uss);
+            StringAssert.Contains(".choice-native-scroller", uss);
+            StringAssert.Contains(".choice-native-scroller .unity-base-slider__tracker", uss);
+            StringAssert.Contains(".choice-native-scroller .unity-base-slider__dragger", uss);
+            StringAssert.Contains("height: 10px;", uss);
+            StringAssert.Contains("height: 8px;", uss);
+            StringAssert.Contains("height: 4px;", uss);
+            StringAssert.Contains(".visual-choice-strip .choice-canvas", uss);
+            StringAssert.Contains(".text-choice-strip .choice-canvas", uss);
+            StringAssert.Contains("background-color: rgb(92, 112, 132);", uss);
+            StringAssert.DoesNotContain("#model-row", uss);
+            StringAssert.DoesNotContain(".focus-lanes", uss);
+            StringAssert.DoesNotContain(".subject-lane", uss);
+            StringAssert.DoesNotContain(".attachment-lane", uss);
             StringAssert.Contains(".visual-choice-strip", uss);
             StringAssert.Contains(".text-choice-strip", uss);
             StringAssert.Contains(".choice-cell-visual", uss);
@@ -845,10 +898,32 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains(".socket-beacon.selected", uss);
             StringAssert.Contains(".socket-edge-locator", uss);
             StringAssert.Contains("width: 320px;", uss);
-            StringAssert.Contains("height: 48px;", uss);
             StringAssert.Contains("white-space: nowrap;", uss);
             StringAssert.Contains("text-overflow: ellipsis;", uss);
             StringAssert.DoesNotContain(".selector-field", uss);
+
+            string choiceStrip = File.ReadAllText(
+                "Assets/Preview/Runtime/VoxelPreviewChoiceStrip.cs");
+            StringAssert.Contains(
+                "new Scroller(",
+                choiceStrip);
+            StringAssert.Contains("choice-native-scroller", choiceStrip);
+            StringAssert.Contains("ScrollerVisibility.Hidden", choiceStrip);
+            StringAssert.Contains("_nativeScroller.Adjust", choiceStrip);
+            StringAssert.DoesNotContain("DragOffset(", choiceStrip);
+            StringAssert.DoesNotContain("OnScrollPointerMove", choiceStrip);
+
+            string controller = File.ReadAllText(
+                "Assets/Preview/Runtime/VoxelPreviewController.cs");
+            StringAssert.Contains(
+                "revealSelection: false",
+                controller);
+            StringAssert.Contains(
+                "revealChangedSelection && modelChanged",
+                controller);
+            StringAssert.Contains(
+                "revealChangedSelection && contentChanged",
+                controller);
         }
 
         [Test]
