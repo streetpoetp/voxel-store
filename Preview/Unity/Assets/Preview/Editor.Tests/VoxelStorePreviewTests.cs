@@ -6,6 +6,7 @@ using Hero.Voxel.Actor.Editor;
 using Hero.Voxel.Actor.Runtime.Unity;
 using Hero.Voxel.Editor.Preview.Scene;
 using Hero.Voxel.Render.Runtime.Unity;
+using Hero.Voxel.Runtime.Animation;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -1176,6 +1177,10 @@ namespace VoxelStore.Preview.Editor.Tests
                 int secondaryAnchor = body.RequireSocket(secondary.RootPartAnchorFrame);
                 int primaryGrip = rifle.RequireSocket(primary.TargetSocketFrame);
                 int secondaryGrip = rifle.RequireSocket(secondary.TargetSocketFrame);
+                Matrix4x4 authoredSecondaryPart = body.GetPartWorldMatrix(secondaryLimb);
+                Matrix4x4 secondaryAnchorLocal =
+                    authoredSecondaryPart.inverse *
+                    body.GetSocketWorldMatrix(secondaryAnchor);
                 Vector3 authoredPrimary = body.GetPartWorldMatrix(primaryLimb)
                     .MultiplyPoint3x4(Vector3.zero);
                 Vector3 authoredSecondary = body.GetPartWorldMatrix(secondaryLimb)
@@ -1233,6 +1238,46 @@ namespace VoxelStore.Preview.Editor.Tests
                     Is.GreaterThan(0.01f));
                 Assert.That(composite.RootPartReferenceCount, Is.EqualTo(2));
 
+                VoxelModelResolvedClip release = rifleTrack.ResolveRequired(
+                    new[] { "Release.Straight" });
+                rifleTrack.Play(release, false);
+                rifleTrack.SampleNormalized(0.34f);
+                composite.Refresh();
+
+                Matrix4x4 primaryTargetWorld = rifle.GetSocketWorldMatrix(primaryGrip);
+                Matrix4x4 secondaryTargetWorld = rifle.GetSocketWorldMatrix(secondaryGrip);
+                Assert.That(
+                    Vector3.Distance(
+                        body.GetSocketWorldMatrix(primaryAnchor).MultiplyPoint3x4(Vector3.zero),
+                        primaryTargetWorld.MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f),
+                    "Grip.Primary must remain full-follow when only Grip.Secondary authors weight.");
+
+                Matrix4x4 externalSecondaryBind =
+                    secondaryTargetWorld * secondaryAnchorLocal.inverse;
+                Assert.That(
+                    VoxelTransformBlend.TryBlend(
+                        authoredSecondaryPart,
+                        externalSecondaryBind,
+                        0.25f,
+                        out Matrix4x4 expectedSecondaryPart),
+                    Is.True);
+                AssertMatrixApproximately(
+                    body.GetPartWorldMatrix(secondaryLimb),
+                    expectedSecondaryPart,
+                    0.0002f,
+                    "Grip.Secondary must use the authored 0.25 weighted reference at peak recoil.");
+                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(2));
+
+                rifleTrack.SampleNormalized(1f);
+                composite.Refresh();
+                Assert.That(
+                    Vector3.Distance(
+                        body.GetSocketWorldMatrix(secondaryAnchor).MultiplyPoint3x4(Vector3.zero),
+                        rifle.GetSocketWorldMatrix(secondaryGrip).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f),
+                    "Grip.Secondary must rejoin the exact target at terminal influence 1.");
+
                 Assert.IsTrue(composite.Remove(binding));
                 composite.Refresh();
                 Assert.That(composite.RootPartReferenceCount, Is.Zero);
@@ -1276,5 +1321,23 @@ namespace VoxelStore.Preview.Editor.Tests
                 UnityEngine.Object.DestroyImmediate(debug);
             }
         }
+        private static void AssertMatrixApproximately(
+            Matrix4x4 actual,
+            Matrix4x4 expected,
+            float tolerance,
+            string message)
+        {
+            for (int row = 0; row < 4; row++)
+            {
+                for (int column = 0; column < 4; column++)
+                {
+                    Assert.That(
+                        actual[row, column],
+                        Is.EqualTo(expected[row, column]).Within(tolerance),
+                        $"{message} matrix[{row},{column}]");
+                }
+            }
+        }
+
     }
 }
