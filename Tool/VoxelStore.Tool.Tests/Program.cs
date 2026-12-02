@@ -198,6 +198,90 @@ static void RunOwnedPartReferenceContractTests()
         "partReferences must survive YAML round-trip");
 }
 
+static void RunHandOnlyHumanoidConventionTests(string repositoryRoot)
+{
+    string conventionPath = Path.Combine(
+        repositoryRoot,
+        "Styles",
+        "low-resolution-voxel.v1",
+        "model-humanoid-hand-only-convention.md");
+    Require(
+        File.Exists(conventionPath),
+        "hand-only humanoid convention document must exist");
+
+    string convention = File.ReadAllText(conventionPath);
+    Require(
+        convention.Contains("`Body` is torso-only", StringComparison.Ordinal) &&
+        convention.Contains("Hand.Left", StringComparison.Ordinal) &&
+        convention.Contains("Hand.Right", StringComparison.Ordinal) &&
+        convention.Contains("Body -> Hand visual bridge", StringComparison.Ordinal),
+        "hand-only convention must document torso-only Body, detached hands, and no Body-to-hand bridge");
+
+    string agents = File.ReadAllText(Path.Combine(repositoryRoot, "AGENTS.md"));
+    Require(
+        agents.Contains(
+            "Styles/low-resolution-voxel.v1/model-humanoid-hand-only-convention.md",
+            StringComparison.Ordinal),
+        "project authoring guidance must link the hand-only humanoid convention");
+    string workflow = File.ReadAllText(Path.Combine(repositoryRoot, "WORKFLOW.md"));
+    Require(
+        workflow.Contains(
+            "Styles/low-resolution-voxel.v1/model-humanoid-hand-only-convention.md",
+            StringComparison.Ordinal) &&
+        workflow.Contains("Body` is visually torso-only", StringComparison.Ordinal),
+        "canonical workflow must use the torso-only hand convention");
+
+    foreach (string modelName in new[]
+             {
+                 "BoneSentinel01",
+                 "BoneSpearman01",
+                 "BoneArcher01"
+             })
+    {
+        string assetRoot = Path.Combine(
+            repositoryRoot,
+            "Assets",
+            "Models",
+            modelName);
+        AssetManifest manifest = ContractYaml.Load<AssetManifest>(
+            Path.Combine(assetRoot, "asset.yaml"));
+        Require(
+            manifest.Interfaces is not null &&
+            manifest.Interfaces.Sockets.Count(socket =>
+                string.Equals(socket.Capability, "Hand", StringComparison.Ordinal)) == 2,
+            $"{modelName} must retain two Body-owned Hand attachment sockets");
+
+        foreach (AssetInterface socket in manifest.Interfaces!.Sockets.Where(socket =>
+                     string.Equals(socket.Capability, "Hand", StringComparison.Ordinal)))
+        {
+            Require(
+                socket.Frame is "Equip.Hand.Left.0" or "Equip.Hand.Right.0",
+                $"{modelName} hand attachment socket must remain an exact Equip.Hand.* frame");
+            Require(
+                socket.PartReferences.Any(reference =>
+                    reference.PartAnchor is "Hand.Left.Anchor" or "Hand.Right.Anchor"),
+                $"{modelName} hand attachment socket must retain exact owned-hand references");
+        }
+
+        string source = File.ReadAllText(Path.Combine(
+            assetRoot,
+            "Source",
+            modelName + ".voxel.yaml"));
+        Require(
+            source.Contains("- part: Hand.Left", StringComparison.Ordinal) &&
+            source.Contains("- part: Hand.Right", StringComparison.Ordinal),
+            $"{modelName} must author independent Hand.Left and Hand.Right parts");
+        Require(
+            source.Contains("- socket: Equip.Hand.Left.0", StringComparison.Ordinal) &&
+            source.Contains("- socket: Equip.Hand.Right.0", StringComparison.Ordinal),
+            $"{modelName} must retain Body-owned Equip.Hand.* sockets");
+        Require(
+            !source.Contains("UpperLimb.", StringComparison.Ordinal) &&
+            !source.Contains("partReferenceInfluence", StringComparison.Ordinal),
+            $"{modelName} must not reintroduce UpperLimb or weighted owned-part authoring");
+    }
+}
+
 static string TempRoot()
 {
     string path = Path.Combine(
@@ -4006,6 +4090,13 @@ if (args.Contains("--reference-authority-only", StringComparer.Ordinal))
     Console.WriteLine("PASS: reference-style, retirement, and ReferenceContract v2 authority tests");
     return;
 }
+if (args.Contains("--hand-only-convention-only", StringComparer.Ordinal))
+{
+    RunOwnedPartReferenceContractTests();
+    RunHandOnlyHumanoidConventionTests(repositoryRoot);
+    Console.WriteLine("PASS: torso-only humanoid hand convention and exact owned-hand reference contract");
+    return;
+}
 
 var engine = new StoreEngine(repositoryRoot);
 
@@ -6197,6 +6288,7 @@ finally
 }
 
 RunOwnedPartReferenceContractTests();
+RunHandOnlyHumanoidConventionTests(repositoryRoot);
 PoseLibraryTests.Run(repositoryRoot);
 PoseVisualReviewTests.Run();
 PoseWorkflowIntegrationTests.Run(repositoryRoot);

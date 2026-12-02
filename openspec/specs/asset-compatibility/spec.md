@@ -391,9 +391,15 @@ A reusable v4 general model SHALL keep one canonical `Body` root while allowing 
 - **WHEN** a v4 general humanoid exposes weapon-driven owned-part references for its left or right hand
 - **THEN** it authors `Hand.Left` and/or `Hand.Right` as rigid descendants of `Body`
 - **AND** each `Hand.*` contains only that side's hand geometry and its exact `Hand.*.Anchor`
-- **AND** shoulder, upper-arm, forearm, sleeve, and shoulder-armor silhouette geometry remains owned by `Body`
+- **AND** `Body` SHALL terminate at the torso and SHALL NOT contain lateral geometry that visually reads as an arm root or arm segment
+- **AND** the torso SHALL terminate with a clear visual break before either independent `Hand.*`
 - **AND** compatibility accepts the multipart model when `Body` remains the single root/placement and attachment-parent authority
 - **AND** the hand parts remain inside the same stable model identity
+
+#### Scenario: Body geometry implies an arm
+- **WHEN** a weapon-capable humanoid uses `Hand.Left` or `Hand.Right` but its `Body` still contains lateral mass that can be read as the root or continuation of an arm
+- **THEN** compatibility rejects that model as non-conforming to the canonical pure-hand humanoid convention
+- **AND** moving or renaming the geometry inside `Body` does not make the model compliant while that arm reading remains
 
 #### Scenario: Weapon-capable humanoid owns rigid upper-limb parts
 - **WHEN** a v4 general humanoid uses `UpperLimb.Left` and/or `UpperLimb.Right` as weapon-driven owned parts
