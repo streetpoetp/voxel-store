@@ -919,7 +919,8 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains("choice-layout-sizer", choiceStrip);
             StringAssert.Contains("choice-viewport-host", choiceStrip);
             StringAssert.Contains("_layoutSizer.style.height = _cellHeight;", choiceStrip);
-            StringAssert.Contains("_viewportHost.style.height = _cellHeight;", choiceStrip);
+            StringAssert.Contains("float viewportHeight = _cellHeight + 2f;", choiceStrip);
+            StringAssert.Contains("_viewportHost.style.height = viewportHeight;", choiceStrip);
             StringAssert.Contains("Button.style.height = height;", choiceStrip);
             StringAssert.Contains("Button.style.top = 0f;", choiceStrip);
             StringAssert.Contains("ScrollerVisibility.Hidden", choiceStrip);

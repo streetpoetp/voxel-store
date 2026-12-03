@@ -287,9 +287,10 @@ namespace VoxelStore.Preview.Runtime
                 pickingMode = PickingMode.Position
             };
             _viewportHost.AddToClassList("choice-viewport-host");
-            _viewportHost.style.height = _cellHeight;
-            _viewportHost.style.minHeight = _cellHeight;
-            _viewportHost.style.maxHeight = _cellHeight;
+            float viewportHeight = _cellHeight + 2f;
+            _viewportHost.style.height = viewportHeight;
+            _viewportHost.style.minHeight = viewportHeight;
+            _viewportHost.style.maxHeight = viewportHeight;
             _viewportHost.style.flexShrink = 0f;
 
             _scroll = new ScrollView(ScrollViewMode.Horizontal);
