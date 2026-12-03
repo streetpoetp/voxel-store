@@ -238,3 +238,42 @@ Generated Play Mode world objects, provider runtime instances, baked Unity asset
 - Run strict OpenSpec validation for spec/workflow changes.
 - Run `git diff --check`.
 - Preserve unrelated dirty work.
+
+### Direct mutation publication
+
+A successful **Direct** repository mutation owns its full terminal Git workflow. Do
+not stop after changing files or after tests pass, and do not require a second
+user command such as `commit`, `publish`, or `push`.
+
+Before the first Direct mutation, capture enough Git baseline to separate the
+task from work that already exists: current HEAD, branch/upstream, full dirty
+status, and the pre-mutation state of any path the task may overlap.
+
+After the Direct mutation verifies successfully:
+
+1. Stage only the exact Direct-owned delta. Never use automatic publication as
+   permission to `git add -A` across unrelated pre-existing dirt.
+2. If a task-owned path was already dirty, publish it automatically only when
+   the Direct-owned delta can be isolated exactly. If exact separation is not
+   possible, stop publication and report the overlapping path instead of
+   stashing, resetting, discarding, or guessing.
+3. Commit the scoped delta using the repository's normal conventional commit
+   style.
+4. Fetch the configured upstream immediately before publication. If upstream
+   advanced, replay only the Direct-owned commit(s) onto the new upstream tip.
+   When the primary worktree contains unrelated dirt, perform that integration
+   in a clean temporary Git worktree rather than rewriting or stashing the
+   unrelated work. Stop on a real merge conflict.
+5. Push the resulting fast-forward commit to the configured upstream and verify
+   that the upstream branch resolves to the published commit.
+
+In this repository, **publish** means that verified upstream push. Direct
+finalization does not create tags, releases, version bumps, new remotes, new
+branches, or force-pushes unless the user explicitly requests them.
+
+OpenSpec Apply keeps its additional spec-sync/archive steps, but after those
+steps it follows the same scoped commit/reconcile/push/remote-verification
+terminal policy.
+
+Never build a Unity Player, APK, or AAB as part of Direct finalization unless the
+user explicitly requested that build.

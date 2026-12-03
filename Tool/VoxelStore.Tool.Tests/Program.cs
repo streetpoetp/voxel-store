@@ -6713,6 +6713,38 @@ Require(
         StringComparison.Ordinal),
     "WORKFLOW must not retain the retired competing creation/maintenance diagrams");
 
+Require(
+    workflowText.Contains(
+        "### Direct mutation publication",
+        StringComparison.Ordinal) &&
+    workflowText.Contains(
+        "do not require a second",
+        StringComparison.OrdinalIgnoreCase) &&
+    workflowText.Contains(
+        "Stage only the exact Direct-owned delta",
+        StringComparison.Ordinal) &&
+    workflowText.Contains(
+        "Push the resulting fast-forward commit",
+        StringComparison.Ordinal) &&
+    workflowText.Contains(
+        "verify",
+        StringComparison.OrdinalIgnoreCase) &&
+    workflowText.Contains(
+        "Never build a Unity Player, APK, or AAB",
+        StringComparison.Ordinal),
+    "WORKFLOW must autonomously publish successful Direct mutations after verification");
+
+string agentsText = File.ReadAllText(
+    Path.Combine(repositoryRoot, "AGENTS.md"));
+Require(
+    agentsText.Contains(
+        "A successful Direct repository mutation owns its terminal Git workflow",
+        StringComparison.Ordinal) &&
+    agentsText.Contains(
+        "Do not wait for a second user command",
+        StringComparison.Ordinal),
+    "agent contract must require autonomous Direct commit and publication");
+
 
 string productTargetSkill = File.ReadAllText(
     Path.Combine(

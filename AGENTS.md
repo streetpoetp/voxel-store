@@ -55,3 +55,9 @@
 - Once an asset identity is established, one maintenance invocation owns at most that one asset-scoped creative/repair job.
 - A failed gate stays with the same asset and earliest owning stage; do not silently skip to the next asset.
 - A healthy/no-gap store is a valid no-op.
+
+## Mutation finalization
+
+- Follow `WORKFLOW.md` for repository finalization.
+- A successful Direct repository mutation owns its terminal Git workflow: after verification, autonomously commit the exact task-owned delta, reconcile with the configured upstream, push, and verify the published commit. Do not wait for a second user command such as `commit`, `publish`, or `push`.
+- Automatic publication never authorizes absorbing unrelated dirty work, force-pushing, inventing a remote/branch, or building a Unity Player/APK/AAB unless explicitly requested.
