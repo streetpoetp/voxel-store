@@ -147,6 +147,7 @@ namespace VoxelStore.Preview.Runtime
                 Button.style.height = height;
                 Button.style.minHeight = height;
                 Button.style.maxHeight = height;
+                Button.style.top = 0f;
 
                 if (visual)
                 {
@@ -241,6 +242,7 @@ namespace VoxelStore.Preview.Runtime
 
         private readonly VisualElement _host;
         private readonly VisualElement _shell;
+        private readonly VisualElement _viewportHost;
         private readonly ScrollView _scroll;
         private readonly Scroller _nativeScroller;
         private readonly VisualElement _canvas;
@@ -280,8 +282,23 @@ namespace VoxelStore.Preview.Runtime
             _shell = new VisualElement();
             _shell.AddToClassList("choice-scroll-shell");
 
+            _viewportHost = new VisualElement
+            {
+                pickingMode = PickingMode.Position
+            };
+            _viewportHost.AddToClassList("choice-viewport-host");
+            _viewportHost.style.height = _cellHeight;
+            _viewportHost.style.minHeight = _cellHeight;
+            _viewportHost.style.maxHeight = _cellHeight;
+            _viewportHost.style.flexShrink = 0f;
+
             _scroll = new ScrollView(ScrollViewMode.Horizontal);
             _scroll.AddToClassList("choice-scroll");
+            _scroll.style.position = Position.Absolute;
+            _scroll.style.left = 0f;
+            _scroll.style.right = 0f;
+            _scroll.style.top = 0f;
+            _scroll.style.bottom = 0f;
             _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             _nativeScroller = new Scroller(
@@ -309,7 +326,8 @@ namespace VoxelStore.Preview.Runtime
             _layoutSizer.style.flexShrink = 0f;
             _canvas.Add(_layoutSizer);
             _scroll.Add(_canvas);
-            _shell.Add(_scroll);
+            _viewportHost.Add(_scroll);
+            _shell.Add(_viewportHost);
             _shell.Add(_nativeScroller);
             _host.Clear();
             _host.Add(_shell);

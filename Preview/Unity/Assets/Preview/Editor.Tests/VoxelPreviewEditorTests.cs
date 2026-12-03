@@ -876,6 +876,7 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains("height: 8px;", uss);
             StringAssert.Contains("height: 4px;", uss);
             StringAssert.Contains(".choice-layout-sizer", uss);
+            StringAssert.Contains(".choice-viewport-host", uss);
             StringAssert.Contains("background-color: rgb(92, 112, 132);", uss);
             StringAssert.DoesNotContain("#model-row", uss);
             StringAssert.DoesNotContain(".focus-lanes", uss);
@@ -894,6 +895,8 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains(
                 "background-color: rgba(0, 0, 0, 0);",
                 uss);
+            StringAssert.Contains("margin-top: 5px;", uss);
+            StringAssert.Contains("padding-left: 24px;", uss);
             StringAssert.DoesNotContain("min-height: 60px;", uss);
             StringAssert.DoesNotContain("max-height: 60px;", uss);
             StringAssert.DoesNotContain("height: 108px;", uss);
@@ -912,8 +915,11 @@ namespace VoxelStore.Preview.Editor.Tests
                 choiceStrip);
             StringAssert.Contains("choice-native-scroller", choiceStrip);
             StringAssert.Contains("choice-layout-sizer", choiceStrip);
+            StringAssert.Contains("choice-viewport-host", choiceStrip);
             StringAssert.Contains("_layoutSizer.style.height = _cellHeight;", choiceStrip);
+            StringAssert.Contains("_viewportHost.style.height = _cellHeight;", choiceStrip);
             StringAssert.Contains("Button.style.height = height;", choiceStrip);
+            StringAssert.Contains("Button.style.top = 0f;", choiceStrip);
             StringAssert.Contains("ScrollerVisibility.Hidden", choiceStrip);
             StringAssert.Contains("_nativeScroller.Adjust", choiceStrip);
             StringAssert.DoesNotContain("DragOffset(", choiceStrip);

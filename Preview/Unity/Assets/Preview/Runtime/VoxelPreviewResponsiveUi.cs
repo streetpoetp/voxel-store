@@ -16,7 +16,7 @@ namespace VoxelStore.Preview.Runtime
         public const float VisualChoiceCellWidth = 116f;
         public const float VisualChoiceCellHeight = 92f;
         public const float TextChoiceCellWidth = 124f;
-        public const float TextChoiceCellHeight = 20f;
+        public const float TextChoiceCellHeight = 22f;
 
         public static string FormatCompactFrame(string frame) =>
             string.IsNullOrWhiteSpace(frame)
