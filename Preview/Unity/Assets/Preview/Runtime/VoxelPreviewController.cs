@@ -363,7 +363,8 @@ namespace VoxelStore.Preview.Runtime
                 : choice.ChildModelId + "@" + choice.ChildAnchorFrame;
 
         private void RefreshChoiceStrips(
-            bool revealChangedSelection = true)
+            bool revealChangedSelection = true,
+            VoxelPreviewAdvanceResult? revealOnly = null)
         {
             if (_modelStrip == null ||
                 _rootPoseStrip == null ||
@@ -436,7 +437,11 @@ namespace VoxelStore.Preview.Runtime
             _modelStrip.SetItems(
                 _modelChoiceItems,
                 _navigation.ModelIndex,
-                revealChangedSelection && modelChanged);
+                ShouldRevealChoice(
+                    revealChangedSelection,
+                    modelChanged,
+                    revealOnly,
+                    VoxelPreviewAdvanceResult.ModelChanged));
 
             _rootPoseChoiceItems.Clear();
             VoxelPreviewPose[] rootPoses =
@@ -457,7 +462,11 @@ namespace VoxelStore.Preview.Runtime
                         _navigation.RootPoseIndex,
                         0,
                         _rootPoseChoiceItems.Count - 1),
-                revealChangedSelection && rootPoseChanged);
+                ShouldRevealChoice(
+                    revealChangedSelection,
+                    rootPoseChanged,
+                    revealOnly,
+                    VoxelPreviewAdvanceResult.RootPoseChanged));
 
             _socketChoiceItems.Clear();
             _socketChoiceItems.Add(
@@ -480,7 +489,11 @@ namespace VoxelStore.Preview.Runtime
                     _navigation.StructuralTargetIndex,
                     0,
                     _socketChoiceItems.Count - 1),
-                revealChangedSelection && socketChanged);
+                ShouldRevealChoice(
+                    revealChangedSelection,
+                    socketChanged,
+                    revealOnly,
+                    VoxelPreviewAdvanceResult.StructuralTargetChanged));
             _socketBeaconOverlay?.SetSockets(
                 modelId,
                 sockets);
@@ -514,7 +527,11 @@ namespace VoxelStore.Preview.Runtime
                     _navigation.CurrentContentIndex,
                     0,
                     _contentChoiceItems.Count - 1),
-                revealChangedSelection && contentChanged);
+                ShouldRevealChoice(
+                    revealChangedSelection,
+                    contentChanged,
+                    revealOnly,
+                    VoxelPreviewAdvanceResult.ContentChanged));
 
             _childPoseChoiceItems.Clear();
             VoxelPreviewPose[] childPoses =
@@ -537,7 +554,11 @@ namespace VoxelStore.Preview.Runtime
                         _navigation.SelectedChildPoseIndex,
                         0,
                         _childPoseChoiceItems.Count - 1),
-                revealChangedSelection && childPoseChanged);
+                ShouldRevealChoice(
+                    revealChangedSelection,
+                    childPoseChanged,
+                    revealOnly,
+                    VoxelPreviewAdvanceResult.ChildPoseChanged));
 
             _choiceStripModelId = modelId;
             _choiceStripSocketName = socketName;
@@ -545,6 +566,17 @@ namespace VoxelStore.Preview.Runtime
             _choiceStripRootPoseName = rootPoseName;
             _choiceStripChildModelId = childModelId;
             _choiceStripChildPoseName = childPoseName;
+        }
+
+        private static bool ShouldRevealChoice(
+            bool revealChangedSelection,
+            bool selectionChanged,
+            VoxelPreviewAdvanceResult? revealOnly,
+            VoxelPreviewAdvanceResult row)
+        {
+            if (!revealChangedSelection || !selectionChanged)
+                return false;
+            return !revealOnly.HasValue || revealOnly.Value == row;
         }
 
         private static string ShortModelLabel(string id)
@@ -1326,7 +1358,9 @@ namespace VoxelStore.Preview.Runtime
                 default:
                     throw new ArgumentOutOfRangeException(nameof(result));
             }
-            RefreshUi(revealChoiceSelection: revealSelection);
+            RefreshUi(
+                revealChoiceSelection: revealSelection,
+                revealOnly: result);
         }
 
         public static bool IsPoseRowApplicable(
@@ -1721,7 +1755,8 @@ namespace VoxelStore.Preview.Runtime
         }
 
         private void RefreshUi(
-            bool revealChoiceSelection = true)
+            bool revealChoiceSelection = true,
+            VoxelPreviewAdvanceResult? revealOnly = null)
         {
             if (!_initialized ||
                 _modelLabel == null)
@@ -1735,7 +1770,9 @@ namespace VoxelStore.Preview.Runtime
             _gridSelectionLabel.text = model.Id;
 
             if (!grid)
-                RefreshChoiceStrips(revealChoiceSelection);
+                RefreshChoiceStrips(
+                    revealChoiceSelection,
+                    revealOnly);
 
             bool hasRootPoseRow =
                 IsPoseRowApplicable(grid, model);
@@ -2324,9 +2361,9 @@ namespace VoxelStore.Preview.Runtime
             _statusLastTris = _trisLabel.text;
 
             FitStatusLabel(_modelLabel, 18f, 10f);
-            FitStatusLabel(_sizeLabel, 12f, 9f);
-            FitStatusLabel(_vpuLabel, 12f, 9f);
-            FitStatusLabel(_trisLabel, 12f, 9f);
+            FitStatusLabel(_sizeLabel, 18f, 10f);
+            FitStatusLabel(_vpuLabel, 18f, 10f);
+            FitStatusLabel(_trisLabel, 18f, 10f);
             _statusFitRevision++;
         }
 

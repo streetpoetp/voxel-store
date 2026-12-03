@@ -25,7 +25,7 @@ namespace VoxelStore.Preview.Runtime
         private readonly VoxelPreviewModel[] _models;
         private readonly int[] _rootPoseIndices;
         private readonly int[][] _contentIndices;
-        private readonly int[][] _childPoseIndices;
+        private readonly int[][][] _childPoseIndices;
         private readonly int[][][] _childPoseCounts;
         private float _autoElapsed;
         private AutoPhase _autoPhase;
@@ -41,7 +41,7 @@ namespace VoxelStore.Preview.Runtime
             _models = new VoxelPreviewModel[models.Count];
             _rootPoseIndices = new int[models.Count];
             _contentIndices = new int[models.Count][];
-            _childPoseIndices = new int[models.Count][];
+            _childPoseIndices = new int[models.Count][][];
             _childPoseCounts = new int[models.Count][][];
 
             var byId = new Dictionary<string, VoxelPreviewModel>(
@@ -64,7 +64,7 @@ namespace VoxelStore.Preview.Runtime
                     _models[modelIndex].RootSockets ??
                     Array.Empty<VoxelPreviewRootSocket>();
                 _contentIndices[modelIndex] = new int[sockets.Length];
-                _childPoseIndices[modelIndex] = new int[sockets.Length];
+                _childPoseIndices[modelIndex] = new int[sockets.Length][];
                 _childPoseCounts[modelIndex] =
                     new int[sockets.Length][];
 
@@ -76,6 +76,8 @@ namespace VoxelStore.Preview.Runtime
                         sockets[socketIndex].Choices ??
                         Array.Empty<VoxelPreviewSocketChoice>();
                     int[] counts = new int[choices.Length + 1];
+                    _childPoseIndices[modelIndex][socketIndex] =
+                        new int[counts.Length];
                     for (int choiceIndex = 0;
                          choiceIndex < choices.Length;
                          choiceIndex++)
@@ -113,7 +115,9 @@ namespace VoxelStore.Preview.Runtime
         public int SelectedChildPoseIndex =>
             IsRootTarget
                 ? 0
-                : _childPoseIndices[ModelIndex][CurrentSocketIndex];
+                : _childPoseIndices[ModelIndex]
+                    [CurrentSocketIndex]
+                    [CurrentContentIndex];
 
         public int SelectedChildPoseCount =>
             IsRootTarget
@@ -230,7 +234,6 @@ namespace VoxelStore.Preview.Runtime
             _contentIndices[ModelIndex][socket] = Wrap(
                 _contentIndices[ModelIndex][socket] + Math.Sign(delta),
                 CurrentContentCount);
-            _childPoseIndices[ModelIndex][socket] = 0;
             ResetAutoClock(AutoPhase.Attachment);
             return VoxelPreviewAdvanceResult.ContentChanged;
         }
@@ -247,7 +250,6 @@ namespace VoxelStore.Preview.Runtime
             if (_contentIndices[ModelIndex][socket] == index)
                 return VoxelPreviewAdvanceResult.None;
             _contentIndices[ModelIndex][socket] = index;
-            _childPoseIndices[ModelIndex][socket] = 0;
             ResetAutoClock(AutoPhase.Attachment);
             return VoxelPreviewAdvanceResult.ContentChanged;
         }
@@ -282,7 +284,7 @@ namespace VoxelStore.Preview.Runtime
             if (delta == 0 || SelectedChildPoseCount <= 1)
                 return VoxelPreviewAdvanceResult.None;
             int socket = CurrentSocketIndex;
-            _childPoseIndices[ModelIndex][socket] = Wrap(
+            _childPoseIndices[ModelIndex][socket][CurrentContentIndex] = Wrap(
                 SelectedChildPoseIndex + Math.Sign(delta),
                 SelectedChildPoseCount);
             ResetAutoClock(AutoPhase.Attachment);
@@ -298,7 +300,9 @@ namespace VoxelStore.Preview.Runtime
                 throw new ArgumentOutOfRangeException(nameof(index));
             if (index == SelectedChildPoseIndex)
                 return VoxelPreviewAdvanceResult.None;
-            _childPoseIndices[ModelIndex][CurrentSocketIndex] = index;
+            _childPoseIndices[ModelIndex]
+                [CurrentSocketIndex]
+                [CurrentContentIndex] = index;
             ResetAutoClock(AutoPhase.Attachment);
             return VoxelPreviewAdvanceResult.ChildPoseChanged;
         }
@@ -322,7 +326,8 @@ namespace VoxelStore.Preview.Runtime
         public int GetChildPoseIndex(int socketIndex)
         {
             ValidateSocketIndex(socketIndex);
-            return _childPoseIndices[ModelIndex][socketIndex];
+            int contentIndex = _contentIndices[ModelIndex][socketIndex];
+            return _childPoseIndices[ModelIndex][socketIndex][contentIndex];
         }
 
         public int GetChildPoseCount(int socketIndex)
@@ -427,11 +432,15 @@ namespace VoxelStore.Preview.Runtime
 
                     if (SelectedChildPoseIndex + 1 < SelectedChildPoseCount)
                     {
-                        _childPoseIndices[ModelIndex][CurrentSocketIndex]++;
+                        _childPoseIndices[ModelIndex]
+                            [CurrentSocketIndex]
+                            [CurrentContentIndex]++;
                         return VoxelPreviewAdvanceResult.ChildPoseChanged;
                     }
 
-                    _childPoseIndices[ModelIndex][CurrentSocketIndex] = 0;
+                    _childPoseIndices[ModelIndex]
+                        [CurrentSocketIndex]
+                        [CurrentContentIndex] = 0;
                     if (ContentAuto && HasContentChoices)
                         return AdvanceContentWithCarry();
                     if (SocketAuto && HasSockets)
@@ -479,7 +488,7 @@ namespace VoxelStore.Preview.Runtime
             if (next < CurrentContentCount)
             {
                 _contentIndices[ModelIndex][socket] = next;
-                _childPoseIndices[ModelIndex][socket] = 0;
+                _childPoseIndices[ModelIndex][socket][next] = 0;
                 _autoElapsed = 0f;
                 return VoxelPreviewAdvanceResult.ContentChanged;
             }
@@ -488,7 +497,7 @@ namespace VoxelStore.Preview.Runtime
                 return AdvanceStructuralTargetWithCarry();
 
             _contentIndices[ModelIndex][socket] = 0;
-            _childPoseIndices[ModelIndex][socket] = 0;
+            _childPoseIndices[ModelIndex][socket][0] = 0;
             return CompleteAttachmentCycle(
                 VoxelPreviewAdvanceResult.ContentChanged);
         }
@@ -527,15 +536,6 @@ namespace VoxelStore.Preview.Runtime
         private void ResetCurrentModelState()
         {
             StructuralTargetIndex = 0;
-            _rootPoseIndices[ModelIndex] = 0;
-            Array.Clear(
-                _contentIndices[ModelIndex],
-                0,
-                _contentIndices[ModelIndex].Length);
-            Array.Clear(
-                _childPoseIndices[ModelIndex],
-                0,
-                _childPoseIndices[ModelIndex].Length);
             _autoElapsed = 0f;
             _autoPhase = AutoPhase.Subject;
         }

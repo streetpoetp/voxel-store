@@ -725,7 +725,7 @@ namespace VoxelStore.Preview.Runtime.Tests
             }
         }
         [Test]
-        public void Navigation_SelectModelResetsStructuralStateButPreservesAutoModes()
+        public void Navigation_SelectModelPreservesModelSelectionsAndAutoModes()
         {
             VoxelPreviewModel[] models = StructuralNavigationModels();
             var navigation = new VoxelPreviewFocusNavigation(models)
@@ -760,9 +760,32 @@ namespace VoxelStore.Preview.Runtime.Tests
             Assert.IsTrue(navigation.ContentAuto);
             Assert.IsFalse(navigation.RootPoseAuto);
             Assert.IsTrue(navigation.ChildPoseAuto);
+
+            navigation.SelectModel(0);
+            Assert.AreEqual(1, navigation.RootPoseIndex);
+            navigation.SelectStructuralTarget(1);
+            Assert.AreEqual(1, navigation.CurrentContentIndex);
+            Assert.AreEqual(1, navigation.SelectedChildPoseIndex);
             Assert.AreEqual(
                 VoxelPreviewAdvanceResult.ModelChanged,
                 navigation.SelectModel(3));
+        }
+
+        [Test]
+        public void Navigation_ContentSelectionRestoresPoseForEachContent()
+        {
+            VoxelPreviewModel[] models = StructuralNavigationModels();
+            var navigation = new VoxelPreviewFocusNavigation(models);
+
+            navigation.SelectStructuralTarget(1);
+            navigation.SelectContent(1);
+            navigation.SelectChildPose(1);
+            Assert.AreEqual(1, navigation.SelectedChildPoseIndex);
+
+            navigation.SelectContent(2);
+            Assert.AreEqual(0, navigation.SelectedChildPoseIndex);
+            navigation.SelectContent(1);
+            Assert.AreEqual(1, navigation.SelectedChildPoseIndex);
         }
 
         [Test]
