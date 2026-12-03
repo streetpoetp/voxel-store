@@ -159,8 +159,14 @@ In both branches, never create the root as a side effect: do not run `openspec i
      Player/APK/AAB output, provider/submodule pin drift, or other scope leaks.
    - Commit the staged change using the repository's normal conventional commit
      style and a message derived from the completed change.
-   - Push the current branch to its configured upstream. Do not invent a remote,
-     branch, force-push, tag, release, or version bump.
+   - Fetch the configured upstream immediately before publication. If the
+     upstream advanced during the apply, rebase/cherry-pick only the
+     finalization-owned commit(s) onto the new upstream tip. When the primary
+     worktree is dirty, perform that integration in a clean temporary Git
+     worktree so unrelated local edits are never stashed, reset, or rewritten.
+     Stop on a real merge conflict rather than guessing.
+   - Push the resulting fast-forward commit to the configured upstream. Do not
+     invent a remote, branch, force-push, tag, release, or version bump.
    - Verify the upstream branch contains the new commit.
 
    In this repository, **publish** means that final verified upstream push. There
