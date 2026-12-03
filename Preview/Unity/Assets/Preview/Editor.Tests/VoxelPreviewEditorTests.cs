@@ -863,13 +863,9 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains("flex-basis: 0;", uss);
             StringAssert.Contains("width: 0;", uss);
             StringAssert.Contains("min-width: 0;", uss);
-            StringAssert.Contains("height: 108px;", uss);
-            StringAssert.Contains("height: 106px;", uss);
             StringAssert.Contains("height: 94px;", uss);
             StringAssert.Contains("height: 92px;", uss);
             StringAssert.Contains("height: 70px;", uss);
-            StringAssert.Contains("height: 34px;", uss);
-            StringAssert.Contains("height: 32px;", uss);
             StringAssert.Contains("height: 20px;", uss);
             StringAssert.Contains(".choice-cell-visual.has-secondary > .choice-thumbnail", uss);
             StringAssert.Contains("height: 16px;", uss);
@@ -898,8 +894,14 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains(".socket-edge-locator", uss);
             StringAssert.Contains(".status-model", uss);
             StringAssert.Contains("flex-direction: column;", uss);
+            StringAssert.Contains(
+                "background-color: rgba(0, 0, 0, 0);",
+                uss);
             StringAssert.DoesNotContain("min-height: 60px;", uss);
             StringAssert.DoesNotContain("max-height: 60px;", uss);
+            StringAssert.DoesNotContain("height: 108px;", uss);
+            StringAssert.DoesNotContain("height: 106px;", uss);
+            StringAssert.DoesNotContain("height: 34px;", uss);
             StringAssert.Contains("width: 100%;", uss);
             StringAssert.DoesNotContain("width: 320px;", uss);
             StringAssert.Contains("white-space: nowrap;", uss);
