@@ -690,7 +690,6 @@ namespace VoxelStore.Preview.Editor
         {
             int applyCount = controller.ResponsiveLayoutApplyCount;
             int thumbnailRevision = controller.ThumbnailRenderRevision;
-            int statusFitRevision = controller.StatusFitRevision;
             int beaconRevision = controller.SocketBeaconRebuildRevision;
             for (int i = 0; i < 64; i++)
                 controller.Tick(0f);
@@ -703,11 +702,6 @@ namespace VoxelStore.Preview.Editor
             {
                 throw new InvalidOperationException(
                     "Ordinary reviewer ticks rerendered choice thumbnails without a table invalidation.");
-            }
-            if (controller.StatusFitRevision != statusFitRevision)
-            {
-                throw new InvalidOperationException(
-                    "Ordinary reviewer ticks remeasured status text without an input change.");
             }
             if (controller.SocketBeaconRebuildRevision != beaconRevision)
             {

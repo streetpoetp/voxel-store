@@ -897,8 +897,9 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains(".socket-beacon.selected", uss);
             StringAssert.Contains(".socket-edge-locator", uss);
             StringAssert.Contains(".status-model", uss);
-            StringAssert.Contains("height: 60px;", uss);
             StringAssert.Contains("flex-direction: column;", uss);
+            StringAssert.DoesNotContain("min-height: 60px;", uss);
+            StringAssert.DoesNotContain("max-height: 60px;", uss);
             StringAssert.Contains("width: 100%;", uss);
             StringAssert.DoesNotContain("width: 320px;", uss);
             StringAssert.Contains("white-space: nowrap;", uss);
@@ -948,18 +949,8 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.DoesNotContain(
                 "NavigationResultRequestsAutoFit",
                 controller);
-            StringAssert.Contains(
-                "FitStatusLabel(_modelLabel, 18f, 10f);",
-                controller);
-            StringAssert.Contains(
-                "FitStatusLabel(_sizeLabel, 18f, 10f);",
-                controller);
-            StringAssert.Contains(
-                "FitStatusLabel(_vpuLabel, 18f, 10f);",
-                controller);
-            StringAssert.Contains(
-                "FitStatusLabel(_trisLabel, 18f, 10f);",
-                controller);
+            StringAssert.DoesNotContain("FitStatusLabel(", controller);
+            StringAssert.DoesNotContain("FitStatusLabelsIfNeeded", controller);
             StringAssert.DoesNotContain(
                 "_viewportStatus.style.width =",
                 controller);

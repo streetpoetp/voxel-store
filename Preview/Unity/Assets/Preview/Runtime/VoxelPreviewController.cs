@@ -158,16 +158,6 @@ namespace VoxelStore.Preview.Runtime
         private float _responsiveLastToolWidth = float.NaN;
         private int _responsiveLastVisibilityMask = -1;
         private int _responsiveLastRevision = -1;
-        private int _statusFitRevision;
-        private float _statusLastWidth = float.NaN;
-        private float _statusLastModelWidth = float.NaN;
-        private float _statusLastSizeWidth = float.NaN;
-        private float _statusLastVpuWidth = float.NaN;
-        private float _statusLastTrisWidth = float.NaN;
-        private string _statusLastModel = string.Empty;
-        private string _statusLastSize = string.Empty;
-        private string _statusLastVpu = string.Empty;
-        private string _statusLastTris = string.Empty;
         private int _pointerId = -1;
         private Vector2 _pointerStart;
         private bool _pointerMoved;
@@ -232,7 +222,6 @@ namespace VoxelStore.Preview.Runtime
             _toolLabelDensity;
         public int ResponsiveLayoutApplyCount =>
             _responsiveLayoutApplyCount;
-        public int StatusFitRevision => _statusFitRevision;
         public int SocketBeaconCount =>
             _socketBeaconOverlay?.Count ?? 0;
         public int SocketBeaconRebuildRevision =>
@@ -1579,14 +1568,6 @@ namespace VoxelStore.Preview.Runtime
                 OnResponsiveGeometryChanged);
             _viewportStatus.RegisterCallback<GeometryChangedEvent>(
                 OnStatusGeometryChanged);
-            _modelLabel.RegisterCallback<GeometryChangedEvent>(
-                OnStatusGeometryChanged);
-            _sizeLabel.RegisterCallback<GeometryChangedEvent>(
-                OnStatusGeometryChanged);
-            _vpuLabel.RegisterCallback<GeometryChangedEvent>(
-                OnStatusGeometryChanged);
-            _trisLabel.RegisterCallback<GeometryChangedEvent>(
-                OnStatusGeometryChanged);
 
             root.RegisterCallback<PointerDownEvent>(
                 OnRootPointerDown,
@@ -1891,7 +1872,6 @@ namespace VoxelStore.Preview.Runtime
                 _trisLabel.text = string.Empty;
             }
 
-            FitStatusLabelsIfNeeded();
             UpdateSocketBeacons();
             UpdateReferenceUi();
         }
@@ -2297,13 +2277,6 @@ namespace VoxelStore.Preview.Runtime
                 12f + _safeAreaInsets.Bottom;
             _bottomDeck.style.maxHeight = StyleKeyword.None;
 
-            if (_viewportStatus != null)
-            {
-                _statusLastWidth = float.NaN;
-                InvalidateStatusSlotWidths();
-                FitStatusLabelsIfNeeded();
-            }
-
             InvalidateResponsiveLayout(displayChanged: false);
             ScheduleFitAfterLayout(requireFitLock: true);
         }
@@ -2311,113 +2284,7 @@ namespace VoxelStore.Preview.Runtime
         private void OnStatusGeometryChanged(
             GeometryChangedEvent evt)
         {
-            FitStatusLabelsIfNeeded();
             ScheduleFitAfterLayout(requireFitLock: true);
-        }
-
-        private void FitStatusLabelsIfNeeded()
-        {
-            if (_viewportStatus == null)
-                return;
-
-            float width = _viewportStatus.resolvedStyle.width;
-            if (!float.IsFinite(width) || width <= 1f)
-                return;
-
-            bool unchanged =
-                float.IsFinite(_statusLastWidth) &&
-                Mathf.Abs(width - _statusLastWidth) <= 0.25f &&
-                SameResolvedWidth(_modelLabel, _statusLastModelWidth) &&
-                SameResolvedWidth(_sizeLabel, _statusLastSizeWidth) &&
-                SameResolvedWidth(_vpuLabel, _statusLastVpuWidth) &&
-                SameResolvedWidth(_trisLabel, _statusLastTrisWidth) &&
-                string.Equals(
-                    _statusLastModel,
-                    _modelLabel.text,
-                    StringComparison.Ordinal) &&
-                string.Equals(
-                    _statusLastSize,
-                    _sizeLabel.text,
-                    StringComparison.Ordinal) &&
-                string.Equals(
-                    _statusLastVpu,
-                    _vpuLabel.text,
-                    StringComparison.Ordinal) &&
-                string.Equals(
-                    _statusLastTris,
-                    _trisLabel.text,
-                    StringComparison.Ordinal);
-            if (unchanged)
-                return;
-
-            _statusLastWidth = width;
-            _statusLastModelWidth = ResolvedWidth(_modelLabel);
-            _statusLastSizeWidth = ResolvedWidth(_sizeLabel);
-            _statusLastVpuWidth = ResolvedWidth(_vpuLabel);
-            _statusLastTrisWidth = ResolvedWidth(_trisLabel);
-            _statusLastModel = _modelLabel.text;
-            _statusLastSize = _sizeLabel.text;
-            _statusLastVpu = _vpuLabel.text;
-            _statusLastTris = _trisLabel.text;
-
-            FitStatusLabel(_modelLabel, 18f, 10f);
-            FitStatusLabel(_sizeLabel, 18f, 10f);
-            FitStatusLabel(_vpuLabel, 18f, 10f);
-            FitStatusLabel(_trisLabel, 18f, 10f);
-            _statusFitRevision++;
-        }
-
-        private void InvalidateStatusSlotWidths()
-        {
-            _statusLastModelWidth = float.NaN;
-            _statusLastSizeWidth = float.NaN;
-            _statusLastVpuWidth = float.NaN;
-            _statusLastTrisWidth = float.NaN;
-        }
-
-        private static bool SameResolvedWidth(
-            VisualElement element,
-            float previous)
-        {
-            float current = ResolvedWidth(element);
-            return float.IsFinite(previous) &&
-                   float.IsFinite(current) &&
-                   Mathf.Abs(current - previous) <= 0.25f;
-        }
-
-        private static float ResolvedWidth(VisualElement element) =>
-            element?.resolvedStyle.width ?? float.NaN;
-
-        private static void FitStatusLabel(
-            Label label,
-            float preferred,
-            float minimum)
-        {
-            if (label == null)
-                return;
-            float available =
-                label.resolvedStyle.width -
-                label.resolvedStyle.paddingLeft -
-                label.resolvedStyle.paddingRight;
-            if (!float.IsFinite(available) || available <= 2f)
-                return;
-
-            label.style.fontSize = preferred;
-            float measured =
-                MeasureText(label, label.text);
-            if (!float.IsFinite(measured) ||
-                measured <= available ||
-                measured <= 0f)
-            {
-                return;
-            }
-
-            float fitted =
-                Mathf.Clamp(
-                    preferred * available / measured,
-                    minimum,
-                    preferred);
-            label.style.fontSize = fitted;
         }
 
         private void UpdateSocketBeacons()
