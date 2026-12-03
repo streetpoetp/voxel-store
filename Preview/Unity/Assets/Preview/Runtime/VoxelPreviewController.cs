@@ -1851,19 +1851,20 @@ namespace VoxelStore.Preview.Runtime
                     _focusPresenter.ReferenceMetrics;
                 Vector3 size = metrics.Size;
                 _sizeLabel.text =
-                    "Size " +
+                    "size=" +
                     FormatDimension(size.x) +
-                    " × " +
+                    "×" +
                     FormatDimension(size.y) +
-                    " × " +
+                    "×" +
                     FormatDimension(size.z) +
-                    "u |";
+                    "u,";
                 _vpuLabel.text =
-                    "VPU " +
+                    "vpu=" +
                     metrics.VoxelsPerUnit.ToString(
-                        CultureInfo.InvariantCulture);
+                        CultureInfo.InvariantCulture) +
+                    ",";
                 _trisLabel.text =
-                    "Tris " +
+                    "tris=" +
                     (inspectedModel?.BakedTriangleCount ??
                      model.BakedTriangleCount).ToString(
                         "N0",
@@ -1872,8 +1873,8 @@ namespace VoxelStore.Preview.Runtime
             else
             {
                 _sizeLabel.text =
-                    _catalog.Count + " models";
-                _vpuLabel.text = "Grid";
+                    "models=" + _catalog.Count + ",";
+                _vpuLabel.text = "mode=grid";
                 _trisLabel.text = string.Empty;
             }
 

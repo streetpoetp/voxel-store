@@ -930,6 +930,11 @@ namespace VoxelStore.Preview.Editor.Tests
 
             string controller = File.ReadAllText(
                 "Assets/Preview/Runtime/VoxelPreviewController.cs");
+            StringAssert.Contains("\"size=\" +", controller);
+            StringAssert.Contains("\"vpu=\" +", controller);
+            StringAssert.Contains("\"tris=\" +", controller);
+            StringAssert.Contains("\"models=\" + _catalog.Count + \",\"", controller);
+            StringAssert.Contains("\"mode=grid\"", controller);
             StringAssert.Contains(
                 "revealSelection: false",
                 controller);
