@@ -895,7 +895,7 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains(
                 "background-color: rgba(0, 0, 0, 0);",
                 uss);
-            StringAssert.Contains("margin-top: 0;", uss);
+            StringAssert.Contains("margin-top: -2px;", uss);
             StringAssert.Contains("padding-left: 24px;", uss);
             StringAssert.Contains("font-size: 16px;", uss);
             StringAssert.Contains("margin-right: 4px;", uss);
