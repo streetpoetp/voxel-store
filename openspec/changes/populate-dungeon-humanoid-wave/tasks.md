@@ -2,6 +2,8 @@
 
 ## 4. Dungeon humanoid wave
 
+Each Author task inherits `campaign.yaml` reusable purpose/style/pose defaults, but the listed ModelName remains the creative authority. Before Product Target, Tool `model-intent` must confirm the selected ModelName is Product-Target-ready and contributes to `dungeon-city-foundation.v1/model.humanoid`; interface profile remains model-specific.
+
 - [x] 4.1 Author `GraveWarden01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
 - [x] 4.2 Author `CryptGuard01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
 - [x] 4.3 Author `AshCultist01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
@@ -41,7 +43,7 @@
 - [ ] 4.37 Author `ShadowDuelist01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
 - [ ] 4.38 Author `FallenPaladin01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
 - [ ] 4.39 Author `FallenBanneret01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
-- [ ] 4.40 Run full Tool/Unity verification for the completed dungeon humanoid wave and verify target general-humanoid coverage includes all 40 planned dungeon humanoids without duplicate identity or unintended city/tool semantics.
+- [ ] 4.40 Run full Tool/Unity verification for the completed dungeon humanoid wave and verify aggregate `model.humanoid` coverage includes all 40 planned dungeon humanoids without duplicate identity, project-specific domain ownership, or unintended city/tool semantics.
 
 ## Workflow follow-up
 

@@ -129,7 +129,7 @@ After semantic O(store-size) work is removed, the Unity preview client may switc
 
 ## Risks / Trade-offs
 
-- **[Focused dependency closure omits a peer needed by current proof]** -> Centralize deterministic preview dependency resolution in Tool tests covering legacy avatar/equipment and general model interfaces; fail clearly if a required compatible peer cannot be resolved.
+- **[Focused dependency closure omits a peer needed by current proof]** -> Centralize deterministic preview dependency resolution in Tool tests covering unified holder/attachment and general model interfaces; fail clearly if a required compatible peer cannot be resolved.
 - **[Bake fingerprint misses an input that affects Unity output]** -> Include provider identity plus an explicit bake-schema version, and make missing/unknown metadata fall back to rebake rather than reuse.
 - **[Caching provisional and production pose composition together changes semantics]** -> Key effective compilation by composition mode and only share entries when the complete effective-input mode is equivalent.
 - **[Generate/proof CLI split breaks existing repo automation]** -> Treat it as an intentional repository CLI break, migrate every in-repo caller/document/test atomically, and reject the old implicit behavior rather than carrying ambiguous aliases.

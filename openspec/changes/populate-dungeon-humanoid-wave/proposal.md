@@ -9,7 +9,8 @@ GraveWarden01 and CryptGuard01 are already validated in the current workspace; t
 ## What Changes
 
 - Author and publish 40 dungeon humanoids through the canonical asset-scoped workflow.
-- Keep every reusable identity taxonomy-neutral under the general model identity contract; do not encode dungeon/city ownership or game-specific semantics in model identity.
+- Keep every reusable identity taxonomy-neutral under the general model identity contract while declaring reusable Store purpose as combat/actor/humanoid with the shared `general-model-style` routing trait; do not encode project ownership, AI, faction, economy, balance, or other gameplay semantics in model identity.
+- Use `campaign.yaml` only for the target requirement and shared Model Intent defaults; `tasks.md` remains the only creative ModelName roster and order authority.
 - Use animated presentation only where appropriate; do not fabricate animation for intentionally static assets or infer attachment capability from morphology.
 - Verify each asset with focused health/status and applicable proof/preview checks, then run full Tool and Unity verification for all planned assets in this wave.
 - Keep combat-foundation.v1 selected; Collection cutover remains a separate final change.

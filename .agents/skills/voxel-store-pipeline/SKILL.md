@@ -5,7 +5,7 @@ description: Coordinate exactly one voxel-store asset through the canonical prod
 
 # Voxel Store Pipeline
 
-Use this skill only inside the `voxel-store` repository after one asset job has been established by an explicit user request or deterministic maintenance selection.
+Use this skill only inside the `voxel-store` repository after one asset job has been established by an explicit user request or by maintenance joining a coverage gap with an approved campaign/user-selected ModelName and validating its Model Intent.
 
 ## Contract
 
@@ -19,9 +19,11 @@ Use this skill only inside the `voxel-store` repository after one asset job has 
 ## Canonical stages
 
 1. **Intent**
-   - Owner: explicit user intent or deterministic Collection/Tool selection plus current store identity/style contracts.
-   - Establish the one asset job, requested reusable form/identity boundary, and explicit semantic motion intent.
-   - Run Tool profile resolution. Reuse an existing profile when semantically appropriate; if only a compatible equipment form is missing, extend that profile; create a profile only for a genuinely new motion archetype. `new-family-required` stops for explicit design work. Tool enumerates structural candidates but never guesses choreography semantics.
+   - Owner: explicit user intent, or an approved campaign/user ModelName already joined to Tool coverage provenance by `voxel-store-maintain`.
+   - Establish one complete v5 Model Intent before Product Target: ModelName, domain, role, morphology, reusable classification traits, optional form, style family/profile, optional interface profile, static/pose decision, and explicit pose profile/families when pose-authored.
+   - Run non-mutating `model-intent`. For maintenance coverage work, include the Tool-reported `--collection` and `--requirement`; continue only when the resolved intent is Product-Target-ready and matches that requirement.
+   - Pose-profile resolution is a subdecision of Model Intent. Reuse an existing profile when semantically appropriate; if only a compatible equipment form is missing, extend that profile; create a profile only for a genuinely new motion archetype. `new-family-required` stops for explicit design work. Tool enumerates structural candidates but never guesses choreography semantics.
+   - A generic coverage selector is never sufficient to invent a ModelName or omitted purpose/style fields. If creative identity is not explicitly owned, stop before this pipeline begins.
 
 2. **Product Target**
    - Owner: `voxel-store-product-target` plus current Product Target/style/provenance contracts.

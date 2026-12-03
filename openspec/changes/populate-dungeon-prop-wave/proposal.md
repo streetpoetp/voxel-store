@@ -6,8 +6,9 @@ The bootstrap milestone established the named-pose contract, population infrastr
 
 ## What Changes
 
-- Author and publish 36 dungeon props through the canonical asset-scoped workflow.
-- Keep every reusable identity taxonomy-neutral under the general model identity contract; do not encode dungeon/city ownership or game-specific semantics in model identity.
+- Author and publish the 35 listed dungeon prop ModelNames through the canonical asset-scoped workflow; the 36th task is wave verification, not another model.
+- Keep every reusable identity taxonomy-neutral under the general model identity contract while declaring reusable Store purpose as combat/environment/prop; do not encode project ownership, gameplay role, AI, economy, balance, or other game logic in model identity.
+- Use `campaign.yaml` only for the target requirement and shared static Model Intent defaults; `tasks.md` remains the only creative ModelName roster and order authority.
 - Use static presentation only where appropriate; do not fabricate animation for intentionally static assets or infer attachment capability from morphology.
 - Verify each asset with focused health/status and applicable proof/preview checks, then run full Tool and Unity verification for all planned assets in this wave.
 - Keep combat-foundation.v1 selected; Collection cutover remains a separate final change.

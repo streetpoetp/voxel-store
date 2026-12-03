@@ -795,16 +795,39 @@ internal static class GeneralModelFoundationTests
             Collection = collection.Id
         };
         MaintenanceJob? first =
-            StoreEngine.PlanNext(records, health, gaps, storePolicy);
+            StoreEngine.PlanNext(
+                records,
+                health,
+                gaps,
+                storePolicy,
+                collection.Id);
         MaintenanceJob? second =
-            StoreEngine.PlanNext(records, health, gaps, storePolicy);
+            StoreEngine.PlanNext(
+                records,
+                health,
+                gaps,
+                storePolicy,
+                collection.Id);
         Require(
             first != null &&
             second == first &&
-            first.Kind == "design" &&
+            first.Kind == "coverage-gap" &&
             first.Target == "city.structure" &&
+            first.TargetCollection == collection.Id &&
+            first.RequirementId == "city.structure" &&
+            first.Selector != null &&
+            string.IsNullOrWhiteSpace(first.Selector.Domain) &&
+            string.IsNullOrWhiteSpace(first.Selector.Role) &&
+            first.Selector.Morphology == "structure" &&
+            first.Selector.TraitsAll.SequenceEqual(
+                new[] { "static" },
+                StringComparer.Ordinal) &&
+            first.MatchedCount == 2 &&
+            first.Minimum == 3 &&
+            first.Deficit == 1 &&
+            first.WorkflowState == null &&
             first.Reason.Contains("deficit 1", StringComparison.Ordinal),
-            "quantitative coverage must select one deterministic bounded model-intent job");
+            "quantitative coverage must preserve one deterministic coverage gap without inventing creative identity");
 
         collection.Requirements[0].Minimum = 0;
         ExpectInvalid(
@@ -1139,8 +1162,15 @@ internal static class GeneralModelFoundationTests
             Require(
                 target.Collection == "target.v1" &&
                 target.Coverage.Single().Deficit == 3 &&
-                target.NextJob?.Kind == "design" &&
-                target.NextJob.Target == "target.model.humanoid",
+                target.NextJob?.Kind == "coverage-gap" &&
+                target.NextJob.Target == "target.model.humanoid" &&
+                target.NextJob.TargetCollection == "target.v1" &&
+                target.NextJob.RequirementId == "target.model.humanoid" &&
+                target.NextJob.Selector?.Kind == "model" &&
+                target.NextJob.Selector.Morphology == "humanoid" &&
+                target.NextJob.MatchedCount == 0 &&
+                target.NextJob.Minimum == 3 &&
+                target.NextJob.Deficit == 3,
                 "inactive target planning must use target Collection coverage");
             Require(
                 string.Equals(before, after, StringComparison.Ordinal),
@@ -1220,10 +1250,19 @@ internal static class GeneralModelFoundationTests
             coverage["model.humanoid"].Deficit == 32,
             "unified-model target deficits must remain equivalent after legacy identity migration");
         Require(
-            target.NextJob?.Kind == "design" &&
+            target.NextJob?.Kind == "coverage-gap" &&
             target.NextJob.Target ==
-            "model.humanoid",
-            "inactive target planning must choose the first bounded model deficit");
+            "model.humanoid" &&
+            target.NextJob.TargetCollection ==
+            "dungeon-city-foundation.v1" &&
+            target.NextJob.RequirementId ==
+            "model.humanoid" &&
+            target.NextJob.Selector?.Kind == "model" &&
+            target.NextJob.Selector.Morphology == "humanoid" &&
+            target.NextJob.MatchedCount == 67 &&
+            target.NextJob.Minimum == 99 &&
+            target.NextJob.Deficit == 32,
+            "inactive target planning must preserve the first coverage deficit without inventing a model");
 
         StorePolicy after =
             ContractYaml.Load<StorePolicy>(

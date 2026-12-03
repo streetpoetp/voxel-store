@@ -24,6 +24,9 @@ try
                       scan [--write]
                       verify
                       plan [--collection <collection-id>]
+                      model-intent <ModelName> --domain <domain> --role <role> --morphology <morphology> --style-family <family> --style-profile <profile> --presentation <static|pose> [--traits <traits>] [--form <form>] [--interface-profile <profile>] [--pose-profile <profile>] [--required <families>] [--optional <families>] [--proposed <profile>] [--collection <collection-id> --requirement <requirement-id>]
+                      pose-profile-resolution [--asset <asset-id>] [--domain <domain> --role <role> --morphology <morphology> [--form <form>] --required <families> [--optional <families>] [--proposed <profile>]] [--decision <reuse|extend-form|create-profile>] [--profile <profile-id>]
+                      pose-profile-create <profile-id> --domain <domain> --role <role> --morphologies <morphologies> --required <families> --brief <text> [--forms <forms>] [--optional <families>] [--write]
                       preview-plan [--candidate <asset-id>]...
                       asset-status <asset-id> [--collection <collection-id>]
                       generate <asset-id>        Refresh generated VOX/animation only.
@@ -90,6 +93,40 @@ try
                     ? 0
                     : 2;
             }
+        case "model-intent":
+            {
+                if (args.Length < 2)
+                    throw new ArgumentException(
+                        "model-intent requires <ModelName> plus v5 purpose/style/presentation flags.");
+                var request = new ModelIntentRequest
+                {
+                    ModelName = args[1],
+                    Domain = ArgValue(args, "--domain") ?? string.Empty,
+                    Role = ArgValue(args, "--role") ?? string.Empty,
+                    Morphology = ArgValue(args, "--morphology") ?? string.Empty,
+                    Traits = ListArg(args, "--traits"),
+                    Form = ArgValue(args, "--form"),
+                    StyleFamily = ArgValue(args, "--style-family") ?? string.Empty,
+                    StyleProfile = ArgValue(args, "--style-profile") ?? string.Empty,
+                    InterfaceProfile = ArgValue(args, "--interface-profile"),
+                    Presentation = ArgValue(args, "--presentation") ?? string.Empty,
+                    PoseProfile = ArgValue(args, "--pose-profile"),
+                    RequiredPoseFamilies = ListArg(args, "--required"),
+                    OptionalPoseFamilies = ListArg(args, "--optional"),
+                    ProposedPoseProfile = ArgValue(args, "--proposed"),
+                    TargetCollection = ArgValue(args, "--collection"),
+                    TargetRequirement = ArgValue(args, "--requirement")
+                };
+                ModelIntentResolution resolution =
+                    engine.ResolveModelIntent(request);
+                Console.WriteLine(
+                    JsonSerializer.Serialize(
+                        resolution,
+                        json));
+                return resolution.ReadyForProductTarget
+                    ? 0
+                    : 2;
+            }
         case "pose-profile-resolution":
             {
                 string? assetId = ArgValue(args, "--asset");
@@ -108,7 +145,10 @@ try
                     var intent = new PoseProfileIntent
                     {
                         AssetId = ArgValue(args, "--asset-id"),
-                        Kind = ArgValue(args, "--kind") ?? string.Empty,
+                        Kind = "model",
+                        Domain = ArgValue(args, "--domain") ?? string.Empty,
+                        Role = ArgValue(args, "--role") ?? string.Empty,
+                        Morphology = ArgValue(args, "--morphology") ?? string.Empty,
                         Form = ArgValue(args, "--form"),
                         Required = ListArg(args, "--required"),
                         Optional = ListArg(args, "--optional"),
@@ -136,11 +176,14 @@ try
             {
                 if (args.Length < 2)
                     throw new ArgumentException(
-                        "pose-profile-create requires <profile-id> --kind <kind> --required <families> --brief <text> [--forms <forms>] [--optional <families>] [--write].");
+                        "pose-profile-create requires <profile-id> --domain <domain> --role <role> --morphologies <morphologies> --required <families> --brief <text> [--forms <forms>] [--optional <families>] [--write].");
                 var request = new PoseProfileCreateRequest
                 {
                     Profile = args[1],
-                    Kind = ArgValue(args, "--kind") ?? string.Empty,
+                    Kind = "model",
+                    Domain = ArgValue(args, "--domain") ?? string.Empty,
+                    Role = ArgValue(args, "--role") ?? string.Empty,
+                    Morphologies = ListArg(args, "--morphologies"),
                     Forms = ListArg(args, "--forms"),
                     Required = ListArg(args, "--required"),
                     Optional = ListArg(args, "--optional"),

@@ -2,6 +2,8 @@
 
 ## 7. Dungeon prop wave
 
+Each Author task inherits `campaign.yaml` combat/environment/prop + `combat.dungeon.v1` static defaults, while the listed ModelName remains the creative authority. Tool `model-intent` must validate contribution to `dungeon-city-foundation.v1/model.prop` before Product Target; no interface or animation authority is inherited.
+
 - [ ] 7.1 Author `IronBrazierTall01` as a static dungeon prop through one canonical asset-scoped job; verify canonical root, focused status, and preview pass with no fabricated animation or attachment relationship.
 - [ ] 7.2 Author `WallTorch01` as a static dungeon prop through one canonical asset-scoped job; verify canonical root, focused status, and preview pass with no fabricated animation or attachment relationship.
 - [ ] 7.3 Author `StandingTorch01` as a static dungeon prop through one canonical asset-scoped job; verify canonical root, focused status, and preview pass with no fabricated animation or attachment relationship.
@@ -37,7 +39,7 @@
 - [ ] 7.33 Author `GargoyleStatue01` as a static dungeon prop through one canonical asset-scoped job; verify canonical root, focused status, and preview pass with no fabricated animation or attachment relationship.
 - [ ] 7.34 Author `BrokenKnightStatue01` as a static dungeon prop through one canonical asset-scoped job; verify canonical root, focused status, and preview pass with no fabricated animation or attachment relationship.
 - [ ] 7.35 Author `GraveMarker01` as a static dungeon prop through one canonical asset-scoped job; verify canonical root, focused status, and preview pass with no fabricated animation or attachment relationship.
-- [ ] 7.36 Run full Tool/Unity verification for the completed dungeon prop wave and verify all 36 planned dungeon props are healthy.
+- [ ] 7.36 Run full Tool/Unity verification for the completed dungeon prop wave and verify aggregate `model.prop` coverage includes all 35 listed prop ModelNames as healthy static models.
 
 ## Workflow follow-up
 

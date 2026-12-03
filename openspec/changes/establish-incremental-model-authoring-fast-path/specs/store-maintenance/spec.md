@@ -10,7 +10,7 @@ When maintenance or authoring requests a preview plan for explicit candidate ass
 - **THEN** candidate planning validates that model's applicable upstream gates and produces its preview input without evaluating unrelated published models
 
 #### Scenario: Candidate requires a compatible peer
-- **WHEN** a named candidate needs a compatible parent, child, avatar, or attachment peer to prove its requested presentation
+- **WHEN** a named candidate needs a compatible parent, child, holder, or attachment peer to prove its requested presentation
 - **THEN** candidate planning evaluates only the candidate plus the directly required peer set rather than the complete store
 
 ### Requirement: Focused authoring never substitutes for full-store acceptance

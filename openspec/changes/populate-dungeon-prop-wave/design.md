@@ -8,23 +8,24 @@ See proposal.md - Why. The bootstrap change provides canonical model identity, s
 
 **Goals:**
 
-- Complete the 36 dungeon props in this wave through the existing canonical workflow.
-- Preserve reusable identity and physical-interface authority.
+- Complete the 35 listed dungeon prop ModelNames in this wave through the existing canonical workflow.
+- Preserve reusable identity, combat/environment/prop purpose classification, shared style intent, and physical-interface authority.
 - Make the wave independently reviewable and verifiable.
 
 **Non-Goals:**
 
 - Changing Tool, Hero.Voxel, pose-profile, style, or Collection contracts.
 - Selecting dungeon-city-foundation.v1.
-- Adding game-specific role, faction, AI, economy, or balance metadata.
+- Adding project-specific ownership, gameplay role, faction, AI, economy, or balance metadata. The reusable Store purpose role `combat/environment` is required classification, not game logic.
 - Building an APK.
 
 ## Decisions
 
-1. **One asset-scoped job at a time.** Each model task owns one asset from Product Target through publication and proof. A failed gate remains with that asset; it is not skipped.
-2. **Existing authority only.** Resolve style and pose authority from the current Store profiles and Collections. Add interfaces only when the model physically justifies them.
-3. **Focused checks during authoring, full checks at wave completion.** Use asset-status for bounded iteration; the final wave task runs full Tool verification and Unity preview/editor verification.
-4. **No early Collection cutover.** The target Collection remains inactive while any population wave is incomplete.
+1. **One asset-scoped job at a time.** Each model task owns one asset from Model Intent through publication and proof. A failed gate remains with that asset; it is not skipped.
+2. **Campaign defaults are reusable intent, not a roster.** `campaign.yaml` declares `combat/environment/prop`, `combat.dungeon.v1`, and static presentation; `tasks.md` alone owns ModelNames/order. Before Product Target, validate the next task ModelName with Tool `model-intent` against `dungeon-city-foundation.v1/model.prop`.
+3. **Existing authority only.** Resolve style authority from the current Store profiles and Collections. Campaign defaults declare no pose profile or interface profile; add interfaces only when a model physically justifies them.
+4. **Focused checks during authoring, full checks at wave completion.** Use asset-status for bounded iteration; the final wave task runs full Tool verification and Unity preview/editor verification.
+5. **No early Collection cutover.** The target Collection remains inactive while any population wave is incomplete.
 
 ## Risks / Trade-offs
 

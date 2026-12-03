@@ -8,7 +8,7 @@
 
 ## 2. Bounded candidate preview planning
 
-- [x] 2.1 Add a deterministic Tool-side preview dependency resolver that derives only directly required compatible peers from current physical interfaces; verify tests cover a standalone general model, legacy avatar/equipment composition, and general parent/child interfaces, including a clear failure when a required peer cannot be resolved.
+- [x] 2.1 Add a deterministic Tool-side preview dependency resolver that derives only directly required compatible peers from current physical interfaces; verify tests cover a standalone unified model, holder/attachment composition, and general parent/child interfaces, including a clear failure when a required peer cannot be resolved.
 - [x] 2.2 Change candidate `preview-plan` to use focused candidate evaluation plus the bounded dependency closure instead of full `Scan()`, while preserving the no-candidate full published plan; verify candidate-plan tests assert evaluated/planned ids contain only candidates and required peers and full-plan tests remain unchanged.
 - [x] 2.3 Add regression coverage proving focused candidate planning writes no Catalog/health/compatibility authority and never claims Collection or whole-store health; verify `asset-status` and candidate planning remain read-only apart from explicitly derived preview outputs.
 - [x] 2.4 Update `WORKFLOW.md` and Store preview guidance to document full versus focused preview-plan semantics; benchmark `preview-plan --candidate model.grave-warden-01` on the same repository/machine baseline and record a target result below 5 seconds while confirming focused `asset-status` does not materially regress from ~4.1 seconds.

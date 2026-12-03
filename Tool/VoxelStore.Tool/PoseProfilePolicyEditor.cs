@@ -142,7 +142,8 @@ internal sealed class PoseProfilePolicyEditor
         policy.Validate();
         _ = PoseLibrary.Load(root, policy);
         foreach (AssetManifest asset in existingAssets)
-            _ = policy.Resolve(asset);
+            if (!string.IsNullOrWhiteSpace(asset.PoseProfile))
+                _ = policy.Resolve(asset);
     }
 
     private void WriteAtomic(PoseProfilePolicy policy)

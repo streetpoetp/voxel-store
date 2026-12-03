@@ -2,6 +2,8 @@
 
 ## 6. Dungeon structure wave
 
+Each Author task inherits `campaign.yaml` combat/environment/structure + `combat.dungeon.v1` static defaults, while the listed ModelName remains the creative authority. Tool `model-intent` must validate contribution to `dungeon-city-foundation.v1/model.structure` before Product Target; no interface or animation authority is inherited.
+
 - [ ] 6.1 Author `CryptDoor01` as a static dungeon structure through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [ ] 6.2 Author `CryptGate01` as a static dungeon structure through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [ ] 6.3 Author `CryptWall01` as a static dungeon structure through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
@@ -33,7 +35,7 @@
 - [ ] 6.29 Author `MineBridge01` as a static dungeon structure through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [ ] 6.30 Author `MineLiftFrame01` as a static dungeon structure through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [ ] 6.31 Author `SewerArch01` as a static dungeon structure through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
-- [ ] 6.32 Run full Tool/Unity verification for the completed dungeon structure wave and verify all 32 planned dungeon structures are healthy static models unless an explicitly reviewed exception exists.
+- [ ] 6.32 Run full Tool/Unity verification for the completed dungeon structure wave and verify aggregate `model.structure` coverage includes all 31 listed structure ModelNames as healthy static models unless an explicitly reviewed exception exists.
 
 ## Workflow follow-up
 

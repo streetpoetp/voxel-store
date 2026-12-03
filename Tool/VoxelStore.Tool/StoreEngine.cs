@@ -52,7 +52,13 @@ public sealed record MaintenanceJob(
     string Kind,
     string Target,
     string Reason,
-    string? WorkflowState = null);
+    string? WorkflowState = null,
+    string? TargetCollection = null,
+    string? RequirementId = null,
+    ModelSelector? Selector = null,
+    int? MatchedCount = null,
+    int? Minimum = null,
+    int? Deficit = null);
 public sealed record CompatibilityResult(
     string Avatar,
     string Equipment,
@@ -538,6 +544,26 @@ public sealed class StoreEngine
         return collection;
     }
 
+    internal bool MatchesCollectionRequirement(
+        string collectionId,
+        string requirementId,
+        AssetManifest manifest)
+    {
+        CollectionManifest collection = LoadCollection(collectionId);
+        CoverageRequirement requirement =
+            collection.Requirements.SingleOrDefault(
+                value => string.Equals(
+                    value.Id,
+                    requirementId,
+                    StringComparison.Ordinal))
+            ?? throw new InvalidDataException(
+                $"Collection '{collectionId}' does not define requirement '{requirementId}'.");
+        ModelSelector selector = requirement.Selector
+            ?? throw new InvalidDataException(
+                $"Collection requirement '{requirementId}' requires selector.");
+        return ModelFoundation.Matches(selector, manifest);
+    }
+
     public StoreSnapshot Scan(bool writeDerived, bool writeCompatibility)
         => Scan(
             DiscoverAssets(),
@@ -778,6 +804,10 @@ public sealed class StoreEngine
             : resolver.Resolve(intent, decision, profileId);
     }
 
+    public ModelIntentResolution ResolveModelIntent(
+        ModelIntentRequest request) =>
+        new ModelIntentResolver(this).Resolve(request);
+
     public PoseProfileResolution ResolvePoseProfileForAsset(
         string assetId,
         string? decision = null,
@@ -878,7 +908,12 @@ public sealed class StoreEngine
                 status.Selector,
                 status.MatchedIds))
             .ToList();
-        MaintenanceJob? next = PlanNext(assets, healthById, gaps, policy);
+        MaintenanceJob? next = PlanNext(
+            assets,
+            healthById,
+            gaps,
+            policy,
+            collection.Id);
         var snapshot = new StoreSnapshot
         {
             Store = policy.Name,
@@ -4073,7 +4108,8 @@ public sealed class StoreEngine
         IReadOnlyList<AssetRecord> assets,
         IReadOnlyDictionary<string, AssetHealth> health,
         IReadOnlyList<CoverageGap> gaps,
-        StorePolicy policy)
+        StorePolicy policy,
+        string? collectionId = null)
     {
         foreach (AssetRecord asset in assets.OrderBy(x => x.Manifest.Id, StringComparer.Ordinal))
         {
@@ -4117,16 +4153,28 @@ public sealed class StoreEngine
         if (required != null)
             return new MaintenanceJob(
                 "required-coverage",
-                "design",
+                "coverage-gap",
                 required.Id,
-                $"missing required coverage: deficit {required.Deficit}");
+                $"missing required coverage: deficit {required.Deficit}",
+                TargetCollection: collectionId,
+                RequirementId: required.Id,
+                Selector: required.Selector,
+                MatchedCount: required.MatchedCount,
+                Minimum: required.Minimum,
+                Deficit: required.Deficit);
         CoverageGap? optional = gaps.FirstOrDefault(x => !x.Required);
         if (optional != null && policy.AllowOptionalExpansion)
             return new MaintenanceJob(
                 "optional-expansion",
-                "design",
+                "coverage-gap",
                 optional.Id,
-                $"missing optional coverage: deficit {optional.Deficit}");
+                $"missing optional coverage: deficit {optional.Deficit}",
+                TargetCollection: collectionId,
+                RequirementId: optional.Id,
+                Selector: optional.Selector,
+                MatchedCount: optional.MatchedCount,
+                Minimum: optional.Minimum,
+                Deficit: optional.Deficit);
         return null;
     }
 

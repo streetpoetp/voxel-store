@@ -21,7 +21,7 @@ See proposal.md - Why. The bootstrap milestone established dungeon-city-foundati
 ## Decisions
 
 1. **All wave changes are prerequisites.** Do not start cutover until all eight population-wave changes are complete and archived/reviewed.
-2. **Coverage is checked from authority.** Re-scan the target Collection and verify its six selector minima; do not infer coverage from task counts or generated Catalog alone.
+2. **Unique inventory and selector coverage are separate proofs.** Re-scan the target Collection and verify exactly 336 unique healthy models. The disjoint unique-count basis is humanoid=99 + creature=72 + structure=80 + prop=71 + combat equipment-role item=14. Verify the sixth selector, combat rigid-holder=11, separately because it overlaps the humanoid population. Do not sum all six minima or infer coverage from task counts/generated Catalog.
 3. **Selection changes only after a healthy precondition.** Keep combat-foundation.v1 selected if target coverage or health fails.
 4. **Rollback is explicit.** If post-selection verification fails, restore combat-foundation.v1 and re-run full verification. Published reusable assets remain valid and are not deleted.
 
@@ -33,8 +33,8 @@ See proposal.md - Why. The bootstrap milestone established dungeon-city-foundati
 
 ## Migration Plan
 
-1. Confirm all eight wave task lists are complete.
-2. Re-scan and verify exactly 336 healthy published assets against all six target minima.
+1. Confirm all prerequisite population-wave task lists are complete.
+2. Re-scan and verify exactly 336 unique healthy published models from the disjoint morphology/equipment-role groups, then independently verify all six Collection requirements have zero deficit, including rigid-holder=11 as an overlapping humanoid subset.
 3. Review repository/proof growth and generated-state consistency.
 4. Perform the guarded Collection selection change.
 5. Run final full Tool, provider, Unity, and graphical reviewer verification.

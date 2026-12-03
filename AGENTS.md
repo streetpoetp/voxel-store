@@ -26,7 +26,7 @@
 
 ## Production authoring
 
-- New production models are authored from current `Collections/**`, `Styles/**`, applicable model-owned physical interfaces, explicit asset intent, and a newly accepted asset-specific Product Target.
+- New production models are authored from one complete Tool-validated Model Intent plus current `Collections/**`, `Styles/**`, applicable model-owned physical interfaces, and a newly accepted asset-specific Product Target. Model Intent owns ModelName, reusable domain/role/morphology/traits, optional form, style family/profile, optional interface profile, static/pose presentation, and pose authority when applicable.
 - Do not use another asset or an experimental/template asset as upstream visual/model authority for a new production asset.
 - Product Target precedes construction, density, VoxelSpec, proof, compatibility, and publication. Do not model first and create or simplify the target afterward to justify the model.
 
@@ -50,6 +50,8 @@
 - Begin from deterministic `Tool` scan/plan output.
 - Repair broken published assets before filling selected-collection gaps.
 - Collection v2 may express reusable coverage as selector + positive minimum count over `kind`, `domain`, `role`, `morphology`, `form`, and all-of traits. Generated matched counts/deficits are derived; the Collection remains authority and does not own matching model identity.
-- One maintenance invocation owns at most one asset-scoped creative/repair job.
+- A Tool `coverage-gap` is coverage provenance, not an asset job or creative backlog. It must not invent a ModelName or omitted purpose/style fields.
+- Fill a coverage gap only after an explicit user ModelName or approved campaign `tasks.md` ModelName plus `campaign.yaml` defaults resolves through non-mutating `model-intent` and matches the owning Collection requirement. If there is no creative owner, report the gap and stop.
+- Once an asset identity is established, one maintenance invocation owns at most that one asset-scoped creative/repair job.
 - A failed gate stays with the same asset and earliest owning stage; do not silently skip to the next asset.
 - A healthy/no-gap store is a valid no-op.

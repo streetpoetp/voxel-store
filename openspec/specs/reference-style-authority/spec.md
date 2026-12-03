@@ -6,33 +6,6 @@ Defines how the voxel asset store owns concrete visual style references so gener
 
 ## Requirements
 
-### Requirement: Active style families resolve to concrete repository-owned references
-The store SHALL allow an active reference-image style family to declare ordered repository-owned PNG authority through optional common inputs plus gameplay-neutral selector scopes. Legacy avatar/equipment kind scopes remain valid. For any asset, only common inputs and scopes whose selectors match that asset SHALL apply; unrelated scopes SHALL NOT be required.
-
-#### Scenario: Active style authority resolves successfully
-- **WHEN** an asset uses an active style family whose applicable selector scopes are complete and any declared common references are available
-- **THEN** the store exposes only the applicable common plus matching selector references as visual style authority for generation and audit
-
-#### Scenario: Active style authority is incomplete
-- **WHEN** an active style family has no usable applicable scope required by its schema or any applicable common/scoped image is missing
-- **THEN** reference generation/publication for that asset fails closed instead of falling back to an unrelated scope or an invented style
-
-#### Scenario: Avatar style authority resolves
-- **WHEN** an avatar uses an active style family with a complete legacy `avatar` reference scope and any declared `common` references are available
-- **THEN** the store exposes only those applicable references as the avatar's visual style authority for generation and audit
-
-#### Scenario: Equipment style authority resolves
-- **WHEN** equipment uses an active style family with a complete legacy `equipment` reference scope and any declared `common` references are available
-- **THEN** the store exposes only those applicable references as the equipment's visual style authority for generation and audit
-
-#### Scenario: General model style selector resolves
-- **WHEN** a `model.*` asset's gameplay-neutral classification matches a style scope such as morphology `humanoid`, morphology `structure`, or trait `mechanical`
-- **THEN** that scope's references join applicable common authority without changing the asset's identity or assigning gameplay meaning
-
-#### Scenario: Applicable scoped style authority is incomplete
-- **WHEN** an asset's required matching style scope is missing/empty, or any applicable common/scoped reference image is missing
-- **THEN** reference generation/publication for that asset fails closed instead of falling back to an unrelated scope or an invented style
-
 ### Requirement: Style authority and construction authority remain separate
 Style-reference images SHALL control reusable art direction. For target-driven assets, the Product Target SHALL convert that art direction plus asset intent into asset-specific visual-fidelity authority. Canonical Hero.Voxel Composition/Part Sheets SHALL remain construction authority for part coverage, orientation, view requirements, and implementation-semantic exclusions. None of these layers SHALL silently replace another.
 
@@ -176,3 +149,26 @@ A model style profile SHALL resolve beneath one reusable style family and SHALL 
 #### Scenario: Project-specific style profile is proposed
 - **WHEN** a style profile is named for one consuming project rather than a reusable presentation purpose
 - **THEN** style authority rejects that profile as project ownership rather than reusable Store style
+
+### Requirement: Active style profiles resolve to concrete repository-owned references
+The store SHALL resolve visual style authority from the model's declared style family/profile plus applicable domain, role, morphology, form, and trait selectors. Retired avatar/equipment kind SHALL NOT be an active style-routing discriminator.
+
+#### Scenario: Combat actor style authority resolves
+- **WHEN** a combat actor model declares an active style family/profile and matching scoped references are complete
+- **THEN** the store exposes only applicable common plus matching profile/purpose references for generation and audit
+
+#### Scenario: Combat equipment-role style authority resolves
+- **WHEN** a combat equipment-role model declares an active style family/profile and matching form/purpose references are complete
+- **THEN** those references resolve without requiring legacy `kind: equipment` authority
+
+#### Scenario: City style authority resolves
+- **WHEN** a city citizen, ambient creature, building, or object resolves its declared city-compatible style profile
+- **THEN** only common plus matching city purpose/physical scopes apply and combat-only scopes do not
+
+#### Scenario: Applicable scoped style authority is incomplete
+- **WHEN** the declared style profile has no usable applicable scope required by its schema or an applicable reference image is missing
+- **THEN** reference generation and publication fail closed instead of falling back to an unrelated profile, retired kind scope, or invented style
+
+#### Scenario: Project identity is offered as style routing
+- **WHEN** workflow input attempts to route style authority by consuming project or Collection name instead of model purpose/profile authority
+- **THEN** style resolution rejects that routing and requires reusable model-owned style intent

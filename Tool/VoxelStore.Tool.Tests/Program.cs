@@ -40,6 +40,42 @@ if (args.Contains("--purpose-policy-only", StringComparer.Ordinal))
     return;
 }
 
+if (args.Contains("--model-intent-only", StringComparer.Ordinal))
+{
+    ModelIntentTests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--model-intent-cli-only", StringComparer.Ordinal))
+{
+    ModelIntentCliTests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--pose-profile-cli-only", StringComparer.Ordinal))
+{
+    PoseProfileCliTests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--maintenance-coverage-only", StringComparer.Ordinal))
+{
+    MaintenanceCoverageJobTests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--collection-requirement-match-only", StringComparer.Ordinal))
+{
+    CollectionRequirementMatchTests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--campaign-defaults-only", StringComparer.Ordinal))
+{
+    CampaignDefaultsTests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
 if (args.Contains("--manifest-v5-only", StringComparer.Ordinal))
 {
     ManifestV5Tests.Run(StoreEngine.FindRoot(null));
@@ -4164,6 +4200,12 @@ static void RunPreviewPlanTests(string repositoryRoot)
 string repositoryRoot = StoreEngine.FindRoot(AppContext.BaseDirectory);
 RunPoseProfilePolicyTests(repositoryRoot);
 PoseProfileResolutionTests.Run(repositoryRoot);
+ModelIntentTests.Run(repositoryRoot);
+ModelIntentCliTests.Run(repositoryRoot);
+PoseProfileCliTests.Run(repositoryRoot);
+MaintenanceCoverageJobTests.Run(repositoryRoot);
+CollectionRequirementMatchTests.Run(repositoryRoot);
+CampaignDefaultsTests.Run(repositoryRoot);
 PoseProfileTests.Run(repositoryRoot);
 if (args.Contains("--pose-profiles-only", StringComparer.Ordinal))
 {
@@ -6510,7 +6552,7 @@ finally
 }
 
 
-// Checked-in toolchain data is portable, and maintenance owns one job only.
+// Checked-in toolchain data is portable, and maintenance never invents or fan-outs creative ownership.
 HeroVoxelLock lockFile = ContractYaml.Load<HeroVoxelLock>(
     Path.Combine(repositoryRoot, "toolchain", "hero-voxel.lock.yaml"));
 Require(
@@ -6527,12 +6569,15 @@ string skill = File.ReadAllText(
         "SKILL.md"));
 Require(
     skill.Contains(
-        "Claim only the first asset-scoped job",
+        "coverage provenance, not creative identity",
         StringComparison.OrdinalIgnoreCase) &&
     skill.Contains(
-        "select a second asset",
+        "report the gap and stop",
+        StringComparison.OrdinalIgnoreCase) &&
+    skill.Contains(
+        "only creative/repair owner",
         StringComparison.OrdinalIgnoreCase),
-    "maintenance skill must enforce one claimed job per invocation");
+    "maintenance skill must stop on unowned coverage and keep one asset after identity is established");
 
 
 string pipelineSkillPath = Path.Combine(
