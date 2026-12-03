@@ -456,13 +456,6 @@
     overflow: hidden;
 }
 
-.choice-scroll,
-.choice-scroll > .unity-scroll-view__content-viewport,
-.choice-canvas {
-    height: 100%;
-    min-height: 0;
-}
-
 .choice-scroll > .unity-scroll-view__content-viewport {
     overflow: hidden;
 }
@@ -507,8 +500,6 @@
 }
 
 .choice-cell-visual {
-    height: 50px;
-    min-height: 50px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -522,8 +513,6 @@
 }
 
 .choice-cell-text {
-    height: 28px;
-    min-height: 28px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -638,12 +627,6 @@
     padding-bottom: 2px;
 }
 
-.choice-cell-visual {
-    height: 92px;
-    min-height: 92px;
-    max-height: 92px;
-}
-
 .choice-cell-visual > .choice-label {
     height: 12px;
     font-size: 11px;
@@ -676,12 +659,6 @@
     font-size: 8px;
 }
 
-.choice-cell-text {
-    height: 20px;
-    min-height: 20px;
-    max-height: 20px;
-}
-
 .choice-cell-text > .choice-label {
     height: 16px;
     font-size: 11px;
@@ -698,7 +675,6 @@
 
 .choice-scroll-shell {
     width: 100%;
-    min-height: 0;
     flex-direction: column;
 }
 
@@ -708,35 +684,13 @@
     flex-shrink: 0;
 }
 
-.visual-choice-strip .choice-scroll {
-    height: 94px;
-    min-height: 94px;
-    max-height: 94px;
-}
-
-.text-choice-strip .choice-scroll {
-    height: 20px;
-    min-height: 20px;
-    max-height: 20px;
-}
-
 .choice-scroll > .unity-scroll-view__content-viewport {
-    height: 100%;
-    min-height: 100%;
-    max-height: 100%;
     overflow: hidden;
 }
 
-.visual-choice-strip .choice-canvas {
-    height: 92px;
-    min-height: 92px;
-    max-height: 92px;
-}
-
-.text-choice-strip .choice-canvas {
-    height: 20px;
-    min-height: 20px;
-    max-height: 20px;
+.choice-layout-sizer {
+    flex-grow: 0;
+    flex-shrink: 0;
 }
 
 .choice-native-scroller {

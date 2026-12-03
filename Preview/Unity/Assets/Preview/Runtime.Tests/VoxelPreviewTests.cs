@@ -1188,8 +1188,14 @@ namespace VoxelStore.Preview.Runtime.Tests
                 116f,
                 VoxelPreviewResponsiveUi.VisualChoiceCellWidth);
             Assert.AreEqual(
+                92f,
+                VoxelPreviewResponsiveUi.VisualChoiceCellHeight);
+            Assert.AreEqual(
                 124f,
                 VoxelPreviewResponsiveUi.TextChoiceCellWidth);
+            Assert.AreEqual(
+                20f,
+                VoxelPreviewResponsiveUi.TextChoiceCellHeight);
 
             VoxelPreviewChoiceWindowRange portrait =
                 VoxelPreviewChoiceWindow.Calculate(

@@ -1523,6 +1523,7 @@ namespace VoxelStore.Preview.Runtime
                     _modelStripHost,
                     true,
                     VoxelPreviewResponsiveUi.VisualChoiceCellWidth,
+                    VoxelPreviewResponsiveUi.VisualChoiceCellHeight,
                     _thumbnailRenderer,
                     SelectModelIndex,
                     1);
@@ -1531,6 +1532,7 @@ namespace VoxelStore.Preview.Runtime
                     _rootPoseStripHost,
                     false,
                     VoxelPreviewResponsiveUi.TextChoiceCellWidth,
+                    VoxelPreviewResponsiveUi.TextChoiceCellHeight,
                     null,
                     SelectRootPoseIndex,
                     1);
@@ -1539,6 +1541,7 @@ namespace VoxelStore.Preview.Runtime
                     _socketStripHost,
                     false,
                     VoxelPreviewResponsiveUi.TextChoiceCellWidth,
+                    VoxelPreviewResponsiveUi.TextChoiceCellHeight,
                     null,
                     SelectSocketTarget,
                     1);
@@ -1547,6 +1550,7 @@ namespace VoxelStore.Preview.Runtime
                     _contentStripHost,
                     true,
                     VoxelPreviewResponsiveUi.VisualChoiceCellWidth,
+                    VoxelPreviewResponsiveUi.VisualChoiceCellHeight,
                     _thumbnailRenderer,
                     SelectContentIndex,
                     1);
@@ -1555,6 +1559,7 @@ namespace VoxelStore.Preview.Runtime
                     _childPoseStripHost,
                     false,
                     VoxelPreviewResponsiveUi.TextChoiceCellWidth,
+                    VoxelPreviewResponsiveUi.TextChoiceCellHeight,
                     null,
                     SelectChildPoseIndex,
                     1);

@@ -132,6 +132,7 @@ namespace VoxelStore.Preview.Runtime
             internal Cell(
                 bool visual,
                 float width,
+                float height,
                 VoxelPreviewThumbnailRenderer renderer,
                 Action<Cell> clicked)
             {
@@ -143,6 +144,9 @@ namespace VoxelStore.Preview.Runtime
                     visual ? "choice-cell-visual" : "choice-cell-text");
                 Button.style.position = Position.Absolute;
                 Button.style.width = width - 4f;
+                Button.style.height = height;
+                Button.style.minHeight = height;
+                Button.style.maxHeight = height;
 
                 if (visual)
                 {
@@ -240,11 +244,13 @@ namespace VoxelStore.Preview.Runtime
         private readonly ScrollView _scroll;
         private readonly Scroller _nativeScroller;
         private readonly VisualElement _canvas;
+        private readonly VisualElement _layoutSizer;
         private readonly List<VoxelPreviewChoiceItem> _items =
             new List<VoxelPreviewChoiceItem>();
         private readonly List<Cell> _cells = new List<Cell>();
         private readonly bool _visual;
         private readonly float _cellWidth;
+        private readonly float _cellHeight;
         private readonly int _overscan;
         private readonly VoxelPreviewThumbnailRenderer _thumbnailRenderer;
         private readonly Action<int> _activate;
@@ -258,6 +264,7 @@ namespace VoxelStore.Preview.Runtime
             VisualElement host,
             bool visual,
             float cellWidth,
+            float cellHeight,
             VoxelPreviewThumbnailRenderer thumbnailRenderer,
             Action<int> activate,
             int overscan = 1)
@@ -265,6 +272,7 @@ namespace VoxelStore.Preview.Runtime
             _host = host ?? throw new ArgumentNullException(nameof(host));
             _visual = visual;
             _cellWidth = cellWidth;
+            _cellHeight = cellHeight;
             _overscan = Mathf.Max(0, overscan);
             _thumbnailRenderer = thumbnailRenderer;
             _activate = activate ?? throw new ArgumentNullException(nameof(activate));
@@ -289,6 +297,17 @@ namespace VoxelStore.Preview.Runtime
                 pickingMode = PickingMode.Position
             };
             _canvas.AddToClassList("choice-canvas");
+            _layoutSizer = new VisualElement
+            {
+                pickingMode = PickingMode.Ignore
+            };
+            _layoutSizer.AddToClassList("choice-layout-sizer");
+            _layoutSizer.style.width = 1f;
+            _layoutSizer.style.height = _cellHeight;
+            _layoutSizer.style.minHeight = _cellHeight;
+            _layoutSizer.style.maxHeight = _cellHeight;
+            _layoutSizer.style.flexShrink = 0f;
+            _canvas.Add(_layoutSizer);
             _scroll.Add(_canvas);
             _shell.Add(_scroll);
             _shell.Add(_nativeScroller);
@@ -423,6 +442,7 @@ namespace VoxelStore.Preview.Runtime
                 var cell = new Cell(
                     _visual,
                     _cellWidth,
+                    _cellHeight,
                     _thumbnailRenderer,
                     OnCellClicked);
                 _cells.Add(cell);

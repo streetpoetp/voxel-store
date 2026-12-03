@@ -14,7 +14,9 @@ namespace VoxelStore.Preview.Runtime
     {
         public const float DensityHysteresis = 4f;
         public const float VisualChoiceCellWidth = 116f;
+        public const float VisualChoiceCellHeight = 92f;
         public const float TextChoiceCellWidth = 124f;
+        public const float TextChoiceCellHeight = 20f;
 
         public static string FormatCompactFrame(string frame) =>
             string.IsNullOrWhiteSpace(frame)
