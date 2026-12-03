@@ -1857,7 +1857,7 @@ namespace VoxelStore.Preview.Runtime
                     FormatDimension(size.y) +
                     " × " +
                     FormatDimension(size.z) +
-                    "u";
+                    "u |";
                 _vpuLabel.text =
                     "VPU " +
                     metrics.VoxelsPerUnit.ToString(
