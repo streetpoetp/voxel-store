@@ -2,7 +2,7 @@
 
 ## 4. Dungeon humanoid wave
 
-Each Author task inherits `campaign.yaml` reusable purpose/style/pose defaults, but the listed ModelName remains the creative authority. Before Product Target, Tool `model-intent` must confirm the selected ModelName is Product-Target-ready and contributes to `dungeon-city-foundation.v1/model.humanoid`; interface profile remains model-specific.
+Each Author task inherits `campaign.yaml` reusable purpose/style/pose defaults, but the listed ModelName remains the creative authority. Before taking the next unchecked ModelName, Tool `plan --collection dungeon-city-foundation.v1 --requirement model.humanoid` must report a positive deficit; if it returns `null`, stop for roster review. Before Product Target, `model-intent` must confirm the selected ModelName contributes to that same requirement; after publication, re-plan the exact requirement and verify coverage advanced before continuing. Interface profile remains model-specific.
 
 - [x] 4.1 Author `GraveWarden01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
 - [x] 4.2 Author `CryptGuard01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
@@ -43,8 +43,8 @@ Each Author task inherits `campaign.yaml` reusable purpose/style/pose defaults, 
 - [ ] 4.37 Author `ShadowDuelist01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
 - [ ] 4.38 Author `FallenPaladin01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
 - [ ] 4.39 Author `FallenBanneret01` as an animated dungeon humanoid through one canonical asset-scoped job; declare hand sockets only when physically justified, and verify focused status plus any applicable compatibility passes.
-- [ ] 4.40 Run full Tool/Unity verification for the completed dungeon humanoid wave and verify aggregate `model.humanoid` coverage includes all 40 planned dungeon humanoids without duplicate identity, project-specific domain ownership, or unintended city/tool semantics.
+- [ ] 4.40 Run full Tool/Unity verification for the completed dungeon humanoid wave and verify aggregate `model.humanoid` coverage includes all 39 listed dungeon humanoid ModelNames that were required before the deficit reached zero, without duplicate identity, project-specific domain ownership, or unintended city/tool semantics.
 
 ## Workflow follow-up
 
-- Archive this wave after all tracked tasks are complete and the full wave verification is reviewed.
+- After all required asset work and full wave verification pass, the apply workflow automatically validates, syncs/archives, commits scoped work, fetches/reconciles upstream, pushes, and verifies publication.

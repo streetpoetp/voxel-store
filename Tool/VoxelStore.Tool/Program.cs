@@ -23,7 +23,7 @@ try
                     VoxelStore.Tool commands:
                       scan [--write]
                       verify
-                      plan [--collection <collection-id>]
+                      plan [--collection <collection-id> [--requirement <requirement-id>]]
                       model-intent <ModelName> --domain <domain> --role <role> --morphology <morphology> --style-family <family> --style-profile <profile> --presentation <static|pose> [--traits <traits>] [--form <form>] [--interface-profile <profile>] [--pose-profile <profile>] [--required <families>] [--optional <families>] [--proposed <profile>] [--collection <collection-id> --requirement <requirement-id>]
                       pose-profile-resolution [--asset <asset-id>] [--domain <domain> --role <role> --morphology <morphology> [--form <form>] --required <families> [--optional <families>] [--proposed <profile>]] [--decision <reuse|extend-form|create-profile>] [--profile <profile-id>]
                       pose-profile-create <profile-id> --domain <domain> --role <role> --morphologies <morphologies> --required <families> --brief <text> [--forms <forms>] [--optional <families>] [--write]
@@ -52,6 +52,19 @@ try
         case "plan":
             {
                 string? collectionId = ArgValue(args, "--collection");
+                string? requirementId = ArgValue(args, "--requirement");
+                if (!string.IsNullOrWhiteSpace(requirementId))
+                {
+                    if (string.IsNullOrWhiteSpace(collectionId))
+                        throw new ArgumentException(
+                            "plan --requirement requires --collection <collection-id>.");
+                    MaintenanceJob? scoped =
+                        engine.PlanForCollectionRequirement(
+                            collectionId,
+                            requirementId);
+                    Console.WriteLine(JsonSerializer.Serialize(scoped, json));
+                    return 0;
+                }
                 StoreSnapshot snapshot = string.IsNullOrWhiteSpace(collectionId)
                     ? engine.Scan(writeDerived: false, writeCompatibility: false)
                     : engine.ScanForCollection(collectionId);

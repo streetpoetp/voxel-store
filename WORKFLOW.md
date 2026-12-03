@@ -53,7 +53,7 @@ Each spec-driven asset keeps durable domains separate:
 `.agents/skills/voxel-store-pipeline/SKILL.md` is the single end-to-end coordinator for one asset job.
 
 - A direct request such as `create an axe` enters through `voxel-store-create-model`, which establishes and Tool-validates one complete v5 Model Intent before delegating that same job to the pipeline.
-- Autonomous maintenance enters through `voxel-store-maintain`. Existing-asset repairs are immediately asset-scoped; a `coverage-gap` is only coverage provenance and must first be joined with an explicit user ModelName or approved campaign `tasks.md` ModelName plus `campaign.yaml` defaults, then validated by `model-intent` before an asset job exists.
+- Autonomous maintenance enters through `voxel-store-maintain`. Existing-asset repairs are immediately asset-scoped; a `coverage-gap` is only coverage provenance and must first be joined with an explicit user ModelName or approved campaign `tasks.md` ModelName plus `campaign.yaml` defaults, then validated by `model-intent` before an asset job exists. An explicit campaign first queries its own target with `plan --collection <id> --requirement <id>` so independent waves do not inherit another requirement's default priority.
 - Neither entrypoint owns a second lifecycle. Detailed validity remains with the Tool, OpenSpec specs, `voxel-store-product-target`, store policy, and the pinned Hero.Voxel workflow.
 
 ```text
@@ -104,10 +104,11 @@ Maintenance planning is a preface to the shared pipeline, not a second lifecycle
 
 - If no job exists, the store is healthy: stop.
 - If Tool returns `repair`, claim only that asset and its earliest unresolved/current gate; never skip an earlier gate.
+- For an explicit population campaign, plan the exact `campaign.yaml` target requirement before taking the next unchecked ModelName. If that scoped plan returns `null`, stop for roster review instead of producing beyond satisfied coverage.
 - If Tool returns `coverage-gap`, preserve its Collection/requirement selector and counts but do not invent ModelName or omitted purpose/style fields. Join it only with an explicit user identity or an approved campaign's next unchecked ModelName plus `campaign.yaml` defaults.
 - If no explicit user/campaign creative owner exists for a gap, report the gap and stop without creating an asset job.
 - Validate the joined candidate with `model-intent --collection ... --requirement ...`; only a Product-Target-ready, target-matching result becomes the one asset owned by this invocation.
-- After any stage progress, re-derive Tool state for that same asset before advancing.
+- After any stage progress, re-derive Tool state for that same asset before advancing. After an explicit campaign asset publishes, re-plan that exact Collection requirement and verify its matched count advanced / deficit decreased before selecting another ModelName.
 
 Collection v2 may express a large destination with `selector` plus positive `minimum`. Selectors may constrain `kind`, reusable `domain`, `role`, `morphology`, `form`, and all-of traits; every declared discriminator must match. Tool derives sorted matching healthy model ids, matched count, minimum, and exact deficit. A model may satisfy several independent requirements without becoming collection-owned. A generic deficit is never a creative backlog and may legitimately stop with no selected model.
 

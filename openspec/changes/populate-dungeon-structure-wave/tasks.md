@@ -2,7 +2,7 @@
 
 ## 6. Dungeon structure wave
 
-Each Author task inherits `campaign.yaml` combat/environment/structure + `combat.dungeon.v1` static defaults, while the listed ModelName remains the creative authority. Tool `model-intent` must validate contribution to `dungeon-city-foundation.v1/model.structure` before Product Target; no interface or animation authority is inherited.
+Each Author task inherits `campaign.yaml` combat/environment/structure + `combat.dungeon.v1` static defaults, while the listed ModelName remains the creative authority. Before taking the next unchecked ModelName, Tool `plan --collection dungeon-city-foundation.v1 --requirement model.structure` must report a positive deficit; if it returns `null`, stop for roster review. `model-intent` must then validate contribution to that same requirement before Product Target, and after publication the exact requirement must be re-planned before continuing. No interface or animation authority is inherited.
 
 - [ ] 6.1 Author `CryptDoor01` as a static dungeon structure through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
 - [ ] 6.2 Author `CryptGate01` as a static dungeon structure through one canonical asset-scoped job; verify canonical root, focused status, and Grid/Focus preview pass with no fabricated animation.
@@ -39,4 +39,4 @@ Each Author task inherits `campaign.yaml` combat/environment/structure + `combat
 
 ## Workflow follow-up
 
-- Archive this wave after all tracked tasks are complete and the full wave verification is reviewed.
+- After all required asset work and full wave verification pass, the apply workflow automatically validates, syncs/archives, commits scoped work, fetches/reconciles upstream, pushes, and verifies publication.

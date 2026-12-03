@@ -10,4 +10,4 @@
 
 ## Workflow follow-up
 
-- Archive this change only after the selected Collection is healthy and final Tool/Unity verification is reviewed.
+- After the selected Collection is healthy and final Tool/Unity verification passes, the apply workflow automatically validates, syncs/archives, commits scoped work, fetches/reconciles upstream, pushes, and verifies publication.

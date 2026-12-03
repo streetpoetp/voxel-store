@@ -584,6 +584,45 @@ public sealed class StoreEngine
             collectionId.Trim());
     }
 
+    public MaintenanceJob? PlanForCollectionRequirement(
+        string collectionId,
+        string requirementId)
+    {
+        if (string.IsNullOrWhiteSpace(collectionId))
+            throw new ArgumentException(
+                "Target collection id is required.",
+                nameof(collectionId));
+        if (string.IsNullOrWhiteSpace(requirementId))
+            throw new ArgumentException(
+                "Target requirement id is required.",
+                nameof(requirementId));
+
+        StoreSnapshot snapshot = ScanForCollection(collectionId.Trim());
+        CoverageStatus status = snapshot.Coverage.SingleOrDefault(
+            value => string.Equals(
+                value.Id,
+                requirementId.Trim(),
+                StringComparison.Ordinal))
+            ?? throw new InvalidDataException(
+                $"Collection '{collectionId.Trim()}' does not define requirement '{requirementId.Trim()}'.");
+
+        if (status.Deficit <= 0)
+            return null;
+
+        return CreateCoverageGapJob(
+            new CoverageGap(
+                status.Id,
+                status.Kind,
+                status.Form,
+                status.Required,
+                status.MatchedCount,
+                status.Minimum,
+                status.Deficit,
+                status.Selector,
+                status.MatchedIds),
+            snapshot.Collection);
+    }
+
     public AssetStatusSnapshot AssetStatus(
         string assetId,
         string? collectionId = null)
@@ -4151,32 +4190,31 @@ public sealed class StoreEngine
 
         CoverageGap? required = gaps.FirstOrDefault(x => x.Required);
         if (required != null)
-            return new MaintenanceJob(
-                "required-coverage",
-                "coverage-gap",
-                required.Id,
-                $"missing required coverage: deficit {required.Deficit}",
-                TargetCollection: collectionId,
-                RequirementId: required.Id,
-                Selector: required.Selector,
-                MatchedCount: required.MatchedCount,
-                Minimum: required.Minimum,
-                Deficit: required.Deficit);
+            return CreateCoverageGapJob(required, collectionId);
         CoverageGap? optional = gaps.FirstOrDefault(x => !x.Required);
         if (optional != null && policy.AllowOptionalExpansion)
-            return new MaintenanceJob(
-                "optional-expansion",
-                "coverage-gap",
-                optional.Id,
-                $"missing optional coverage: deficit {optional.Deficit}",
-                TargetCollection: collectionId,
-                RequirementId: optional.Id,
-                Selector: optional.Selector,
-                MatchedCount: optional.MatchedCount,
-                Minimum: optional.Minimum,
-                Deficit: optional.Deficit);
+            return CreateCoverageGapJob(optional, collectionId);
         return null;
     }
+
+    private static MaintenanceJob CreateCoverageGapJob(
+        CoverageGap gap,
+        string? collectionId) =>
+        new(
+            gap.Required
+                ? "required-coverage"
+                : "optional-expansion",
+            "coverage-gap",
+            gap.Id,
+            gap.Required
+                ? $"missing required coverage: deficit {gap.Deficit}"
+                : $"missing optional coverage: deficit {gap.Deficit}",
+            TargetCollection: collectionId,
+            RequirementId: gap.Id,
+            Selector: gap.Selector,
+            MatchedCount: gap.MatchedCount,
+            Minimum: gap.Minimum,
+            Deficit: gap.Deficit);
 
     private void WriteDerived(StoreSnapshot snapshot)
     {
