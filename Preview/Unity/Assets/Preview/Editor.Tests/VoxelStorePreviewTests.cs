@@ -200,9 +200,9 @@ namespace VoxelStore.Preview.Editor.Tests
             const string json =
                 "{\"Units\":[{\"Id\":\"model.town-hall-01\",\"Kind\":\"model\"," +
                 "\"UnitRef\":\"voxel-store/model/town-hall-01\"," +
-                "\"SourceBase\":\"Assets/Models/Structures/TownHall01/Source/TownHall01\"," +
-                "\"Palette\":\"Assets/Models/Structures/TownHall01/Source/TownHall01.palette.yaml\"," +
-                "\"GeneratedVox\":\"Assets/Models/Structures/TownHall01/Generated/TownHall01.vox\"," +
+                "\"SourceBase\":\"Assets/Models/City/Buildings/Structures/TownHall01/Source/TownHall01\"," +
+                "\"Palette\":\"Assets/Models/City/Buildings/Structures/TownHall01/Source/TownHall01.palette.yaml\"," +
+                "\"GeneratedVox\":\"Assets/Models/City/Buildings/Structures/TownHall01/Generated/TownHall01.vox\"," +
                 "\"GeneratedAnimation\":null,\"PoseProfile\":null,\"Presentation\":\"static\"," +
                 "\"Morphology\":\"structure\",\"Form\":\"building\"," +
                 "\"Traits\":[\"civic\",\"static\"],\"ParentSockets\":[],\"ChildAnchors\":[]," +
@@ -237,7 +237,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 Id = "model.bone-sentinel-01",
                 Kind = "model",
                 SourceBase =
-                    "Assets/Models/Humanoids/BoneSentinel01/Source/BoneSentinel01",
+                    "Assets/Models/Combat/Actors/Humanoids/BoneSentinel01/Source/BoneSentinel01",
                 ParentSockets = new[]
                 {
                     new PreviewInterfaceContract
@@ -509,9 +509,9 @@ namespace VoxelStore.Preview.Editor.Tests
                 Id = "model.static-bake-fixture-01",
                 Kind = "model",
                 UnitRef = "voxel-store/model/static-bake-fixture-01",
-                SourceBase = "Assets/Models/Structures/StaticBakeFixture01/Source/StaticBakeFixture01",
-                Palette = "Assets/Models/Structures/StaticBakeFixture01/Source/StaticBakeFixture01.palette.yaml",
-                GeneratedVox = "Assets/Avatars/SkeletonGrunt01/Generated/SkeletonGrunt01.vox",
+                SourceBase = "Assets/Models/City/Buildings/Structures/StaticBakeFixture01/Source/StaticBakeFixture01",
+                Palette = "Assets/Models/City/Buildings/Structures/TownHall01/Source/TownHall01.palette.yaml",
+                GeneratedVox = "Assets/Models/Combat/Actors/Humanoids/SkeletonGrunt01/Generated/SkeletonGrunt01.vox",
                 GeneratedAnimation = null,
                 PoseProfile = null,
                 Presentation = "static",
@@ -838,6 +838,16 @@ namespace VoxelStore.Preview.Editor.Tests
                         SourceBase =
                             "Assets/Avatars/ZombieBrute01/Source/ZombieBrute01"
                     }));
+            Assert.AreEqual(
+                "Assets/__VoxelStorePreview/Baked/Models/AlleyCat01",
+                VoxelStorePreviewPaths.BakedModelDirectory(
+                    new PreviewUnitContract
+                    {
+                        Id = "model.alley-cat-01",
+                        Kind = "model",
+                        SourceBase =
+                            "Assets/Models/City/Ambient/Creatures/AlleyCat01/Source/AlleyCat01"
+                    }));
             Assert.Throws<InvalidDataException>(
                 () => VoxelStorePreviewPaths.BakedModelDirectory(
                     new PreviewUnitContract
@@ -846,6 +856,15 @@ namespace VoxelStore.Preview.Editor.Tests
                         Kind = "avatar",
                         SourceBase =
                             "Assets/Avatars/Wrong/Source/Other"
+                    }));
+            Assert.Throws<InvalidDataException>(
+                () => VoxelStorePreviewPaths.BakedModelDirectory(
+                    new PreviewUnitContract
+                    {
+                        Id = "model.alley-cat-01",
+                        Kind = "model",
+                        SourceBase =
+                            "Assets/Models/Creatures/AlleyCat01/Source/AlleyCat01"
                     }));
         }
 
@@ -921,19 +940,19 @@ namespace VoxelStore.Preview.Editor.Tests
                 new[]
                 {
                     "model.bone-sentinel-01",
-                    "equipment.sword-02"
+                    "model.sword-02"
                 });
             List<BakedPreviewUnit> baked = PreviewBake.BakeFocused(plan);
             BakedPreviewUnit rootUnit = baked.Single(
                 x => x.Unit.Id == "model.bone-sentinel-01");
             BakedPreviewUnit swordUnit = baked.Single(
-                x => x.Unit.Id == "equipment.sword-02");
+                x => x.Unit.Id == "model.sword-02");
             PreviewInterfaceContract rightSocket = rootUnit.Unit.ParentSockets.Single(
                 x => x.Frame == "Equip.Hand.Right.0");
             VoxelPreviewSocketChoice choice =
                 VoxelPreviewPreparation.BuildRootSockets(rootUnit.Unit, plan.Units)
                     .Single(x => x.Frame == rightSocket.Frame)
-                    .Choices.Single(x => x.ChildModelId == "equipment.sword-02");
+                    .Choices.Single(x => x.ChildModelId == "model.sword-02");
             Assert.AreEqual(1, choice.PartReferences.Length);
             VoxelPreviewPartReference reference = choice.PartReferences.Single();
 
@@ -1061,18 +1080,18 @@ namespace VoxelStore.Preview.Editor.Tests
         public void BoneSentinelLeftHandFollowsAxe03GripThroughProviderComposite()
         {
             PreviewPlanContract plan = PreviewPlanClient.Load(
-                new[] { "model.bone-sentinel-01", "equipment.axe-03" });
+                new[] { "model.bone-sentinel-01", "model.axe-03" });
             List<BakedPreviewUnit> baked = PreviewBake.BakeFocused(plan);
             BakedPreviewUnit rootUnit = baked.Single(
                 x => x.Unit.Id == "model.bone-sentinel-01");
             BakedPreviewUnit axeUnit = baked.Single(
-                x => x.Unit.Id == "equipment.axe-03");
+                x => x.Unit.Id == "model.axe-03");
             PreviewInterfaceContract leftSocket = rootUnit.Unit.ParentSockets.Single(
                 x => x.Frame == "Equip.Hand.Left.0");
             VoxelPreviewSocketChoice choice =
                 VoxelPreviewPreparation.BuildRootSockets(rootUnit.Unit, plan.Units)
                     .Single(x => x.Frame == leftSocket.Frame)
-                    .Choices.Single(x => x.ChildModelId == "equipment.axe-03");
+                    .Choices.Single(x => x.ChildModelId == "model.axe-03");
             Assert.AreEqual(1, choice.PartReferences.Length);
             VoxelPreviewPartReference reference = choice.PartReferences.Single();
 
@@ -1165,18 +1184,18 @@ namespace VoxelStore.Preview.Editor.Tests
         public void BoneSentinelBothHandsFollowRifle02PrimaryAndSecondaryGrips()
         {
             PreviewPlanContract plan = PreviewPlanClient.Load(
-                new[] { "model.bone-sentinel-01", "equipment.rifle-02" });
+                new[] { "model.bone-sentinel-01", "model.rifle-02" });
             List<BakedPreviewUnit> baked = PreviewBake.BakeFocused(plan);
             BakedPreviewUnit rootUnit = baked.Single(
                 x => x.Unit.Id == "model.bone-sentinel-01");
             BakedPreviewUnit rifleUnit = baked.Single(
-                x => x.Unit.Id == "equipment.rifle-02");
+                x => x.Unit.Id == "model.rifle-02");
             PreviewInterfaceContract rightSocket = rootUnit.Unit.ParentSockets.Single(
                 x => x.Frame == "Equip.Hand.Right.0");
             VoxelPreviewSocketChoice choice =
                 VoxelPreviewPreparation.BuildRootSockets(rootUnit.Unit, plan.Units)
                     .Single(x => x.Frame == rightSocket.Frame)
-                    .Choices.Single(x => x.ChildModelId == "equipment.rifle-02");
+                    .Choices.Single(x => x.ChildModelId == "model.rifle-02");
             Assert.AreEqual(2, choice.PartReferences.Length);
             VoxelPreviewPartReference primary = choice.PartReferences.Single(
                 x => x.TargetSocketFrame == "Grip.Primary");

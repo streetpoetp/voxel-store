@@ -1142,23 +1142,6 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
-        public void NavigationResult_AutoFitsOnlyModelChange()
-        {
-            Assert.IsTrue(
-                VoxelPreviewController.NavigationResultRequestsAutoFit(
-                    VoxelPreviewAdvanceResult.ModelChanged));
-            Assert.IsFalse(
-                VoxelPreviewController.NavigationResultRequestsAutoFit(
-                    VoxelPreviewAdvanceResult.StructuralTargetChanged));
-            Assert.IsFalse(
-                VoxelPreviewController.NavigationResultRequestsAutoFit(
-                    VoxelPreviewAdvanceResult.ContentChanged));
-            Assert.IsFalse(
-                VoxelPreviewController.NavigationResultRequestsAutoFit(
-                    VoxelPreviewAdvanceResult.PoseChanged));
-        }
-
-        [Test]
         public void ChoiceWindow_BoundsLargeCatalogToVisibleCellsPlusOverscan()
         {
             VoxelPreviewChoiceWindowRange range =
@@ -1390,12 +1373,13 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
-        public void SocketOverlay_ViewportExcludesSafeAreaAndBottomDeck()
+        public void ReviewViewport_ExcludesSafeAreaTopBarAndBottomDeck()
         {
             Rect viewport =
-                VoxelPreviewController.ComputeSocketBeaconViewport(
+                VoxelPreviewController.ComputeReviewViewport(
                     800f,
                     600f,
+                    44f,
                     120f,
                     new VoxelPreviewSafeAreaInsets(
                         10f,
@@ -1404,9 +1388,36 @@ namespace VoxelStore.Preview.Runtime.Tests
                         40f));
 
             Assert.That(viewport.xMin, Is.EqualTo(22f));
-            Assert.That(viewport.yMin, Is.EqualTo(32f));
+            Assert.That(viewport.yMin, Is.EqualTo(76f));
             Assert.That(viewport.xMax, Is.EqualTo(758f));
             Assert.That(viewport.yMax, Is.EqualTo(428f));
+        }
+
+        [Test]
+        public void ReviewViewport_NormalizesPanelCoordinatesForCameraFit()
+        {
+            Rect panelViewport =
+                VoxelPreviewController.ComputeReviewViewport(
+                    800f,
+                    600f,
+                    44f,
+                    120f,
+                    new VoxelPreviewSafeAreaInsets(
+                        10f,
+                        20f,
+                        30f,
+                        40f));
+
+            Rect normalized =
+                VoxelPreviewController.NormalizeReviewViewport(
+                    panelViewport,
+                    800f,
+                    600f);
+
+            Assert.That(normalized.x, Is.EqualTo(0.0275f).Within(0.0001f));
+            Assert.That(normalized.y, Is.EqualTo(0.2866667f).Within(0.0001f));
+            Assert.That(normalized.width, Is.EqualTo(0.92f).Within(0.0001f));
+            Assert.That(normalized.height, Is.EqualTo(0.5866667f).Within(0.0001f));
         }
 
         [Test]

@@ -32,17 +32,17 @@ namespace VoxelStore.Preview.Editor.Tests
                 {
                     new PreviewUnitContract
                     {
-                        Id = "avatar.skeleton-grunt-01",
-                        Kind = "avatar",
-                        UnitRef = "voxel-store/avatar/skeleton-grunt-01",
+                        Id = "model.skeleton-grunt-01",
+                        Kind = "model",
+                        UnitRef = "voxel-store/model/skeleton-grunt-01",
                         SourceBase =
-                            "Assets/Avatars/SkeletonGrunt01/Source/SkeletonGrunt01",
+                            "Assets/Models/Combat/Actors/Humanoids/SkeletonGrunt01/Source/SkeletonGrunt01",
                         Palette =
-                            "Assets/Avatars/SkeletonGrunt01/Source/SkeletonGrunt01.palette.yaml",
+                            "Assets/Models/Combat/Actors/Humanoids/SkeletonGrunt01/Source/SkeletonGrunt01.palette.yaml",
                         GeneratedVox =
-                            "Assets/Avatars/SkeletonGrunt01/Generated/SkeletonGrunt01.vox",
+                            "Assets/Models/Combat/Actors/Humanoids/SkeletonGrunt01/Generated/SkeletonGrunt01.vox",
                         GeneratedAnimation =
-                            "Assets/Avatars/SkeletonGrunt01/Generated/SkeletonGrunt01.animation.yaml",
+                            "Assets/Models/Combat/Actors/Humanoids/SkeletonGrunt01/Generated/SkeletonGrunt01.animation.yaml",
                         PoseProfile = "avatar.grounded",
                         Presentation = "pose-authored",
                         ParentSockets = new[]
@@ -65,17 +65,17 @@ namespace VoxelStore.Preview.Editor.Tests
                     },
                     new PreviewUnitContract
                     {
-                        Id = "equipment.axe-03",
-                        Kind = "equipment",
-                        UnitRef = "voxel-store/equipment/axe-03",
+                        Id = "model.axe-03",
+                        Kind = "model",
+                        UnitRef = "voxel-store/model/axe-03",
                         SourceBase =
-                            "Assets/Equipment/Axe03/Source/Axe03",
+                            "Assets/Models/Combat/Equipment/Items/Axe03/Source/Axe03",
                         Palette =
-                            "Assets/Equipment/Axe03/Source/Axe03.palette.yaml",
+                            "Assets/Models/Combat/Equipment/Items/Axe03/Source/Axe03.palette.yaml",
                         GeneratedVox =
-                            "Assets/Equipment/Axe03/Generated/Axe03.vox",
+                            "Assets/Models/Combat/Equipment/Items/Axe03/Generated/Axe03.vox",
                         GeneratedAnimation =
-                            "Assets/Equipment/Axe03/Generated/Axe03.animation.yaml",
+                            "Assets/Models/Combat/Equipment/Items/Axe03/Generated/Axe03.animation.yaml",
                         PoseProfile = "equipment.heavy",
                         Presentation = "pose-authored",
                         ChildAnchors = new[]
@@ -503,12 +503,10 @@ namespace VoxelStore.Preview.Editor.Tests
         {
             VoxelPreviewModel avatar =
                 _catalog.Models.First(x =>
-                    x.Kind ==
-                    VoxelPreviewModelKind.Avatar);
+                    x.Id == "model.skeleton-grunt-01");
             VoxelPreviewModel equipment =
                 _catalog.Models.First(x =>
-                    x.Kind ==
-                    VoxelPreviewModelKind.Equipment);
+                    x.Id == "model.axe-03");
 
             var root =
                 new GameObject("runtime-reviewer-session-test");
@@ -554,8 +552,7 @@ namespace VoxelStore.Preview.Editor.Tests
         {
             VoxelPreviewModel avatar =
                 _catalog.Models.First(x =>
-                    x.Kind ==
-                    VoxelPreviewModelKind.Avatar);
+                    x.Id == "model.skeleton-grunt-01");
             var root =
                 new GameObject("runtime-reviewer-envelope-test");
             VoxelRenderWorld world =
@@ -710,11 +707,13 @@ namespace VoxelStore.Preview.Editor.Tests
                 root.Q<VisualElement>("viewport-status");
             Assert.That(status, Is.Not.Null);
             Assert.That(status.pickingMode, Is.EqualTo(PickingMode.Ignore));
-            Assert.That(root.Q<Label>("model-position"), Is.Not.Null);
+            Assert.That(root.Q<Label>("model-name"), Is.Not.Null);
             Assert.That(root.Q<Label>("model-size"), Is.Not.Null);
             Assert.That(root.Q<Label>("model-vpu"), Is.Not.Null);
             Assert.That(root.Q<Label>("model-tris"), Is.Not.Null);
-            Assert.That(root.Q<Label>("model-facing"), Is.Not.Null);
+            Assert.That(root.Q<Label>("mode-name"), Is.Null);
+            Assert.That(root.Q<Label>("model-position"), Is.Null);
+            Assert.That(root.Q<Label>("model-facing"), Is.Null);
 
             Assert.That(root.Query<Toggle>().ToList(), Is.Empty);
             Assert.That(
@@ -897,7 +896,10 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains(".socket-beacon-overlay", uss);
             StringAssert.Contains(".socket-beacon.selected", uss);
             StringAssert.Contains(".socket-edge-locator", uss);
-            StringAssert.Contains("width: 320px;", uss);
+            StringAssert.Contains(".status-model", uss);
+            StringAssert.Contains("height: 44px;", uss);
+            StringAssert.Contains("width: 100%;", uss);
+            StringAssert.DoesNotContain("width: 320px;", uss);
             StringAssert.Contains("white-space: nowrap;", uss);
             StringAssert.Contains("text-overflow: ellipsis;", uss);
             StringAssert.DoesNotContain(".selector-field", uss);
@@ -935,6 +937,48 @@ namespace VoxelStore.Preview.Editor.Tests
                 controller);
             StringAssert.Contains(
                 "_childPoseRow.SetEnabled(hasChildPoseRow);",
+                controller);
+            StringAssert.Contains(
+                "LoadCurrentModel(autoFit: true);",
+                controller);
+            StringAssert.Contains(
+                "LoadCurrentModel(autoFit: _fitLocked);",
+                controller);
+            StringAssert.DoesNotContain(
+                "NavigationResultRequestsAutoFit",
+                controller);
+            StringAssert.Contains(
+                "FitStatusLabel(_modelLabel, 18f, 10f);",
+                controller);
+            StringAssert.DoesNotContain(
+                "_viewportStatus.style.width =",
+                controller);
+            StringAssert.DoesNotContain(
+                "Mathf.Min(320f",
+                controller);
+            StringAssert.Contains(
+                "_fitButton.clicked += ToggleFitLocked;",
+                controller);
+            StringAssert.Contains(
+                "SetCompactButtonActive(_fitButton, _fitLocked);",
+                controller);
+            StringAssert.Contains(
+                "ComputeReviewViewport(",
+                controller);
+            StringAssert.Contains(
+                "NormalizeReviewViewport(",
+                controller);
+            StringAssert.Contains(
+                "RefreshFocusPresentation(autoFit: _fitLocked);",
+                controller);
+            StringAssert.Contains(
+                "ScheduleFitAfterLayout(requireFitLock: true);",
+                controller);
+            StringAssert.Contains(
+                "evt.pressedButtons != 0",
+                controller);
+            StringAssert.DoesNotContain(
+                "ComputeSocketBeaconViewport(",
                 controller);
         }
 

@@ -40,30 +40,34 @@ The reviewer SHALL support both orthographic and perspective projection and SHAL
 - **THEN** the current subject, focus, orbit orientation, and apparent subject scale are preserved rather than resetting to a default camera
 
 ### Requirement: Model selection controls camera fitting independently from animation
-Selecting a different root model SHALL automatically fit that model's current review envelope, while changing structural target, socket content, or pose on the same root model SHALL preserve the user's current camera until an explicit fit request.
+After Focus has been entered, selecting a different root model SHALL preserve the user's current camera focus, orbit orientation, and framing while Fit-lock is disabled. Changing structural target or pose SHALL preserve the current camera. Content changes SHALL preserve it while Fit-lock is disabled. Entering Focus from Grid MAY fit once without enabling Fit-lock.
 
 #### Scenario: Active model changes
-- **WHEN** previous/next model navigation selects another root subject
-- **THEN** the reviewer computes that subject's review bounds and automatically fits the camera
+- **WHEN** Fit-lock is disabled and manual, keyboard, or automatic model navigation selects another root subject while already in Focus
+- **THEN** the reviewer loads that subject without automatically refitting or recentering the camera
 
 #### Scenario: Active pose changes
 - **WHEN** previous/next pose navigation or automatic review selects another pose on the currently inspected model instance
 - **THEN** the existing camera focus/orbit/framing remains unchanged
 
 #### Scenario: Socket content changes
-- **WHEN** the user replaces, clears, or automatically advances content assigned to one root socket
+- **WHEN** Fit-lock is disabled and the user replaces, clears, or automatically advances content assigned to one root socket
 - **THEN** the existing camera focus/orbit/framing remains unchanged
 
 #### Scenario: User explicitly refits
-- **WHEN** the user invokes Fit or double-taps the review viewport
-- **THEN** the reviewer refits the camera to the current composed review envelope without changing the selected root model, socket assignments, structural target, or pose selections
+- **WHEN** the user requests a one-shot fit by double-tapping the review viewport
+- **THEN** the reviewer refits the camera to the current composed review envelope inside the unobstructed review viewport without enabling persistent Fit-lock or changing review selections
+
+#### Scenario: User enters Focus
+- **WHEN** Grid transitions into Focus for the selected root subject
+- **THEN** the reviewer MAY fit that subject's review envelope inside the unobstructed review viewport as the initial Focus framing without enabling persistent Fit-lock
 
 ### Requirement: Reviewer supports explicit model and pose navigation
 The reviewer SHALL use direct horizontal scroll-table selection for Model, root Pose, Socket, Content, and contextual child Pose without Focus arrow buttons. Root Pose SHALL remain bound to the root subject regardless of Socket selection, while child Pose SHALL address only the assigned child on the selected socket. Existing keyboard stepping, camera semantics, and authoritative review state SHALL remain deterministic.
 
 #### Scenario: Model navigation is used
 - **WHEN** the user scrolls and activates a Model cell or uses the corresponding ↑/↓ keyboard navigation
-- **THEN** the reviewer selects that exact reviewable root model, keeps the selected Model cell visible, and resets attachment review state to that model's deterministic baseline using existing model-load and fit behavior
+- **THEN** the reviewer selects that exact reviewable root model, keeps the selected Model cell visible, resets attachment review state to that model's deterministic baseline, and preserves the current Focus camera framing
 
 #### Scenario: Root Pose navigation is used
 - **WHEN** the root model has authored poses and the user activates a root Pose cell or uses the corresponding ←/→ keyboard navigation
@@ -115,7 +119,7 @@ The reviewer SHALL use direct horizontal scroll-table selection for Model, root 
 
 #### Scenario: Model is selected directly
 - **WHEN** the user activates a visual Model cell in the horizontal table
-- **THEN** the reviewer selects that exact catalog model using the same model-change transition as keyboard Model navigation, including existing model-load and fit behavior
+- **THEN** the reviewer selects that exact catalog model using the same model-change transition as keyboard Model navigation while preserving the current Focus camera framing
 
 #### Scenario: Pose navigation is used
 - **WHEN** the user uses existing Left/Right keyboard pose navigation while the root model has authored poses
@@ -819,23 +823,27 @@ Focus SHALL project authored root sockets from their current animated world tran
 - **THEN** socket beacons remain available because they represent model structure rather than measurement/reference geometry
 
 ### Requirement: Focus status panel remains geometrically stable
-The Focus status panel SHALL use a layout-determined width that is independent from current label text. Status values SHALL auto-fit within bounded single-line slots only when value or slot geometry changes, so model/socket/metric changes do not resize the panel or trigger per-frame text measurement.
+The Focus top status bar SHALL fill the available safe-area width at a fixed layout height and SHALL expose only Model, Size, VPU, and Tris text. Each value SHALL auto-fit independently within its bounded single-line slot only when its value or slot geometry changes; Mode, Facing, and model Index SHALL not consume top-bar space.
 
 #### Scenario: Focus status values change
-- **WHEN** model, inspected instance, dimensions, VPU, triangle count, or facing text changes
-- **THEN** the outer Focus status panel keeps the same resolved width for the current layout while affected labels fit within their existing slots
+- **WHEN** model identity, dimensions, VPU, or triangle count changes
+- **THEN** the outer Focus top bar keeps the same resolved width and height for the current safe-area layout while affected labels fit within their existing slots
 
 #### Scenario: Status value is too long
-- **WHEN** a status value does not fit its slot at the preferred font size
+- **WHEN** a Model, Size, VPU, or Tris value does not fit its slot at the preferred font size
 - **THEN** only that value shrinks to its readable minimum before single-line ellipsis and neighboring slots keep stable geometry
 
 #### Scenario: Available width changes
 - **WHEN** safe area, panel width, or orientation changes
-- **THEN** the status panel recomputes its bounded layout width and label fitting without resetting review state
+- **THEN** the top bar recomputes its full available width and label fitting without resetting review state or changing its fixed layout height
+
+#### Scenario: Redundant status is available elsewhere
+- **WHEN** the reviewer renders the top status bar
+- **THEN** Mode, Facing, and model Index are absent from that bar while mode navigation and orientation/reference affordances remain available through their existing reviewer surfaces
 
 #### Scenario: Ordinary frame updates occur
 - **WHEN** status values and resolved slot geometry are unchanged
-- **THEN** the reviewer does not repeat status text measurement or alter status-panel width solely because another frame elapsed
+- **THEN** the reviewer does not repeat status text measurement or alter top-bar geometry solely because another frame elapsed
 
 ### Requirement: Fixed-width selection cells prioritize recognition over metadata density
 Focus SHALL keep each choice presentation at a stable logical width for its row type. Visual Model and Content cells SHALL use the existing rendered-model preview path rather than external image assets, while compact text rows SHALL prioritize the selectable identity over secondary metadata.
@@ -863,3 +871,30 @@ Focus SHALL keep each choice presentation at a stable logical width for its row 
 #### Scenario: Fixed-width cell content is too long
 - **WHEN** the cell's truthful textual context cannot fit its fixed geometry
 - **THEN** the reviewer compacts or ellipsizes presentation text without changing authoritative identity, selection, or cell width
+
+### Requirement: Fit toggle owns persistent unobstructed-viewport framing
+The Focus Fit control SHALL be a persistent toggle owned by the reviewer. Enabled Fit-lock SHALL frame the current composed review envelope inside one unobstructed review viewport derived from current safe-area and resolved reviewer UI geometry; Hero Camera SHALL not discover reviewer UI geometry itself.
+
+#### Scenario: User enables Fit-lock
+- **WHEN** the user activates Fit while Fit-lock is disabled
+- **THEN** Fit-lock becomes active, the Fit button presents active state, and the current review envelope is immediately fitted inside the unobstructed review viewport
+
+#### Scenario: User disables Fit-lock
+- **WHEN** the user activates Fit while Fit-lock is enabled
+- **THEN** Fit-lock becomes inactive without changing the current camera state
+
+#### Scenario: Fitted content or viewport changes
+- **WHEN** Fit-lock is enabled and Model, Content, projection, safe area, top-bar geometry, or bottom-deck geometry changes
+- **THEN** the reviewer refits the current composed review envelope inside the newly resolved unobstructed review viewport
+
+#### Scenario: User manually manipulates the camera
+- **WHEN** Fit-lock is enabled and the user begins viewport orbit, pan, pinch, or wheel zoom
+- **THEN** Fit-lock becomes inactive before continued manual camera manipulation and the reviewer does not automatically snap back
+
+#### Scenario: Reviewer computes the usable viewport
+- **WHEN** Focus camera fitting or socket-beacon projection needs usable screen geometry
+- **THEN** both use one review viewport that excludes safe-area/root padding plus the resolved top status bar and bottom interaction deck rather than raw screen dimensions or guessed UI heights
+
+#### Scenario: UI geometry changes while Fit-lock is disabled
+- **WHEN** safe area, top-bar geometry, or bottom-deck geometry changes while Fit-lock is disabled
+- **THEN** the reviewer updates usable viewport geometry without moving the camera

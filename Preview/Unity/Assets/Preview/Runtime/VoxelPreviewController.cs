@@ -75,9 +75,11 @@ namespace VoxelStore.Preview.Runtime
         private bool _initialized;
         private bool _referenceVisible = true;
         private int _fitCount;
+        private bool _fitLocked;
+        private bool _fitAfterLayoutScheduled;
+        private bool _scheduledFitRequiresLock;
 
         private Label _modelLabel;
-        private Label _positionLabel;
         private Label _modelKeyLabel;
         private Label _rootPoseKeyLabel;
         private Label _socketKeyLabel;
@@ -107,7 +109,6 @@ namespace VoxelStore.Preview.Runtime
         private VisualElement _toolStrip;
         private Label _sizeLabel;
         private Label _vpuLabel;
-        private Label _facingLabel;
         private VisualElement _referenceMetrics;
         private VisualElement _referenceOverlay;
         private VisualElement _rulerLabelsContainer;
@@ -119,7 +120,6 @@ namespace VoxelStore.Preview.Runtime
         private Label _compassYLabel;
         private Label _compassZLabel;
         private VisualElement _bottomDeck;
-        private Label _modeLabel;
         private Label _gridSelectionLabel;
         private VisualElement _gridControls;
         private VisualElement _focusControls;
@@ -160,18 +160,14 @@ namespace VoxelStore.Preview.Runtime
         private int _responsiveLastRevision = -1;
         private int _statusFitRevision;
         private float _statusLastWidth = float.NaN;
-        private float _statusLastModeWidth = float.NaN;
-        private float _statusLastPositionWidth = float.NaN;
+        private float _statusLastModelWidth = float.NaN;
         private float _statusLastSizeWidth = float.NaN;
         private float _statusLastVpuWidth = float.NaN;
         private float _statusLastTrisWidth = float.NaN;
-        private float _statusLastFacingWidth = float.NaN;
-        private string _statusLastMode = string.Empty;
-        private string _statusLastPosition = string.Empty;
+        private string _statusLastModel = string.Empty;
         private string _statusLastSize = string.Empty;
         private string _statusLastVpu = string.Empty;
         private string _statusLastTris = string.Empty;
-        private string _statusLastFacing = string.Empty;
         private int _pointerId = -1;
         private Vector2 _pointerStart;
         private bool _pointerMoved;
@@ -213,6 +209,7 @@ namespace VoxelStore.Preview.Runtime
             _navigation?.CurrentStructuralTargetCount ?? 0;
         public bool ReferenceVisible => _referenceVisible;
         public int FitCount => _fitCount;
+        public bool FitLocked => _fitLocked;
         public VoxelPreviewMode Mode => _state.Mode;
         public VoxelPreviewState State => _state;
         public VoxelPreviewGridPresenter GridPresenter =>
@@ -925,6 +922,8 @@ namespace VoxelStore.Preview.Runtime
                     ? OrbitCameraProjection.Orthographic
                     : OrbitCameraProjection.Perspective;
             _cameraControl.SetProjection(projection);
+            if (_fitLocked)
+                FitCurrent();
             RefreshUi();
             UpdateReferenceUi();
         }
@@ -951,9 +950,39 @@ namespace VoxelStore.Preview.Runtime
                     _focusPresenter.ComputeMotionEnvelope();
             }
 
-            _cameraControl.Fit(bounds, 1.18f);
+            if (TryGetNormalizedReviewViewport(
+                    out Rect normalizedViewport))
+            {
+                _cameraControl.Fit(
+                    bounds,
+                    normalizedViewport,
+                    1.18f);
+            }
+            else
+            {
+                _cameraControl.Fit(bounds, 1.18f);
+            }
             _fitCount++;
         }
+
+        public void SetFitLocked(bool value)
+        {
+            if (_fitLocked == value)
+            {
+                if (value)
+                    FitCurrent();
+                return;
+            }
+
+            _fitLocked = value;
+            if (_fitButton != null)
+                SetCompactButtonActive(_fitButton, _fitLocked);
+            if (_fitLocked)
+                FitCurrent();
+        }
+
+        public void ToggleFitLocked() =>
+            SetFitLocked(!_fitLocked);
 
         public bool HandleNavigationKey(KeyCode key)
         {
@@ -1001,6 +1030,7 @@ namespace VoxelStore.Preview.Runtime
             if (index < 0)
                 return;
 
+            SetFitLocked(false);
             _gridPresenter?.Dispose();
             _gridPresenter = null;
             _state.Mode = VoxelPreviewMode.Focus;
@@ -1096,6 +1126,7 @@ namespace VoxelStore.Preview.Runtime
             if (!_initialized)
                 return;
 
+            SetFitLocked(false);
             _focusPresenter?.Dispose();
             _focusPresenter = null;
             _gridPresenter?.Dispose();
@@ -1126,9 +1157,9 @@ namespace VoxelStore.Preview.Runtime
             _spatialReference.SetReferenceVisible(
                 _referenceVisible);
             RebuildRulerLabels();
-            if (autoFit)
-                FitCurrent();
             RefreshUi();
+            if (autoFit)
+                ScheduleFitAfterLayout(requireFitLock: false);
             UpdateReferenceUi();
         }
 
@@ -1174,9 +1205,9 @@ namespace VoxelStore.Preview.Runtime
                 _focusPresenter.ComputeMotionEnvelope();
             _gameStage.Configure(envelope);
             ConfigureSpatialReference(envelope);
-            if (autoFit)
-                FitCurrent();
             RefreshUi();
+            if (autoFit)
+                ScheduleFitAfterLayout(requireFitLock: _fitLocked);
         }
 
         private void SelectCurrentRootPose()
@@ -1243,7 +1274,7 @@ namespace VoxelStore.Preview.Runtime
             {
                 _navigation.ResetPoseClock();
             }
-            RefreshFocusPresentation(autoFit: false);
+            RefreshFocusPresentation(autoFit: _fitLocked);
         }
 
         private void RefreshFocusPresentation(bool autoFit)
@@ -1252,9 +1283,9 @@ namespace VoxelStore.Preview.Runtime
                 _focusPresenter.ComputeMotionEnvelope();
             _gameStage.Configure(envelope);
             ConfigureSpatialReference(envelope);
-            if (autoFit)
-                FitCurrent();
             RefreshUi();
+            if (autoFit)
+                ScheduleFitAfterLayout(requireFitLock: _fitLocked);
         }
 
         private void ConfigureSpatialReference(
@@ -1278,7 +1309,7 @@ namespace VoxelStore.Preview.Runtime
             switch (result)
             {
                 case VoxelPreviewAdvanceResult.ModelChanged:
-                    LoadCurrentModel(autoFit: true);
+                    LoadCurrentModel(autoFit: _fitLocked);
                     break;
                 case VoxelPreviewAdvanceResult.StructuralTargetChanged:
                     SelectCurrentStructuralTarget();
@@ -1297,10 +1328,6 @@ namespace VoxelStore.Preview.Runtime
             }
             RefreshUi(revealChoiceSelection: revealSelection);
         }
-
-        public static bool NavigationResultRequestsAutoFit(
-            VoxelPreviewAdvanceResult result) =>
-            result == VoxelPreviewAdvanceResult.ModelChanged;
 
         public static bool IsPoseRowApplicable(
             bool grid,
@@ -1332,7 +1359,6 @@ namespace VoxelStore.Preview.Runtime
                     "Runtime reviewer UIDocument has no root.");
 
             _modelLabel = root.Q<Label>("model-name");
-            _positionLabel = root.Q<Label>("model-position");
             _modelKeyLabel = root.Q<Label>("model-key");
             _rootPoseKeyLabel = root.Q<Label>("root-pose-key");
             _socketKeyLabel = root.Q<Label>("socket-key");
@@ -1378,7 +1404,6 @@ namespace VoxelStore.Preview.Runtime
             _sizeLabel = root.Q<Label>("model-size");
             _vpuLabel = root.Q<Label>("model-vpu");
             _trisLabel = root.Q<Label>("model-tris");
-            _facingLabel = root.Q<Label>("model-facing");
             _referenceMetrics =
                 root.Q<VisualElement>("reference-metrics");
             _referenceOverlay =
@@ -1395,7 +1420,6 @@ namespace VoxelStore.Preview.Runtime
             _compassZLabel = root.Q<Label>("compass-z");
             _bottomDeck =
                 root.Q<VisualElement>("bottom-interaction-deck");
-            _modeLabel = root.Q<Label>("mode-name");
             _gridSelectionLabel =
                 root.Q<Label>("grid-selection-current");
             _gridControls =
@@ -1406,7 +1430,6 @@ namespace VoxelStore.Preview.Runtime
             _gridButton = root.Q<Button>("grid");
 
             RequireElement(_modelLabel, "model-name");
-            RequireElement(_positionLabel, "model-position");
             RequireElement(_modelKeyLabel, "model-key");
             RequireElement(_rootPoseKeyLabel, "root-pose-key");
             RequireElement(_socketKeyLabel, "socket-key");
@@ -1436,7 +1459,6 @@ namespace VoxelStore.Preview.Runtime
             RequireElement(_sizeLabel, "model-size");
             RequireElement(_vpuLabel, "model-vpu");
             RequireElement(_trisLabel, "model-tris");
-            RequireElement(_facingLabel, "model-facing");
             RequireElement(_referenceMetrics, "reference-metrics");
             RequireElement(_referenceOverlay, "reference-overlay");
             RequireElement(_rulerLabelsContainer, "ruler-labels");
@@ -1448,14 +1470,13 @@ namespace VoxelStore.Preview.Runtime
             RequireElement(_compassYLabel, "compass-y");
             RequireElement(_compassZLabel, "compass-z");
             RequireElement(_bottomDeck, "bottom-interaction-deck");
-            RequireElement(_modeLabel, "mode-name");
             RequireElement(_gridSelectionLabel, "grid-selection-current");
             RequireElement(_gridControls, "grid-controls");
             RequireElement(_focusControls, "focus-controls");
             RequireElement(_focusButton, "focus");
             RequireElement(_gridButton, "grid");
 
-            _fitButton.clicked += FitCurrent;
+            _fitButton.clicked += ToggleFitLocked;
             _focusButton.clicked += EnterFocus;
             _gridButton.clicked += EnterGrid;
             _projectionButton.clicked += ToggleProjection;
@@ -1524,17 +1545,13 @@ namespace VoxelStore.Preview.Runtime
                 OnResponsiveGeometryChanged);
             _viewportStatus.RegisterCallback<GeometryChangedEvent>(
                 OnStatusGeometryChanged);
-            _modeLabel.RegisterCallback<GeometryChangedEvent>(
-                OnStatusGeometryChanged);
-            _positionLabel.RegisterCallback<GeometryChangedEvent>(
+            _modelLabel.RegisterCallback<GeometryChangedEvent>(
                 OnStatusGeometryChanged);
             _sizeLabel.RegisterCallback<GeometryChangedEvent>(
                 OnStatusGeometryChanged);
             _vpuLabel.RegisterCallback<GeometryChangedEvent>(
                 OnStatusGeometryChanged);
             _trisLabel.RegisterCallback<GeometryChangedEvent>(
-                OnStatusGeometryChanged);
-            _facingLabel.RegisterCallback<GeometryChangedEvent>(
                 OnStatusGeometryChanged);
 
             root.RegisterCallback<PointerDownEvent>(
@@ -1548,6 +1565,9 @@ namespace VoxelStore.Preview.Runtime
                 TrickleDown.TrickleDown);
             root.RegisterCallback<PointerCancelEvent>(
                 OnRootPointerCancel,
+                TrickleDown.TrickleDown);
+            root.RegisterCallback<WheelEvent>(
+                OnRootWheel,
                 TrickleDown.TrickleDown);
             root.focusable = true;
             root.Focus();
@@ -1563,6 +1583,13 @@ namespace VoxelStore.Preview.Runtime
                 IsInside(target, _bottomDeck))
             {
                 return;
+            }
+
+            if (_fitLocked &&
+                _state.Mode == VoxelPreviewMode.Focus &&
+                evt.button != 0)
+            {
+                SetFitLocked(false);
             }
 
             if (evt.button != 0 || _pointerId >= 0)
@@ -1587,6 +1614,15 @@ namespace VoxelStore.Preview.Runtime
         private void OnRootPointerMove(
             PointerMoveEvent evt)
         {
+            if (_fitLocked &&
+                _state.Mode == VoxelPreviewMode.Focus &&
+                evt.pressedButtons != 0 &&
+                evt.target is VisualElement target &&
+                !IsInside(target, _bottomDeck))
+            {
+                SetFitLocked(false);
+            }
+
             if (evt.pointerId != _pointerId)
                 return;
 
@@ -1600,6 +1636,19 @@ namespace VoxelStore.Preview.Runtime
             {
                 _pointerMoved = true;
             }
+        }
+
+        private void OnRootWheel(WheelEvent evt)
+        {
+            if (!_fitLocked ||
+                _state.Mode != VoxelPreviewMode.Focus ||
+                evt.target is not VisualElement target ||
+                IsInside(target, _bottomDeck))
+            {
+                return;
+            }
+
+            SetFitLocked(false);
         }
 
         private void OnRootPointerUp(
@@ -1681,17 +1730,8 @@ namespace VoxelStore.Preview.Runtime
             bool grid =
                 _state.Mode == VoxelPreviewMode.Grid;
 
-            _modeLabel.text =
-                grid ? "GRID" : "FOCUS";
             _modelLabel.text = model.Id;
-            _positionLabel.text =
-                (_navigation.ModelIndex + 1) +
-                "/" +
-                _catalog.Count;
-            _viewportIdentity.style.display =
-                grid
-                    ? DisplayStyle.Flex
-                    : DisplayStyle.None;
+            _viewportIdentity.style.display = DisplayStyle.Flex;
             _gridSelectionLabel.text = model.Id;
 
             if (!grid)
@@ -1772,6 +1812,9 @@ namespace VoxelStore.Preview.Runtime
                 _projectionButton,
                 _cameraControl.Projection ==
                 OrbitCameraProjection.Orthographic);
+            SetCompactButtonActive(
+                _fitButton,
+                _fitLocked);
             UpdateResponsiveControlText();
             InvalidateResponsiveLayout(displayChanged: true);
 
@@ -1802,8 +1845,6 @@ namespace VoxelStore.Preview.Runtime
                      model.BakedTriangleCount).ToString(
                         "N0",
                         CultureInfo.InvariantCulture);
-                _facingLabel.text =
-                    "Facing -Z";
             }
             else
             {
@@ -1811,8 +1852,6 @@ namespace VoxelStore.Preview.Runtime
                     _catalog.Count + " models";
                 _vpuLabel.text = "Grid";
                 _trisLabel.text = string.Empty;
-                _facingLabel.text =
-                    "Facing -Z";
             }
 
             FitStatusLabelsIfNeeded();
@@ -1843,6 +1882,39 @@ namespace VoxelStore.Preview.Runtime
         private void OnResponsiveGeometryChanged(GeometryChangedEvent evt)
         {
             InvalidateResponsiveLayout(displayChanged: false);
+            ScheduleFitAfterLayout(requireFitLock: true);
+        }
+
+        private void ScheduleFitAfterLayout(bool requireFitLock)
+        {
+            if (requireFitLock && !_fitLocked)
+                return;
+
+            if (_fitAfterLayoutScheduled)
+            {
+                _scheduledFitRequiresLock &= requireFitLock;
+                return;
+            }
+
+            if (_bottomDeck == null)
+            {
+                if (!requireFitLock || _fitLocked)
+                    FitCurrent();
+                return;
+            }
+
+            _fitAfterLayoutScheduled = true;
+            _scheduledFitRequiresLock = requireFitLock;
+            _bottomDeck.schedule.Execute(ApplyScheduledFit);
+        }
+
+        private void ApplyScheduledFit()
+        {
+            bool requireFitLock = _scheduledFitRequiresLock;
+            _fitAfterLayoutScheduled = false;
+            _scheduledFitRequiresLock = false;
+            if (!requireFitLock || _fitLocked)
+                FitCurrent();
         }
 
         private void InvalidateResponsiveLayout(bool displayChanged)
@@ -2190,30 +2262,20 @@ namespace VoxelStore.Preview.Runtime
 
             if (_viewportStatus != null)
             {
-                float availableStatusWidth =
-                    Mathf.Max(
-                        180f,
-                        panelWidth -
-                        24f -
-                        _safeAreaInsets.Left -
-                        _safeAreaInsets.Right);
-                float statusWidth =
-                    Mathf.Min(320f, availableStatusWidth);
-                _viewportStatus.style.width = statusWidth;
-                _viewportStatus.style.minWidth = statusWidth;
-                _viewportStatus.style.maxWidth = statusWidth;
                 _statusLastWidth = float.NaN;
                 InvalidateStatusSlotWidths();
                 FitStatusLabelsIfNeeded();
             }
 
             InvalidateResponsiveLayout(displayChanged: false);
+            ScheduleFitAfterLayout(requireFitLock: true);
         }
 
         private void OnStatusGeometryChanged(
             GeometryChangedEvent evt)
         {
             FitStatusLabelsIfNeeded();
+            ScheduleFitAfterLayout(requireFitLock: true);
         }
 
         private void FitStatusLabelsIfNeeded()
@@ -2228,19 +2290,13 @@ namespace VoxelStore.Preview.Runtime
             bool unchanged =
                 float.IsFinite(_statusLastWidth) &&
                 Mathf.Abs(width - _statusLastWidth) <= 0.25f &&
-                SameResolvedWidth(_modeLabel, _statusLastModeWidth) &&
-                SameResolvedWidth(_positionLabel, _statusLastPositionWidth) &&
+                SameResolvedWidth(_modelLabel, _statusLastModelWidth) &&
                 SameResolvedWidth(_sizeLabel, _statusLastSizeWidth) &&
                 SameResolvedWidth(_vpuLabel, _statusLastVpuWidth) &&
                 SameResolvedWidth(_trisLabel, _statusLastTrisWidth) &&
-                SameResolvedWidth(_facingLabel, _statusLastFacingWidth) &&
                 string.Equals(
-                    _statusLastMode,
-                    _modeLabel.text,
-                    StringComparison.Ordinal) &&
-                string.Equals(
-                    _statusLastPosition,
-                    _positionLabel.text,
+                    _statusLastModel,
+                    _modelLabel.text,
                     StringComparison.Ordinal) &&
                 string.Equals(
                     _statusLastSize,
@@ -2253,45 +2309,33 @@ namespace VoxelStore.Preview.Runtime
                 string.Equals(
                     _statusLastTris,
                     _trisLabel.text,
-                    StringComparison.Ordinal) &&
-                string.Equals(
-                    _statusLastFacing,
-                    _facingLabel.text,
                     StringComparison.Ordinal);
             if (unchanged)
                 return;
 
             _statusLastWidth = width;
-            _statusLastModeWidth = ResolvedWidth(_modeLabel);
-            _statusLastPositionWidth = ResolvedWidth(_positionLabel);
+            _statusLastModelWidth = ResolvedWidth(_modelLabel);
             _statusLastSizeWidth = ResolvedWidth(_sizeLabel);
             _statusLastVpuWidth = ResolvedWidth(_vpuLabel);
             _statusLastTrisWidth = ResolvedWidth(_trisLabel);
-            _statusLastFacingWidth = ResolvedWidth(_facingLabel);
-            _statusLastMode = _modeLabel.text;
-            _statusLastPosition = _positionLabel.text;
+            _statusLastModel = _modelLabel.text;
             _statusLastSize = _sizeLabel.text;
             _statusLastVpu = _vpuLabel.text;
             _statusLastTris = _trisLabel.text;
-            _statusLastFacing = _facingLabel.text;
 
-            FitStatusLabel(_modeLabel, 12f, 9f);
-            FitStatusLabel(_positionLabel, 11f, 9f);
+            FitStatusLabel(_modelLabel, 18f, 10f);
             FitStatusLabel(_sizeLabel, 12f, 9f);
             FitStatusLabel(_vpuLabel, 12f, 9f);
             FitStatusLabel(_trisLabel, 12f, 9f);
-            FitStatusLabel(_facingLabel, 12f, 9f);
             _statusFitRevision++;
         }
 
         private void InvalidateStatusSlotWidths()
         {
-            _statusLastModeWidth = float.NaN;
-            _statusLastPositionWidth = float.NaN;
+            _statusLastModelWidth = float.NaN;
             _statusLastSizeWidth = float.NaN;
             _statusLastVpuWidth = float.NaN;
             _statusLastTrisWidth = float.NaN;
-            _statusLastFacingWidth = float.NaN;
         }
 
         private static bool SameResolvedWidth(
@@ -2359,6 +2403,8 @@ namespace VoxelStore.Preview.Runtime
 
             float width = root.resolvedStyle.width;
             float height = root.resolvedStyle.height;
+            float topBarHeight =
+                _viewportStatus?.resolvedStyle.height ?? 0f;
             float deckHeight =
                 _bottomDeck?.resolvedStyle.height ?? 0f;
             if (!float.IsFinite(width) ||
@@ -2370,9 +2416,10 @@ namespace VoxelStore.Preview.Runtime
             }
 
             Rect viewport =
-                ComputeSocketBeaconViewport(
+                ComputeReviewViewport(
                     width,
                     height,
+                    topBarHeight,
                     deckHeight,
                     _safeAreaInsets);
             _socketBeaconOverlay.Update(
@@ -2383,16 +2430,19 @@ namespace VoxelStore.Preview.Runtime
                 Time.unscaledTime);
         }
 
-        public static Rect ComputeSocketBeaconViewport(
+        public static Rect ComputeReviewViewport(
             float panelWidth,
             float panelHeight,
+            float topBarHeight,
             float bottomDeckHeight,
             VoxelPreviewSafeAreaInsets insets)
         {
             float left =
                 12f + Mathf.Max(0f, insets.Left);
             float top =
-                12f + Mathf.Max(0f, insets.Top);
+                12f +
+                Mathf.Max(0f, insets.Top) +
+                Mathf.Max(0f, topBarHeight);
             float right =
                 12f + Mathf.Max(0f, insets.Right);
             float bottom =
@@ -2408,6 +2458,73 @@ namespace VoxelStore.Preview.Runtime
                     1f,
                     panelHeight - top - bottom);
             return new Rect(left, top, width, height);
+        }
+
+        public static Rect NormalizeReviewViewport(
+            Rect panelViewport,
+            float panelWidth,
+            float panelHeight)
+        {
+            if (!float.IsFinite(panelWidth) ||
+                !float.IsFinite(panelHeight) ||
+                panelWidth <= 0f ||
+                panelHeight <= 0f)
+            {
+                return Rect.zero;
+            }
+
+            float xMin = Mathf.Clamp(panelViewport.xMin, 0f, panelWidth);
+            float xMax = Mathf.Clamp(panelViewport.xMax, xMin, panelWidth);
+            float yMin = Mathf.Clamp(panelViewport.yMin, 0f, panelHeight);
+            float yMax = Mathf.Clamp(panelViewport.yMax, yMin, panelHeight);
+            if (xMax <= xMin || yMax <= yMin)
+                return Rect.zero;
+
+            return new Rect(
+                xMin / panelWidth,
+                1f - yMax / panelHeight,
+                (xMax - xMin) / panelWidth,
+                (yMax - yMin) / panelHeight);
+        }
+
+        private bool TryGetNormalizedReviewViewport(
+            out Rect normalizedViewport)
+        {
+            normalizedViewport = Rect.zero;
+            VisualElement root = _uiDocument?.rootVisualElement;
+            if (root == null)
+                return false;
+
+            float panelWidth = root.resolvedStyle.width;
+            float panelHeight = root.resolvedStyle.height;
+            float topBarHeight =
+                _viewportStatus?.resolvedStyle.height ?? 0f;
+            float deckHeight =
+                _bottomDeck?.resolvedStyle.height ?? 0f;
+            if (!float.IsFinite(panelWidth) ||
+                !float.IsFinite(panelHeight) ||
+                !float.IsFinite(topBarHeight) ||
+                !float.IsFinite(deckHeight) ||
+                panelWidth <= 1f ||
+                panelHeight <= 1f)
+            {
+                return false;
+            }
+
+            Rect panelViewport =
+                ComputeReviewViewport(
+                    panelWidth,
+                    panelHeight,
+                    topBarHeight,
+                    deckHeight,
+                    _safeAreaInsets);
+            normalizedViewport =
+                NormalizeReviewViewport(
+                    panelViewport,
+                    panelWidth,
+                    panelHeight);
+            return normalizedViewport.width > 0f &&
+                   normalizedViewport.height > 0f;
         }
 
         private static bool IsInside(
@@ -2469,7 +2586,6 @@ namespace VoxelStore.Preview.Runtime
                     ? DisplayStyle.Flex
                     : DisplayStyle.None;
             _referenceOverlay.style.display = display;
-            _referenceMetrics.style.display = display;
             if (!_referenceVisible ||
                 _spatialReference == null ||
                 _spatialReference.ConfigurationRevision <= 0)

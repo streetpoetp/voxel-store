@@ -178,7 +178,17 @@ namespace VoxelStore.Preview.Editor
                 new[] { '/' },
                 StringSplitOptions.RemoveEmptyEntries);
 
-            if (segments.Length != 5 ||
+            bool generalModel =
+                string.Equals(
+                    expectedCatalog,
+                    "Models",
+                    StringComparison.Ordinal);
+            int modelDirectoryIndex = generalModel ? 5 : 2;
+            int sourceIndex = generalModel ? 6 : 3;
+            int modelNameIndex = generalModel ? 7 : 4;
+            int expectedSegmentCount = generalModel ? 8 : 5;
+
+            if (segments.Length != expectedSegmentCount ||
                 !string.Equals(
                     segments[0],
                     "Assets",
@@ -188,18 +198,23 @@ namespace VoxelStore.Preview.Editor
                     expectedCatalog,
                     StringComparison.Ordinal) ||
                 !string.Equals(
-                    segments[3],
+                    segments[sourceIndex],
                     "Source",
                     StringComparison.Ordinal))
             {
+                string expectedSourceBase =
+                    generalModel
+                        ? "Assets/Models/<Domain>/<Role>/<Morphology>/<Model>/Source/<Model>"
+                        : $"Assets/{expectedCatalog}/<Model>/Source/<Model>";
                 throw new InvalidDataException(
                     "Preview SourceBase must match " +
-                    $"Assets/{expectedCatalog}/<Model>/Source/<Model>: " +
+                    expectedSourceBase +
+                    ": " +
                     unit.SourceBase);
             }
 
-            string modelName = segments[4];
-            string modelDirectory = segments[2];
+            string modelName = segments[modelNameIndex];
+            string modelDirectory = segments[modelDirectoryIndex];
             if (!string.Equals(
                     modelName,
                     modelDirectory,

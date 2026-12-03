@@ -217,7 +217,7 @@ namespace VoxelStore.Preview.Editor
                 ValidateSocketContentPreservesCamera(controller, document);
                 ValidateRepeatedChildAssignments(controller);
                 ValidateModelChangeFits(controller, document);
-                ValidateFitAndKeyboard(controller);
+                ValidateFitAndKeyboard(controller, document);
                 ValidateReferenceToggleAndFit(controller);
                 ValidateAutoplay(controller);
 
@@ -354,6 +354,24 @@ namespace VoxelStore.Preview.Editor
                     "Voxel Preview Focus selection-row deck, passive status, or socket overlay is missing.");
             }
 
+            float availableTopWidth =
+                root.resolvedStyle.width -
+                root.resolvedStyle.paddingLeft -
+                root.resolvedStyle.paddingRight;
+            if (!float.IsFinite(availableTopWidth) ||
+                Mathf.Abs(
+                    viewportStatus.resolvedStyle.width -
+                    availableTopWidth) > 1f ||
+                Mathf.Abs(viewportStatus.resolvedStyle.height - 44f) > 0.5f)
+            {
+                throw new InvalidOperationException(
+                    "Voxel Preview Focus top bar does not fill safe-area content width at fixed height. " +
+                    $"root={root.resolvedStyle.width:0.###} " +
+                    $"padding=({root.resolvedStyle.paddingLeft:0.###},{root.resolvedStyle.paddingRight:0.###}) " +
+                    $"available={availableTopWidth:0.###} " +
+                    $"status={viewportStatus.resolvedStyle.width:0.###}x{viewportStatus.resolvedStyle.height:0.###}.");
+            }
+
             string[] buttons =
             {
                 "model-auto",
@@ -430,11 +448,13 @@ namespace VoxelStore.Preview.Editor
                     "Voxel Preview Focus did not realize the universal five-row choice grammar.");
             }
 
-            if (root.Q<Label>("model-size") == null ||
+            if (root.Q<Label>("model-name") == null ||
+                root.Q<Label>("model-size") == null ||
                 root.Q<Label>("model-vpu") == null ||
                 root.Q<Label>("model-tris") == null ||
-                root.Q<Label>("model-facing") == null ||
-                root.Q<Label>("model-position") == null ||
+                root.Q<Label>("mode-name") != null ||
+                root.Q<Label>("model-facing") != null ||
+                root.Q<Label>("model-position") != null ||
                 root.Q<VisualElement>("orientation-compass") == null ||
                 deck.Q<VisualElement>("tool-strip") == null)
             {
@@ -445,10 +465,10 @@ namespace VoxelStore.Preview.Editor
             VisualElement viewportIdentity =
                 root.Q<VisualElement>("viewport-identity");
             if (viewportIdentity == null ||
-                viewportIdentity.resolvedStyle.display != DisplayStyle.None)
+                viewportIdentity.resolvedStyle.display != DisplayStyle.Flex)
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus still duplicates model identity in the passive HUD.");
+                    "Voxel Preview Focus top bar does not expose the current model identity.");
             }
 
             VisualElement rootPoseRow =
@@ -987,8 +1007,10 @@ namespace VoxelStore.Preview.Editor
             Label size = root.Q<Label>("model-size");
             Label vpu = root.Q<Label>("model-vpu");
             Label tris = root.Q<Label>("model-tris");
-            Label facing = root.Q<Label>("model-facing");
-            if (string.IsNullOrWhiteSpace(size.text) ||
+            Label model = root.Q<Label>("model-name");
+            if (model == null ||
+                string.IsNullOrWhiteSpace(model.text) ||
+                string.IsNullOrWhiteSpace(size.text) ||
                 string.IsNullOrWhiteSpace(vpu.text) ||
                 tris == null ||
                 !string.Equals(
@@ -997,14 +1019,10 @@ namespace VoxelStore.Preview.Editor
                     controller.Session.Model.BakedTriangleCount.ToString(
                         "N0",
                         System.Globalization.CultureInfo.InvariantCulture),
-                    StringComparison.Ordinal) ||
-                !string.Equals(
-                    facing.text,
-                    "Facing -Z",
                     StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus spatial-reference HUD is not populated.");
+                    "Voxel Preview Focus four-value top bar is not populated.");
             }
 
             int revision = reference.ConfigurationRevision;
@@ -1296,6 +1314,8 @@ namespace VoxelStore.Preview.Editor
                     (originalIndex + 1) %
                     controller.ModelSelectorChoiceCount;
                 int directFitCount = controller.FitCount;
+                CameraState directCamera =
+                    CameraState.Capture(controller.CameraControl);
 
                 controller.SelectModelIndex(nextIndex);
                 if (!string.Equals(
@@ -1311,11 +1331,14 @@ namespace VoxelStore.Preview.Editor
                         originalModel,
                         StringComparison.Ordinal) ||
                     !controller.AutoNextModel ||
-                    controller.FitCount <= directFitCount)
+                    controller.FitCount != directFitCount)
                 {
                     throw new InvalidOperationException(
-                        "Direct Model strip selection did not use the model-load/fit transition or preserve Auto.");
+                        "Direct Model strip selection changed Fit state or failed to preserve Auto.");
                 }
+                directCamera.RequireSame(
+                    controller.CameraControl,
+                    "Direct Model strip selection changed Focus camera framing.");
 
                 controller.SelectModelIndex(originalIndex);
                 if (!string.Equals(
@@ -1327,11 +1350,21 @@ namespace VoxelStore.Preview.Editor
                     throw new InvalidOperationException(
                         "Model strip could not restore the original model while Auto remained enabled.");
                 }
+                if (controller.FitCount != directFitCount)
+                {
+                    throw new InvalidOperationException(
+                        "Restoring the original Model unexpectedly refit the camera.");
+                }
+                directCamera.RequireSame(
+                    controller.CameraControl,
+                    "Restoring the original Model changed Focus camera framing.");
                 controller.SetAutoNextModel(autoplay);
             }
 
             string model = controller.CurrentModelId;
             int fitCount = controller.FitCount;
+            CameraState camera =
+                CameraState.Capture(controller.CameraControl);
             int referenceRevision =
                 controller.SpatialReference.ConfigurationRevision;
 
@@ -1345,11 +1378,14 @@ namespace VoxelStore.Preview.Editor
                 throw new InvalidOperationException(
                     "Next model did not change selection.");
             }
-            if (controller.FitCount <= fitCount)
+            if (controller.FitCount != fitCount)
             {
                 throw new InvalidOperationException(
-                    "Model change did not auto-fit.");
+                    "Model change unexpectedly auto-fit.");
             }
+            camera.RequireSame(
+                controller.CameraControl,
+                "Keyboard Model navigation changed Focus camera framing.");
             if (controller.SpatialReference.ConfigurationRevision <=
                 referenceRevision)
             {
@@ -1871,14 +1907,91 @@ namespace VoxelStore.Preview.Editor
         }
 
         private static void ValidateFitAndKeyboard(
-            VoxelPreviewController controller)
+            VoxelPreviewController controller,
+            UIDocument document)
         {
-            int fit = controller.FitCount;
-            controller.HandleViewportClick(2);
-            if (controller.FitCount != fit + 1)
+            VisualElement root = document.rootVisualElement;
+            VisualElement status =
+                root.Q<VisualElement>("viewport-status");
+            VisualElement deck =
+                root.Q<VisualElement>("bottom-interaction-deck");
+            Button fitButton = root.Q<Button>("fit");
+            if (status == null || deck == null || fitButton == null)
             {
                 throw new InvalidOperationException(
-                    "Double-click Fit did not use the normal fit path.");
+                    "Fit-lock proof requires top bar, deck, and Fit button.");
+            }
+
+            controller.SetFitLocked(false);
+            int fit = controller.FitCount;
+            controller.SetFitLocked(true);
+            if (!controller.FitLocked ||
+                controller.FitCount != fit + 1 ||
+                !fitButton.ClassListContains("active"))
+            {
+                throw new InvalidOperationException(
+                    "Fit toggle did not enable persistent fit-lock and active state.");
+            }
+
+            Rect panelViewport =
+                VoxelPreviewController.ComputeReviewViewport(
+                    root.resolvedStyle.width,
+                    root.resolvedStyle.height,
+                    status.resolvedStyle.height,
+                    deck.resolvedStyle.height,
+                    controller.SafeAreaInsets);
+            Rect normalizedViewport =
+                VoxelPreviewController.NormalizeReviewViewport(
+                    panelViewport,
+                    root.resolvedStyle.width,
+                    root.resolvedStyle.height);
+            Bounds envelope =
+                controller.FocusPresenter.ComputeMotionEnvelope();
+            Vector3 min = envelope.min;
+            Vector3 max = envelope.max;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = new Vector3(
+                    (i & 1) == 0 ? min.x : max.x,
+                    (i & 2) == 0 ? min.y : max.y,
+                    (i & 4) == 0 ? min.z : max.z);
+                Vector3 projected =
+                    controller.CameraControl.targetCamera
+                        .WorldToViewportPoint(corner);
+                if (projected.z <=
+                        controller.CameraControl.targetCamera.nearClipPlane ||
+                    projected.x < normalizedViewport.xMin - 0.001f ||
+                    projected.x > normalizedViewport.xMax + 0.001f ||
+                    projected.y < normalizedViewport.yMin - 0.001f ||
+                    projected.y > normalizedViewport.yMax + 0.001f)
+                {
+                    throw new InvalidOperationException(
+                        "Fit-lock did not contain the review envelope inside the unobstructed review viewport.");
+                }
+            }
+
+            CameraState lockedCamera =
+                CameraState.Capture(controller.CameraControl);
+            int lockedFitCount = controller.FitCount;
+            controller.SetFitLocked(false);
+            if (controller.FitLocked ||
+                controller.FitCount != lockedFitCount ||
+                fitButton.ClassListContains("active"))
+            {
+                throw new InvalidOperationException(
+                    "Disabling Fit-lock changed fit state or left the Fit button active.");
+            }
+            lockedCamera.RequireSame(
+                controller.CameraControl,
+                "Disabling Fit-lock moved the camera.");
+
+            fit = controller.FitCount;
+            controller.HandleViewportClick(2);
+            if (controller.FitCount != fit + 1 ||
+                controller.FitLocked)
+            {
+                throw new InvalidOperationException(
+                    "Double-click Fit did not remain a one-shot fit.");
             }
 
             string model = controller.CurrentModelId;

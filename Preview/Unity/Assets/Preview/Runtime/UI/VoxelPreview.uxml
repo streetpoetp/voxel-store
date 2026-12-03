@@ -17,18 +17,13 @@
         <ui:VisualElement name="socket-beacon-overlay" class="socket-beacon-overlay" picking-mode="Ignore" />
 
         <ui:VisualElement name="viewport-status" class="viewport-status" picking-mode="Ignore">
-            <ui:VisualElement name="status-heading" class="status-heading" picking-mode="Ignore">
-                <ui:Label name="mode-name" text="GRID" class="mode-label" picking-mode="Ignore" />
-                <ui:Label name="model-position" text="0 / 0" class="status-position" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:VisualElement name="viewport-identity" class="identity">
+            <ui:VisualElement name="viewport-identity" class="identity status-model" picking-mode="Ignore">
                 <ui:Label name="model-name" text="Model" class="model-name" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="reference-metrics" class="reference-metrics" picking-mode="Ignore">
                 <ui:Label name="model-size" text="Size --" class="metric metric-size" picking-mode="Ignore" />
                 <ui:Label name="model-vpu" text="VPU --" class="metric metric-vpu" picking-mode="Ignore" />
                 <ui:Label name="model-tris" text="Tris --" class="metric metric-tris" picking-mode="Ignore" />
-                <ui:Label name="model-facing" text="Facing -Z" class="metric metric-facing" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -76,7 +71,7 @@
                     <ui:Button name="grid" text="G" tooltip="Grid" class="compact-tool-button" />
                     <ui:Button name="projection" text="O" tooltip="Orthographic / Perspective" class="compact-tool-button" />
                     <ui:Button name="reference" text="R" tooltip="Reference" class="compact-tool-button" />
-                    <ui:Button name="fit" text="F" tooltip="Fit" class="compact-tool-button" />
+                    <ui:Button name="fit" text="F" tooltip="Fit lock" class="compact-tool-button" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

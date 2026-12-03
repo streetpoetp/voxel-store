@@ -221,13 +221,6 @@
     flex-grow: 1;
 }
 
-.mode-label {
-    color: rgb(150, 159, 170);
-    font-size: 12px;
-    -unity-font-style: bold;
-    margin-bottom: 3px;
-}
-
 .mode-controls {
     width: 100%;
 }
@@ -593,33 +586,43 @@
 
 /* Focus deck: one fixed-width swipe row per selectable dimension. */
 .viewport-status {
-    width: 320px;
-    min-width: 240px;
-    max-width: 320px;
-}
-
-.status-heading {
     width: 100%;
-    height: 18px;
-    min-height: 18px;
+    min-width: 0;
+    max-width: 100%;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
+    align-self: stretch;
 }
 
-.status-position {
-    color: rgb(170, 178, 187);
-    font-size: 11px;
-    -unity-text-align: middle-right;
+.status-model {
+    flex-grow: 2;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 8px;
+}
+
+.model-name {
+    width: 100%;
+    min-width: 0;
+    flex-grow: 1;
+    font-size: 18px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    margin-right: 0;
 }
 
 .reference-metrics {
-    width: 100%;
+    width: 45%;
+    min-width: 180px;
+    max-width: 360px;
+    flex-grow: 0;
+    flex-shrink: 1;
     flex-wrap: nowrap;
-    min-width: 0;
+    margin-top: 0;
 }
 
 .metric {
@@ -640,10 +643,6 @@
 
 .metric-tris {
     width: 74px;
-}
-
-.metric-facing {
-    width: 64px;
     margin-right: 0;
 }
 

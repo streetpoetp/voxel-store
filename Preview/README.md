@@ -34,7 +34,7 @@ VoxelStore.Preview.Runtime
 
 Controls:
 
-- The upper/central screen is passive review space: model identity, focused dimensions, VPU, facing, and the optional orientation/reference readouts only.
+- The top status bar is passive review space and fills the safe-area width at fixed height. It contains only Model, focused Size, VPU, and Tris; each value autosizes independently within its slot. Mode, Facing, and model Index are intentionally omitted as redundant status.
 - All explicit touch actions live in the bottom interaction deck. Focus presents one fixed ordered stack of `M`, `P`, `S`, `C`, and `CP` selection rows, each using `key | horizontal choices | A/M`.
 - Model (`M`) and Content (`C`) both reserve at least 70 logical pixels for the rendered voxel/model preview so root models and equipment/weapons are visually recognizable. Root Pose (`P`), Socket (`S`), and child Pose (`CP`) use compact identity cells. Each cell has a fixed logical width.
 - Every choice row uses a clipped Unity UI Toolkit `ScrollView` for content plus a separate themed native horizontal `Scroller` directly below it. The bar is intentionally tight (~10 logical pixels), has no arrow buttons, and never overlays labels or thumbnails. A deliberate cell tap/click selects; keyboard/socket-beacon selection reveals the selected cell, while Auto progression never moves the user's current list scroll position. No custom strip-level mouse-drag/wheel scrolling layer is used.
@@ -43,11 +43,11 @@ Controls:
 - Automatic review keeps a deterministic progression: root Pose, child Pose, Content, Socket, then Model when each corresponding row is Auto.
 - Grid, `Orthographic / Perspective`, `Reference`, and `Fit` live in a separate equal-width bottom tools bar. Focus does not use dropdowns, previous/next arrows, popovers, or nested reviewer screens.
 - Up/down remain the desktop Model keyboard equivalents; Left/right remain the root Pose equivalents.
-- `Fit` or viewport double-click fits the current sampled motion envelope. Changing only the pose never refits; changing the model does.
+- `Fit` is a persistent fit-lock toggle. Enabling it immediately frames the current sampled motion envelope inside the unobstructed review viewport (safe area minus the resolved top bar and bottom deck) and keeps that framing synchronized with Model, Content, projection, and review-viewport geometry changes. A manual viewport camera gesture disables fit-lock. Viewport double-click remains a one-shot fit and does not enable the toggle.
 - The bottom deck applies the runtime `Screen.safeArea` inset so controls remain above reserved mobile system space, but it is not given a max-height that can clip an applicable selection row.
 - Drag/pinch/wheel/pan gestures remain owned by Hero Camera. The normal HUD does not reserve screen space for permanent gesture-help text.
 
-Changing only the pose never refits the camera. Changing the model does. The model itself remains stationary while Hero Camera orbits around it.
+Entering Focus may fit the selected subject once without enabling fit-lock. With fit-lock off, model browsing preserves camera focus/orbit/framing. With fit-lock on, model/composition/viewport changes are reframed into the visible review area rather than behind the top bar or bottom deck. The model itself remains stationary while Hero Camera orbits around it.
 
 The reviewer always presents the voxel subject on a production-like game stage:
 
