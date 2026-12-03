@@ -200,9 +200,9 @@ namespace VoxelStore.Preview.Editor.Tests
             const string json =
                 "{\"Units\":[{\"Id\":\"model.town-hall-01\",\"Kind\":\"model\"," +
                 "\"UnitRef\":\"voxel-store/model/town-hall-01\"," +
-                "\"SourceBase\":\"Assets/Models/TownHall01/Source/TownHall01\"," +
-                "\"Palette\":\"Assets/Models/TownHall01/Source/TownHall01.palette.yaml\"," +
-                "\"GeneratedVox\":\"Assets/Models/TownHall01/Source/TownHall01.generated.vox\"," +
+                "\"SourceBase\":\"Assets/Models/Structures/TownHall01/Source/TownHall01\"," +
+                "\"Palette\":\"Assets/Models/Structures/TownHall01/Source/TownHall01.palette.yaml\"," +
+                "\"GeneratedVox\":\"Assets/Models/Structures/TownHall01/Generated/TownHall01.vox\"," +
                 "\"GeneratedAnimation\":null,\"PoseProfile\":null,\"Presentation\":\"static\"," +
                 "\"Morphology\":\"structure\",\"Form\":\"building\"," +
                 "\"Traits\":[\"civic\",\"static\"],\"ParentSockets\":[],\"ChildAnchors\":[]," +
@@ -237,7 +237,7 @@ namespace VoxelStore.Preview.Editor.Tests
                 Id = "model.bone-sentinel-01",
                 Kind = "model",
                 SourceBase =
-                    "Assets/Models/BoneSentinel01/Source/BoneSentinel01",
+                    "Assets/Models/Humanoids/BoneSentinel01/Source/BoneSentinel01",
                 ParentSockets = new[]
                 {
                     new PreviewInterfaceContract
@@ -317,8 +317,8 @@ namespace VoxelStore.Preview.Editor.Tests
         {
             const string json =
                 "{\"Units\":[{\"Id\":\"model.parent\",\"Kind\":\"model\"," +
-                "\"UnitRef\":\"voxel-store/model/parent\",\"SourceBase\":\"Assets/Models/Parent/Source/Parent\"," +
-                "\"Palette\":\"Assets/Models/Parent/Source/Parent.palette.yaml\",\"GeneratedVox\":\"Assets/Models/Parent/Source/Parent.generated.vox\"," +
+                "\"UnitRef\":\"voxel-store/model/parent\",\"SourceBase\":\"Assets/Models/Humanoids/Parent/Source/Parent\"," +
+                "\"Palette\":\"Assets/Models/Humanoids/Parent/Source/Parent.palette.yaml\",\"GeneratedVox\":\"Assets/Models/Humanoids/Parent/Generated/Parent.vox\"," +
                 "\"GeneratedAnimation\":null,\"PoseProfile\":null,\"Presentation\":\"static\"," +
                 "\"Traits\":[],\"SocketFrames\":[\"Equip.Hand.Right.0\",\"Hand.Right.Anchor\"]," +
                 "\"ParentSockets\":[{\"Capability\":\"Hand\",\"Side\":\"Right\",\"Frame\":\"Equip.Hand.Right.0\"," +
@@ -406,9 +406,9 @@ namespace VoxelStore.Preview.Editor.Tests
                 UnitRef = "fixture/avatar",
                 SourceBase = "Assets/Avatars/Fixture/Source/Fixture",
                 Palette = "Assets/Avatars/Fixture/Source/Fixture.palette.yaml",
-                GeneratedVox = "Assets/Avatars/Fixture/Source/Fixture.generated.vox",
+                GeneratedVox = "Assets/Avatars/Fixture/Generated/Fixture.vox",
                 GeneratedAnimation =
-                    "Assets/Avatars/Fixture/Source/Fixture.animation.generated.yaml"
+                    "Assets/Avatars/Fixture/Generated/Fixture.animation.yaml"
             };
             PreviewBakePaths paths =
                 PreviewBake.CreatePaths(
@@ -419,8 +419,8 @@ namespace VoxelStore.Preview.Editor.Tests
                     "Assets",
                     "Avatars",
                     "Fixture",
-                    "Source",
-                    "Fixture.generated.vox"),
+                    "Generated",
+                    "Fixture.vox"),
                 paths.SourceVox);
             Assert.AreEqual(
                 "Assets/__VoxelStorePreview/Baked/Avatars/Fixture",
@@ -509,9 +509,9 @@ namespace VoxelStore.Preview.Editor.Tests
                 Id = "model.static-bake-fixture-01",
                 Kind = "model",
                 UnitRef = "voxel-store/model/static-bake-fixture-01",
-                SourceBase = "Assets/Models/StaticBakeFixture01/Source/StaticBakeFixture01",
-                Palette = "Assets/Models/StaticBakeFixture01/Source/StaticBakeFixture01.palette.yaml",
-                GeneratedVox = "Assets/Avatars/SkeletonGrunt01/Source/SkeletonGrunt01.generated.vox",
+                SourceBase = "Assets/Models/Structures/StaticBakeFixture01/Source/StaticBakeFixture01",
+                Palette = "Assets/Models/Structures/StaticBakeFixture01/Source/StaticBakeFixture01.palette.yaml",
+                GeneratedVox = "Assets/Avatars/SkeletonGrunt01/Generated/SkeletonGrunt01.vox",
                 GeneratedAnimation = null,
                 PoseProfile = null,
                 Presentation = "static",

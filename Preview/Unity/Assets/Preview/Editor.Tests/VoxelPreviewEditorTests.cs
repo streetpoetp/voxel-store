@@ -40,9 +40,9 @@ namespace VoxelStore.Preview.Editor.Tests
                         Palette =
                             "Assets/Avatars/SkeletonGrunt01/Source/SkeletonGrunt01.palette.yaml",
                         GeneratedVox =
-                            "Assets/Avatars/SkeletonGrunt01/Source/SkeletonGrunt01.generated.vox",
+                            "Assets/Avatars/SkeletonGrunt01/Generated/SkeletonGrunt01.vox",
                         GeneratedAnimation =
-                            "Assets/Avatars/SkeletonGrunt01/Source/SkeletonGrunt01.animation.generated.yaml",
+                            "Assets/Avatars/SkeletonGrunt01/Generated/SkeletonGrunt01.animation.yaml",
                         PoseProfile = "avatar.grounded",
                         Presentation = "pose-authored",
                         ParentSockets = new[]
@@ -73,9 +73,9 @@ namespace VoxelStore.Preview.Editor.Tests
                         Palette =
                             "Assets/Equipment/Axe03/Source/Axe03.palette.yaml",
                         GeneratedVox =
-                            "Assets/Equipment/Axe03/Source/Axe03.generated.vox",
+                            "Assets/Equipment/Axe03/Generated/Axe03.vox",
                         GeneratedAnimation =
-                            "Assets/Equipment/Axe03/Source/Axe03.animation.generated.yaml",
+                            "Assets/Equipment/Axe03/Generated/Axe03.animation.yaml",
                         PoseProfile = "equipment.heavy",
                         Presentation = "pose-authored",
                         ChildAnchors = new[]
