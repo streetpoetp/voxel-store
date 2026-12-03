@@ -50,9 +50,6 @@ internal static class PoseCompositionSourceTests
             string specPath = basePath + ".voxel.yaml";
             string palettePath = basePath + ".palette.yaml";
             string manifestPath = Path.Combine(root, "asset.yaml");
-            string generatedPath = basePath + ".generated.vox";
-            string generatedAnimation =
-                basePath + ".animation.generated.yaml";
             File.WriteAllText(
                 specPath,
                 (prefix + suffix).Replace("\n", "\r\n"),
@@ -63,12 +60,6 @@ internal static class PoseCompositionSourceTests
             File.WriteAllText(
                 manifestPath,
                 "id: fixture.avatar\n");
-            File.WriteAllBytes(
-                generatedPath,
-                new byte[] { 1, 2, 3 });
-            File.WriteAllText(
-                generatedAnimation,
-                "unchanged generated animation");
 
             var asset = new AssetRecord(
                 new AssetManifest
@@ -83,6 +74,17 @@ internal static class PoseCompositionSourceTests
                 palettePath,
                 root,
                 root);
+            string generatedPath = asset.GeneratedVoxPath;
+            string generatedAnimation =
+                asset.GeneratedAnimationPath;
+            Directory.CreateDirectory(
+                Path.GetDirectoryName(generatedPath)!);
+            File.WriteAllBytes(
+                generatedPath,
+                new byte[] { 1, 2, 3 });
+            File.WriteAllText(
+                generatedAnimation,
+                "unchanged generated animation");
             var take = new PoseTake
             {
                 Name = "Commit.Forward",

@@ -16,7 +16,15 @@ public sealed record AssetRecord(
     string SourceBase,
     string PalettePath,
     string ReferenceDirectory,
-    string ProofDirectory);
+    string ProofDirectory)
+{
+    public string ModelName => Path.GetFileName(RootDirectory);
+    public string GeneratedBase =>
+        Path.Combine(RootDirectory, "Generated", ModelName);
+    public string GeneratedVoxPath => GeneratedBase + ".vox";
+    public string GeneratedAnimationPath =>
+        GeneratedBase + ".animation.yaml";
+}
 
 public sealed record GateResult(string Id, bool Passed, string Message, string? Evidence = null);
 public sealed record CoverageGap(
@@ -135,6 +143,13 @@ public sealed class AssetStatusSnapshot
     public List<string> EvaluatedAssetIds { get; set; } = new();
     public List<string> CoverageRequirementIds { get; set; } = new();
 }
+public sealed record ConsumerExportResult(
+    string AssetId,
+    string UnitRef,
+    string ModelName,
+    string VoxPath,
+    string? AnimationPath,
+    string UnitRefPath);
 public sealed record PreviewPlanPose(string Name, bool Loop);
 public sealed record PreviewPlanPoseFamily(
     string Family,
@@ -401,14 +416,7 @@ public sealed class StoreEngine
         string[] segments = relative.Split(
             new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
             StringSplitOptions.RemoveEmptyEntries);
-        if (segments.Length != 2)
-        {
-            throw new InvalidDataException(
-                $"Active asset path must be Assets/<Catalog>/<ModelName>/asset.yaml in {manifestPath}.");
-        }
-
         string catalog = segments[0];
-        string modelName = segments[1];
         string expectedKind = catalog switch
         {
             "Avatars" => "avatar",
@@ -417,6 +425,45 @@ public sealed class StoreEngine
             _ => throw new InvalidDataException(
                 $"Active asset catalog must be 'Avatars', 'Equipment', or 'Models' in {manifestPath}; actual '{catalog}'.")
         };
+        string modelName;
+        if (expectedKind == "model")
+        {
+            if (segments.Length != 3)
+            {
+                throw new InvalidDataException(
+                    $"Active general-model path must be Assets/Models/<MorphologyGroup>/<ModelName>/asset.yaml in {manifestPath}.");
+            }
+
+            string expectedMorphology = segments[1] switch
+            {
+                "Humanoids" => "humanoid",
+                "Creatures" => "creature",
+                "Structures" => "structure",
+                "Props" => "prop",
+                _ => throw new InvalidDataException(
+                    $"Active general-model morphology group must be 'Humanoids', 'Creatures', 'Structures', or 'Props' in {manifestPath}; actual '{segments[1]}'.")
+            };
+            string actualMorphology = manifest.Classification?.Morphology ?? string.Empty;
+            if (!string.Equals(
+                    actualMorphology,
+                    expectedMorphology,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    $"General-model morphology '{actualMorphology}' does not match repository group '{segments[1]}' in {manifestPath}; expected '{expectedMorphology}'.");
+            }
+
+            modelName = segments[2];
+        }
+        else
+        {
+            if (segments.Length != 2)
+            {
+                throw new InvalidDataException(
+                    $"Active asset path must be Assets/<Catalog>/<ModelName>/asset.yaml in {manifestPath}.");
+            }
+            modelName = segments[1];
+        }
         if (!string.Equals(manifest.Kind, expectedKind, StringComparison.Ordinal))
         {
             throw new InvalidDataException(
@@ -1086,9 +1133,8 @@ public sealed class StoreEngine
                 .Select(x =>
                 {
                     AssetRecord asset = byId[x.Id];
-                    string generatedVox = asset.SourceBase + ".generated.vox";
-                    string generatedAnimation =
-                        asset.SourceBase + GeneratedAnimationManifestWriter.Suffix;
+                    string generatedVox = asset.GeneratedVoxPath;
+                    string generatedAnimation = asset.GeneratedAnimationPath;
                     PreviewPlanPose[] requiredPoses = x.PoseProfile == null
                         ? Array.Empty<PreviewPlanPose>()
                         : x.PoseCoverage
@@ -1366,6 +1412,105 @@ public sealed class StoreEngine
         }
     }
 
+    public ConsumerExportResult ExportConsumer(
+        string assetId,
+        string consumerModelRoot)
+    {
+        if (string.IsNullOrWhiteSpace(consumerModelRoot))
+            throw new ArgumentException(
+                "Consumer model root is required.",
+                nameof(consumerModelRoot));
+
+        AssetStatusSnapshot status = AssetStatus(assetId);
+        if (!status.Asset.Published)
+        {
+            throw new InvalidOperationException(
+                $"Asset '{assetId}' is not currently published" +
+                (string.IsNullOrWhiteSpace(status.Asset.FailedGate)
+                    ? "."
+                    : $"; failed gate: {status.Asset.FailedGate}."));
+        }
+
+        AssetRecord asset = RequireAsset(assetId);
+        return MaterializeConsumerExport(
+            asset,
+            consumerModelRoot);
+    }
+
+    internal static ConsumerExportResult MaterializeConsumerExport(
+        AssetRecord asset,
+        string consumerModelRoot)
+    {
+        if (string.IsNullOrWhiteSpace(consumerModelRoot))
+            throw new ArgumentException(
+                "Consumer model root is required.",
+                nameof(consumerModelRoot));
+        if (!File.Exists(asset.GeneratedVoxPath))
+            throw new FileNotFoundException(
+                "Published generated VOX is missing.",
+                asset.GeneratedVoxPath);
+
+        string root = Path.GetFullPath(consumerModelRoot);
+        string modelName = asset.ModelName;
+        string voxPath = Path.Combine(root, modelName + ".vox");
+        string animationPath =
+            Path.Combine(root, modelName + ".animation.yaml");
+        string unitRefPath = Path.Combine(root, modelName + ".unitref");
+        bool hasAnimation = File.Exists(asset.GeneratedAnimationPath);
+
+        string? existingUnitRef = File.Exists(unitRefPath)
+            ? File.ReadAllText(unitRefPath).Trim()
+            : null;
+        if (!string.IsNullOrEmpty(existingUnitRef) &&
+            !string.Equals(
+                existingUnitRef,
+                asset.Manifest.UnitRef,
+                StringComparison.Ordinal))
+        {
+            throw new InvalidDataException(
+                $"Consumer export collision for ModelName '{modelName}': " +
+                $"existing UnitRef '{existingUnitRef}' conflicts with " +
+                $"'{asset.Manifest.UnitRef}'.");
+        }
+
+        if (existingUnitRef == null &&
+            (File.Exists(voxPath) || File.Exists(animationPath)))
+        {
+            throw new InvalidDataException(
+                $"Consumer export collision for ModelName '{modelName}': " +
+                "consumer files already exist without matching UnitRef authority.");
+        }
+
+        Directory.CreateDirectory(root);
+        File.Copy(
+            asset.GeneratedVoxPath,
+            voxPath,
+            overwrite: true);
+        if (hasAnimation)
+        {
+            File.Copy(
+                asset.GeneratedAnimationPath,
+                animationPath,
+                overwrite: true);
+        }
+        else if (File.Exists(animationPath))
+        {
+            File.Delete(animationPath);
+        }
+        File.WriteAllText(
+            unitRefPath,
+            asset.Manifest.UnitRef + "\n",
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+        return new ConsumerExportResult(
+            asset.Manifest.Id,
+            asset.Manifest.UnitRef,
+            modelName,
+            voxPath,
+            hasAnimation ? animationPath : null,
+            unitRefPath);
+    }
+
     public void Proof(string assetId)
     {
         AssetRecord asset = RequireAsset(assetId);
@@ -1420,8 +1565,7 @@ public sealed class StoreEngine
         if (compiled.GeneratedAnimationPath == null)
         {
             string staleAnimationPath =
-                asset.SourceBase +
-                GeneratedAnimationManifestWriter.Suffix;
+                asset.GeneratedAnimationPath;
             if (File.Exists(staleAnimationPath))
                 throw new InvalidDataException(
                     "Generated animation manifest is stale or unexpected; run generate before proof.");
@@ -4453,8 +4597,8 @@ public sealed class StoreEngine
         yield return asset.ManifestPath;
         yield return asset.SourceBase + ".voxel.yaml";
         yield return asset.PalettePath;
-        yield return asset.SourceBase + ".generated.vox";
-        string animation = asset.SourceBase + GeneratedAnimationManifestWriter.Suffix;
+        yield return asset.GeneratedVoxPath;
+        string animation = asset.GeneratedAnimationPath;
         if (File.Exists(animation))
             yield return animation;
         string animationReview = Path.Combine(

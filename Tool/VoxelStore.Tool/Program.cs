@@ -27,6 +27,7 @@ try
                       preview-plan [--candidate <asset-id>]...
                       asset-status <asset-id> [--collection <collection-id>]
                       generate <asset-id>        Refresh generated VOX/animation only.
+                      export <asset-id> --consumer <model-source-root>
                       proof <asset-id>           Render standalone/parts proof from current generated output.
                       seal-reference <asset-id>
                       seal <asset-id>|--all
@@ -203,6 +204,21 @@ try
                     throw new ArgumentException("generate requires <asset-id>.");
                 engine.Generate(args[1]);
                 Console.WriteLine($"generated {args[1]}");
+                return 0;
+            }
+        case "export":
+            {
+                if (args.Length < 2)
+                    throw new ArgumentException(
+                        "export requires <asset-id> --consumer <model-source-root>.");
+                string consumer =
+                    ArgValue(args, "--consumer") ??
+                    throw new ArgumentException(
+                        "export requires --consumer <model-source-root>.");
+                ConsumerExportResult result =
+                    engine.ExportConsumer(args[1], consumer);
+                Console.WriteLine(
+                    JsonSerializer.Serialize(result, json));
                 return 0;
             }
         case "proof":

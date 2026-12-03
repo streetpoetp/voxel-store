@@ -19,8 +19,8 @@ namespace VoxelStore.Preview.Editor.Tests
         private const string ValidUnitJson =
             "{\"Id\":\"a\",\"Kind\":\"avatar\",\"UnitRef\":\"u/a\"," +
             "\"SourceBase\":\"Assets/A/Source/A\",\"Palette\":\"Assets/A/Source/A.palette.yaml\"," +
-            "\"GeneratedVox\":\"Assets/A/Source/A.generated.vox\"," +
-            "\"GeneratedAnimation\":\"Assets/A/Source/A.animation.generated.yaml\"," +
+            "\"GeneratedVox\":\"Assets/A/Generated/A.vox\"," +
+            "\"GeneratedAnimation\":\"Assets/A/Generated/A.animation.yaml\"," +
             "\"PoseProfile\":\"avatar.grounded\",\"Presentation\":\"pose-authored\",\"RequiredPoses\":[" +
             "{\"Name\":\"Idle\",\"Loop\":true},{\"Name\":\"Idle.V1\",\"Loop\":true}," +
             "{\"Name\":\"Idle.V2\",\"Loop\":true},{\"Name\":\"Idle.V3\",\"Loop\":true}]," +

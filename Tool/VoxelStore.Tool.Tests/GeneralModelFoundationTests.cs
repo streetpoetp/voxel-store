@@ -3,9 +3,20 @@ using VoxelStore.Tool;
 
 internal static class GeneralModelFoundationTests
 {
+    internal static void RunLayoutContractOnly()
+    {
+        TestIdentityAndStaticPresentation();
+        TestMorphologyGrouping();
+        TestResolvedAssetPaths();
+        Console.WriteLine(
+            "PASS: grouped general-model identity and morphology layout contract");
+    }
+
     internal static void Run(string repositoryRoot)
     {
         TestIdentityAndStaticPresentation();
+        TestMorphologyGrouping();
+        TestResolvedAssetPaths();
         TestCanonicalGeneralRoot();
         TestOwnedPartReferences();
         TestGeneralPoseProfile();
@@ -27,7 +38,12 @@ internal static class GeneralModelFoundationTests
         string temp = NewTemp("identity");
         try
         {
-            string root = Path.Combine(temp, "Assets", "Models", "TownHall01");
+            string root = Path.Combine(
+                temp,
+                "Assets",
+                "Models",
+                "Structures",
+                "TownHall01");
             Directory.CreateDirectory(root);
             string manifestPath = Path.Combine(root, "asset.yaml");
             string valid = """
@@ -59,7 +75,7 @@ internal static class GeneralModelFoundationTests
                 asset.Manifest.Kind == "model" &&
                 asset.Manifest.Id == "model.town-hall-01" &&
                 asset.Manifest.UnitRef == "voxel-store/model/town-hall-01",
-                "v4 model identity must derive from Assets/Models/<ModelName>");
+                "v4 model identity must derive from grouped Assets/Models/<MorphologyGroup>/<ModelName>");
             Require(
                 !ModelFoundation.IsPoseAuthored(asset.Manifest),
                 "v4 model without poseProfile must be static");
@@ -116,6 +132,222 @@ internal static class GeneralModelFoundationTests
             ExpectInvalid(
                 () => engine.DiscoverAssets(),
                 "Unsupported asset kind 'model' for version 3");
+
+            File.WriteAllText(manifestPath, valid);
+            string flatRoot = Path.Combine(
+                temp,
+                "Assets",
+                "Models",
+                "TownHall01");
+            Directory.Move(root, flatRoot);
+            ExpectInvalid(
+                () => engine.DiscoverAssets(),
+                "Assets/Models/<MorphologyGroup>/<ModelName>");
+        }
+        finally
+        {
+            Directory.Delete(temp, recursive: true);
+        }
+    }
+
+    private static void TestMorphologyGrouping()
+    {
+        (string Group, string Morphology, string Name)[] cases =
+        {
+            ("Humanoids", "humanoid", "FixtureHuman01"),
+            ("Creatures", "creature", "FixtureCreature01"),
+            ("Structures", "structure", "FixtureStructure01"),
+            ("Props", "prop", "FixtureProp01")
+        };
+
+        foreach ((string group, string morphology, string name) in cases)
+        {
+            string temp = NewTemp("group-" + morphology);
+            try
+            {
+                string modelKey = StoreEngine.CanonicalModelKey(name);
+                string root = Path.Combine(
+                    temp,
+                    "Assets",
+                    "Models",
+                    group,
+                    name);
+                Directory.CreateDirectory(root);
+                string manifestPath = Path.Combine(root, "asset.yaml");
+                string valid = $$"""
+                    version: 4
+                    id: model.{{modelKey}}
+                    kind: model
+                    unitRef: voxel-store/model/{{modelKey}}
+                    classification:
+                      morphology: {{morphology}}
+                    interfaces:
+                      sockets: []
+                      anchors: []
+                    source:
+                      base: ./Source/{{name}}
+                      palette: ./Source/{{name}}.palette.yaml
+                    style:
+                      family: low-resolution-voxel.v1
+                    """;
+                File.WriteAllText(manifestPath, valid);
+
+                AssetRecord record =
+                    new StoreEngine(temp).DiscoverAssets().Single();
+                Require(
+                    record.Manifest.Id == "model." + modelKey &&
+                    record.Manifest.UnitRef == "voxel-store/model/" + modelKey,
+                    $"group {group} must not enter canonical identity");
+
+                string wrongMorphology = morphology == "humanoid"
+                    ? "creature"
+                    : "humanoid";
+                File.WriteAllText(
+                    manifestPath,
+                    valid.Replace(
+                        "morphology: " + morphology,
+                        "morphology: " + wrongMorphology,
+                        StringComparison.Ordinal));
+                ExpectInvalid(
+                    () => new StoreEngine(temp).DiscoverAssets(),
+                    "does not match repository group");
+
+                File.WriteAllText(manifestPath, valid);
+                string nestedRoot = Path.Combine(
+                    temp,
+                    "Assets",
+                    "Models",
+                    group,
+                    "Dungeon",
+                    name);
+                Directory.CreateDirectory(Path.GetDirectoryName(nestedRoot)!);
+                Directory.Move(root, nestedRoot);
+                ExpectInvalid(
+                    () => new StoreEngine(temp).DiscoverAssets(),
+                    "Assets/Models/<MorphologyGroup>/<ModelName>");
+            }
+            finally
+            {
+                Directory.Delete(temp, recursive: true);
+            }
+        }
+    }
+
+    private static void TestResolvedAssetPaths()
+    {
+        string temp = NewTemp("resolved-paths");
+        try
+        {
+            string avatarRoot = Path.Combine(
+                temp,
+                "Assets",
+                "Avatars",
+                "FixtureAvatar01");
+            string equipmentRoot = Path.Combine(
+                temp,
+                "Assets",
+                "Equipment",
+                "FixtureSword01");
+            string modelRoot = Path.Combine(
+                temp,
+                "Assets",
+                "Models",
+                "Props",
+                "FixtureProp01");
+            Directory.CreateDirectory(avatarRoot);
+            Directory.CreateDirectory(equipmentRoot);
+            Directory.CreateDirectory(modelRoot);
+
+            File.WriteAllText(
+                Path.Combine(avatarRoot, "asset.yaml"),
+                """
+                version: 3
+                id: avatar.fixture-avatar-01
+                kind: avatar
+                unitRef: voxel-store/avatar/fixture-avatar-01
+                source:
+                  base: ./Source/FixtureAvatar01
+                  palette: ./Source/FixtureAvatar01.palette.yaml
+                style:
+                  family: low-resolution-voxel.v1
+                """);
+            File.WriteAllText(
+                Path.Combine(equipmentRoot, "asset.yaml"),
+                """
+                version: 3
+                id: equipment.fixture-sword-01
+                kind: equipment
+                unitRef: voxel-store/equipment/fixture-sword-01
+                form: sword
+                attachment:
+                  capability: Hand
+                  side: Any
+                  anchor: Mount
+                source:
+                  base: ./Source/FixtureSword01
+                  palette: ./Source/FixtureSword01.palette.yaml
+                style:
+                  family: low-resolution-voxel.v1
+                """);
+            File.WriteAllText(
+                Path.Combine(modelRoot, "asset.yaml"),
+                """
+                version: 4
+                id: model.fixture-prop-01
+                kind: model
+                unitRef: voxel-store/model/fixture-prop-01
+                classification:
+                  morphology: prop
+                interfaces:
+                  sockets: []
+                  anchors: []
+                source:
+                  base: ./Source/FixtureProp01
+                  palette: ./Source/FixtureProp01.palette.yaml
+                style:
+                  family: low-resolution-voxel.v1
+                """);
+
+            IReadOnlyList<AssetRecord> records =
+                new StoreEngine(temp).DiscoverAssets();
+            Require(
+                records.Count == 3,
+                "resolved-path fixture must discover avatar, equipment and grouped model");
+            foreach (AssetRecord record in records)
+            {
+                string expectedName = Path.GetFileName(record.RootDirectory);
+                Require(
+                    record.ModelName == expectedName,
+                    $"asset record must expose canonical ModelName for {record.Manifest.Id}");
+                Require(
+                    record.SourceBase ==
+                    Path.Combine(record.RootDirectory, "Source", expectedName),
+                    $"asset record must keep authored Source base separate for {record.Manifest.Id}");
+                Require(
+                    record.GeneratedBase ==
+                    Path.Combine(record.RootDirectory, "Generated", expectedName),
+                    $"asset record must resolve model-local Generated base for {record.Manifest.Id}");
+                Require(
+                    record.GeneratedVoxPath ==
+                    Path.Combine(
+                        record.RootDirectory,
+                        "Generated",
+                        expectedName + ".vox"),
+                    $"asset record must resolve generated VOX path for {record.Manifest.Id}");
+                Require(
+                    record.GeneratedAnimationPath ==
+                    Path.Combine(
+                        record.RootDirectory,
+                        "Generated",
+                        expectedName + ".animation.yaml"),
+                    $"asset record must resolve generated animation path for {record.Manifest.Id}");
+                Require(
+                    record.ReferenceDirectory ==
+                    Path.Combine(record.RootDirectory, "Reference") &&
+                    record.ProofDirectory ==
+                    Path.Combine(record.RootDirectory, "Proof"),
+                    $"asset record must resolve model-local Reference/Proof for {record.Manifest.Id}");
+            }
         }
         finally
         {

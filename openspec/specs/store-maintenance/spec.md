@@ -7,11 +7,19 @@ Defines how the voxel asset store continuously derives asset health and selected
 ## Requirements
 
 ### Requirement: Store state is derived by scanning current authoritative inputs
-The maintenance workflow SHALL scan authoritative Assets, Styles, Collections, Store policy/history, source/reference files, generated artifacts, and verification evidence to derive current asset health, compatibility health, publication state, and selected-collection coverage gaps. It SHALL NOT require a separate retired compatibility-authority root and SHALL NOT trust generated Catalog outputs as authoritative inputs to those decisions.
+The maintenance workflow SHALL recursively scan authoritative Assets, Styles, Collections, Store policy/history, model-local Source/Reference files, deterministic Generated artifacts, and verification evidence to derive current health, compatibility, publication, and selected-collection coverage. Generated Catalog outputs SHALL remain non-authoritative.
 
 #### Scenario: Store scan runs with stale generated outputs
 - **WHEN** generated catalog or health files are missing or stale but authoritative repository inputs are valid
 - **THEN** the scan derives current state from authoritative inputs and can regenerate the derived outputs
+
+#### Scenario: General models are grouped by morphology
+- **WHEN** reusable models live beneath canonical morphology groups under `Assets/Models/**`
+- **THEN** maintenance discovers each model recursively exactly once and evaluates it by manifest identity rather than by a flat-directory assumption
+
+#### Scenario: Deterministic model output is missing
+- **WHEN** a spec-driven asset has valid authored Source but required model-local `Generated/` output is missing or stale
+- **THEN** maintenance reports generation repair for that same asset before later proof/publication work
 
 ### Requirement: Reusable assets are independent of collection ownership
 Published reusable assets SHALL be discovered from the repository's asset root independently of the currently selected collection. Collections SHALL express desired coverage over reusable asset properties and SHALL NOT own the asset filesystem identity or require assets to live under a collection-specific directory.
@@ -25,7 +33,7 @@ Published reusable assets SHALL be discovered from the repository's asset root i
 - **THEN** those assets retain their ids, UnitRefs, source/proof authority, and publication identity; only derived collection coverage changes
 
 ### Requirement: Store domain roots reflect current authority
-The active repository layout SHALL separate reusable Assets, Styles, Collections, Store policy/history, and derived Catalog outputs. Product discovery SHALL remain restricted to Assets. Model-owned sockets/Mount and metadata remain physical compatibility authority. Store policy SHALL own reusable animation profiles/templates, asset manifests SHALL select profiles, and template-managed model source SHALL remain geometry-only while Tool composes effective animation plus explicit local overrides.
+The active repository layout SHALL separate reusable Assets, Styles, Collections, Store policy/history, and derived Catalog outputs. Each spec-driven asset SHALL also separate authored Source, deterministic Generated output, Reference authority, and Proof evidence. Product discovery SHALL remain restricted to Assets, while morphology grouping remains organizational rather than identity or collection ownership.
 
 #### Scenario: Model-owned compatibility metadata changes
 - **WHEN** an avatar socket contract or equipment attachment metadata changes
@@ -34,6 +42,15 @@ The active repository layout SHALL separate reusable Assets, Styles, Collections
 #### Scenario: Animation profile policy changes
 - **WHEN** an applicable motion family, profile form scope, or coverage rule changes
 - **THEN** Tool derives new validation and proof requirements from current policy and each asset's selected profile without treating derived catalog, copied model curves, or Unity as policy authority
+
+#### Scenario: General model changes morphology
+- **WHEN** a `model.*` asset intentionally changes authoritative morphology
+- **THEN** maintenance requires its repository grouping to converge to the corresponding canonical morphology group while preserving identity when ModelName and kind are unchanged
+
+#### Scenario: Generated artifacts are rebuilt
+- **WHEN** maintenance regenerates a spec-driven asset from unchanged authoritative inputs
+- **THEN** only its deterministic `Generated/` outputs and downstream stale evidence are refreshed
+- **AND** authored `Source/` is not rewritten merely to preserve the former sibling layout
 
 ### Requirement: New production models are target-first and template-independent
 New production asset authoring SHALL begin from the selected collection requirement or explicit user-requested form, current reusable style authority, applicable model-owned compatibility contract, and a new asset-specific design intent. It SHALL acquire and accept a new Product Target before construction, density, VoxelSpec, proof, compatibility, or publication, and SHALL NOT depend on another asset as visual/model authority.

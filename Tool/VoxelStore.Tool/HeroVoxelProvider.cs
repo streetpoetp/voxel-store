@@ -83,8 +83,8 @@ public sealed class HeroVoxelProvider
         Resolve();
         string specPath = asset.SourceBase + ".voxel.yaml";
         byte[] vox = MagicaVoxelWriter.WriteToBytes(compilation);
-        string generatedVox = asset.SourceBase + ".generated.vox";
-        string animationPath = asset.SourceBase + GeneratedAnimationManifestWriter.Suffix;
+        string generatedVox = asset.GeneratedVoxPath;
+        string animationPath = asset.GeneratedAnimationPath;
         string? generatedAnimation = compilation.Animations.Count == 0 ? null : animationPath;
 
         if (writeGenerated)

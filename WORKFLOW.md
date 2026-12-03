@@ -26,14 +26,27 @@ Assets/Equipment/Rifle02
   id          = equipment.rifle-02
   unitRef     = voxel-store/equipment/rifle-02
 
-Assets/Models/TownHall01
+Assets/Models/Structures/TownHall01
   source.base = ./Source/TownHall01
   ModelKey    = town-hall-01
   id          = model.town-hall-01
   unitRef     = voxel-store/model/town-hall-01
 ```
 
-`ModelKey` is the deterministic lowercase-kebab projection of UpperCamel words, acronym runs, and decimal runs in `ModelName`; decimal digits, including leading zeroes, are preserved. Tool validates catalog, manifest version, kind, ModelName, source base, id, and UnitRef as one contract. Existing avatar/equipment content remains manifest v3. New `Assets/Models/**` content is manifest v4 and uses taxonomy-neutral `model.*` identity. Morphology/form/traits and Collection/origin/game labels are not identity namespaces. After publication, an ordinary repository move that preserves kind and ModelName preserves identity; changing ModelName or kind requires an explicit identity migration and retirement of the previous pair.
+`ModelKey` is the deterministic lowercase-kebab projection of UpperCamel words, acronym runs, and decimal runs in `ModelName`; decimal digits, including leading zeroes, are preserved. Tool validates catalog, manifest version, kind, ModelName, source base, id, and UnitRef as one contract. Existing avatar/equipment content remains manifest v3. General `model.*` content is manifest v4 and lives under exactly one canonical morphology group: `Humanoids`, `Creatures`, `Structures`, or `Props`, matching manifest `classification.morphology`. That group is repository organization only: it never enters ModelKey/id/UnitRef, and form/traits/Collection/origin/game labels do not create deeper path taxonomy. After publication, an ordinary repository move that preserves kind and ModelName preserves identity; changing ModelName or kind requires an explicit identity migration and retirement of the previous pair.
+
+Each spec-driven asset keeps durable domains separate:
+
+```text
+<AssetRoot>/
+├─ asset.yaml
+├─ Source/       # authored VoxelSpec/palette/explicit editable overrides
+├─ Generated/    # machine-owned <Model>.vox and optional <Model>.animation.yaml
+├─ Reference/    # accepted visual authority
+└─ Proof/        # downstream evidence
+```
+
+`Source/` never owns generated Hero.Voxel output. `Generated/` is reproducible and may be deleted/rebuilt from current Store authority without changing identity.
 
 ## Canonical asset pipeline
 
@@ -186,7 +199,7 @@ The visible `Voxel Store` menu exposes two store-owned interactive review action
 
 Avatar grid entries also show deterministic carried equipment for composition review: the first selected equipment is attached by Hero Studio as `Equip.Hand.Right.0 -> Mount`, and when more than one equipment model exists a second deterministic equipment model is attached as `Equip.Hand.Left.0 -> Mount`. No GameObject transform correction or pair-specific placement record is maintained by voxel-store. Equipment models still keep their own standalone grid entries, so the grid remains a complete published-content review surface.
 
-Preview bake paths mirror the authoritative model directory, never the asset id. Canonical source `Assets/<Catalog>/<Model>/Source/<Model>` bakes to `Assets/__VoxelStorePreview/Baked/<Catalog>/<Model>/<Model>.assembly.asset` plus sibling `<Model>.animation.asset`. Each derived model directory also records a disposable bake fingerprint over generated geometry, generated animation when present, UnitRef, pinned provider identity/workflow, and the preview bake-schema version. Matching current inputs reuse the existing bake; any mismatch or missing derived asset rebakes that model. Focused candidate preparation never performs global stale-directory cleanup, while explicit full Grid refresh may remove derived directories absent from the complete published plan. Deleting `Assets/__VoxelStorePreview/Baked` remains a valid clean-rebuild escape hatch. Baked output remains disposable and reconstructable from authoritative voxel-store source.
+Preview bake paths mirror the authoritative asset root, never the asset id. Preview-plan supplies publication-validated `<AssetRoot>/Generated/<Model>.vox` plus optional `<Model>.animation.yaml` directly; the Unity workspace does not regenerate Store source and does not consume a game-export package as authority. Derived preview assets remain under `Assets/__VoxelStorePreview/Baked/**` with disposable fingerprints over generated geometry, optional generated animation, UnitRef, pinned provider identity/workflow, and preview bake-schema version. Matching current inputs reuse the existing bake; any mismatch or missing derived asset rebakes that model. Focused candidate preparation never performs global stale-directory cleanup, while explicit full Grid refresh may remove derived directories absent from the complete published plan. Deleting `Assets/__VoxelStorePreview/Baked` remains a valid clean-rebuild escape hatch. Baked output remains disposable and reconstructable from authoritative Store inputs.
 
 Published legacy avatars own a `Body` part and authored equipment sockets such as `Equip.Hand.Left.0` and `Equip.Hand.Right.0`; equipment owns an exact `Mount` attachment anchor. V4 general models may additionally own rigid visual child parts and Tool-resolved optional part references from a Body-owned attachment socket to exact sockets on the selected child. These are content contracts. Generic attachment composition, owned-part reference lifecycle, reference influence, model animation tracks, bounds, and render lifetime are Hero Studio responsibilities.
 

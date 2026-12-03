@@ -54,15 +54,19 @@ The preview workspace SHALL consume the repository-owned Hero Studio compatibili
 - **THEN** the preview project configures that render pipeline rather than patching or replacing provider-owned preview shaders
 
 ### Requirement: Store source remains authoritative
-The preview workspace SHALL derive selected assets and their generated bake inputs from current authoritative store publication state and SHALL NOT require a copied Unity-side authoring source, alternate identity record, or preview-time source regeneration.
+The preview workspace SHALL derive selected assets and bake inputs from current authoritative Store publication state. It SHALL consume publication-validated model-local Generated artifacts in place and SHALL NOT require copied Unity-side authoring source, consumer-export packages, alternate identity records, or preview-time source regeneration.
 
 #### Scenario: Published source is outside the Unity project
-- **WHEN** a published asset has current generated Hero.Voxel geometry/animation artifacts beside its authoritative source under voxel-store `Assets/**/Source/**`
+- **WHEN** a published asset has current generated Hero.Voxel geometry and optional animation under its model-local `Generated/` directory
 - **THEN** preview baking reads those publication-validated generated artifacts in place and writes only derived Unity outputs inside the preview project
 
+#### Scenario: Consumer export also exists
+- **WHEN** the same published asset has been exported for a game consumer
+- **THEN** preview continues to consume Store publication state directly and does not treat the consumer package as preview authority
+
 #### Scenario: Preview outputs are deleted
-- **WHEN** baked Unity preview outputs are removed while store sources remain intact
-- **THEN** the preview can reconstruct them without changing store publication or source authority
+- **WHEN** baked Unity preview outputs are removed while Store sources and generated publication inputs remain intact
+- **THEN** the preview can reconstruct them without changing Store publication, Source authority, Generated authority, or consumer exports
 
 ### Requirement: Canonical scene shows all published units in a grid
 The canonical preview scene SHALL display every unit selected by the current preview refresh in one deterministic, non-overlapping grid while preserving each baked unit's authored world scale.

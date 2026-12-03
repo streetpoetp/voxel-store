@@ -28,6 +28,42 @@ static void ExpectFailure(Action action, string contains)
         $"Expected failure containing '{contains}', but action succeeded.");
 }
 
+if (args.Contains("--grouped-layout-only", StringComparer.Ordinal))
+{
+    GeneralModelFoundationTests.RunLayoutContractOnly();
+    return;
+}
+
+if (args.Contains("--generated-path-only", StringComparer.Ordinal))
+{
+    GeneratedPathContractTests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--consumer-export-guard-only", StringComparer.Ordinal))
+{
+    ConsumerExportTests.RunPublicationGuard(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--consumer-export-files-only", StringComparer.Ordinal))
+{
+    ConsumerExportTests.RunPackageShape();
+    return;
+}
+
+if (args.Contains("--consumer-export-convergence-only", StringComparer.Ordinal))
+{
+    ConsumerExportTests.RunConvergenceAndCollision();
+    return;
+}
+
+if (args.Contains("--consumer-export-real-only", StringComparer.Ordinal))
+{
+    ConsumerExportTests.RunRealStoreIntegration(StoreEngine.FindRoot(null));
+    return;
+}
+
 static void RunPoseProfilePolicyTests(string repositoryRoot)
 {
     var policy = PoseProfilePolicy.Load(repositoryRoot);
@@ -242,6 +278,7 @@ static void RunHandOnlyHumanoidConventionTests(string repositoryRoot)
             repositoryRoot,
             "Assets",
             "Models",
+            "Humanoids",
             modelName);
         AssetManifest manifest = ContractYaml.Load<AssetManifest>(
             Path.Combine(assetRoot, "asset.yaml"));
@@ -357,11 +394,17 @@ static void RestoreLegacyFixtureInlineAnimations(string assetsRoot)
             Hero.Voxel.Tool.VoxelSpecYaml.LoadSpec(specPath);
         if (spec.Animations is { Count: > 0 })
             continue;
-        string sourceBase =
-            specPath[..^".voxel.yaml".Length];
+        string sourceDirectory =
+            Path.GetDirectoryName(specPath)!;
+        string assetRoot =
+            Directory.GetParent(sourceDirectory)!.FullName;
+        string modelName =
+            Path.GetFileName(assetRoot);
         string generated =
-            sourceBase +
-            Hero.Voxel.Tool.GeneratedAnimationManifestWriter.Suffix;
+            Path.Combine(
+                assetRoot,
+                "Generated",
+                modelName + ".animation.yaml");
         if (!File.Exists(generated))
             continue;
         string manifest = File.ReadAllText(generated);
@@ -946,11 +989,10 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
                     "Parts")),
             "generate must refresh generated model output without rendering proof");
 
-        string generatedVox =
-            Path.Combine(
-                assetRoot,
-                "Source",
-                "FixtureStaff.generated.vox");
+        AssetRecord fixtureStaff =
+            engine.DiscoverAssets().Single(
+                asset => asset.Manifest.Id == "equipment.fixture-staff");
+        string generatedVox = fixtureStaff.GeneratedVoxPath;
         byte[] currentGeneratedVox =
             File.ReadAllBytes(generatedVox);
         File.Delete(generatedVox);
@@ -990,10 +1032,7 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
             currentSource);
 
         string generatedAnimation =
-            Path.Combine(
-                assetRoot,
-                "Source",
-                "FixtureStaff.animation.generated.yaml");
+            fixtureStaff.GeneratedAnimationPath;
         Require(
             File.Exists(generatedAnimation),
             "pose-authored fixture generation must emit an animation manifest");
@@ -3744,11 +3783,13 @@ static void RunPreviewPlanTests(string repositoryRoot)
                 repositoryRoot,
                 "Assets",
                 "Models",
+                "Structures",
                 "BrickTownhouse01"),
             Path.Combine(
                 focusedRoot,
                 "Assets",
                 "Models",
+                "Structures",
                 "BrickTownhouse01"));
 
         var focusedEngine = new StoreEngine(
@@ -3774,8 +3815,7 @@ static void RunPreviewPlanTests(string repositoryRoot)
             staticCompiled.GeneratedAnimationPath == null,
             "static generated-currentness fixture must not expect animation output");
         string staleStaticAnimation =
-            focusedAsset.SourceBase +
-            Hero.Voxel.Tool.GeneratedAnimationManifestWriter.Suffix;
+            focusedAsset.GeneratedAnimationPath;
         File.WriteAllText(
             staleStaticAnimation,
             "version: 1");
@@ -3788,12 +3828,10 @@ static void RunPreviewPlanTests(string repositoryRoot)
 
         byte[] generatedBytes =
             File.ReadAllBytes(
-                focusedAsset.SourceBase +
-                ".generated.vox");
+                focusedAsset.GeneratedVoxPath);
         generatedBytes[generatedBytes.Length - 1] ^= 0x01;
         File.WriteAllBytes(
-            focusedAsset.SourceBase +
-            ".generated.vox",
+            focusedAsset.GeneratedVoxPath,
             generatedBytes);
         bool staleRejected = false;
         try
@@ -3969,9 +4007,9 @@ static void RunPreviewPlanTests(string repositoryRoot)
         Require(unit.Palette == palette, $"preview palette path must come from authoritative asset record for {unit.Id}");
         string generatedVox = Path.GetRelativePath(
             repositoryRoot,
-            record.SourceBase + ".generated.vox").Replace('\\', '/');
+            record.GeneratedVoxPath).Replace('\\', '/');
         string generatedAnimationPath =
-            record.SourceBase + ".animation.generated.yaml";
+            record.GeneratedAnimationPath;
         string? generatedAnimation = File.Exists(generatedAnimationPath)
             ? Path.GetRelativePath(repositoryRoot, generatedAnimationPath).Replace('\\', '/')
             : null;
@@ -5675,10 +5713,10 @@ Require(
     File.ReadAllText(healthPath) == healthBefore,
     "health regeneration must be byte deterministic");
 
-// A stale generated sibling is diagnosed before expansion work.
+// A stale generated output is diagnosed before expansion work.
 AssetRecord sword = assets.Single(
     x => x.Manifest.Id == "equipment.sword-02");
-string swordGenerated = sword.SourceBase + ".generated.vox";
+string swordGenerated = sword.GeneratedVoxPath;
 byte[] originalGenerated = File.ReadAllBytes(swordGenerated);
 string coveragePath = Path.Combine(coldStartRoot, "Collections", "combat-foundation.v1.yaml");
 string originalCoverage = File.ReadAllText(coveragePath);

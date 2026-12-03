@@ -5,7 +5,7 @@
 ## Authority
 
 - `Store/**`, `Collections/**`, `Styles/**`, `toolchain/**`, `Assets/**/asset.yaml`, accepted `Assets/**/Reference/**`, editable `*.voxel.yaml`, optional editable `*.vox`, and optional editable `*.animation.yaml` are authoritative.
-- `*.generated.vox` and `*.animation.generated.yaml` are machine-owned reproducible Hero.Voxel siblings. Never edit them manually and never move them to a separate generated-art tree.
+- `Assets/**/Generated/*.vox` and `Assets/**/Generated/*.animation.yaml` are machine-owned reproducible Hero.Voxel outputs. Never edit them manually; delete/regenerate them from current Store authority instead.
 - `Assets/**/Proof/**` is evidence. Visual PASS must be explicitly sealed against exact input hashes; compilation alone is not visual acceptance.
 - `Catalog/*.generated.json` is derived state. Never use it as the sole authority for identity, compatibility, collection coverage, or publication.
 
@@ -18,7 +18,7 @@
 - `Store/pose-profiles.yaml` owns reusable visual pose-family/loop policy. Pose-family membership is explicit data, while every take has one unique descriptive model-local runtime name; Tool never derives family, side, variant, gameplay, or fallback meaning by parsing the take name. `Store/Poses/*.yaml` owns versioned reusable choreography for those families; pose approval evidence binds a reviewed revision/provider/adaptation contract. Legacy avatar/equipment manifests and pose-authored general models select one applicable `poseProfile`; a v4 general model may omit it to declare intentionally static presentation. Pose-managed `*.voxel.yaml` stays geometry-only; Tool composes the selected reusable pose set plus any explicit local override into an effective in-memory VoxelSpec whose Hero.Voxel clips preserve exact `Name` + `Family`.
 ## Canonical model identity
 
-- Existing reusable avatar/equipment models remain valid at `Assets/Avatars/<ModelName>` and `Assets/Equipment/<ModelName>`. New taxonomy-neutral general models use manifest v4 at `Assets/Models/<ModelName>`. Every form uses `source.base: ./Source/<ModelName>`.
+- Existing reusable avatar/equipment models remain valid at `Assets/Avatars/<ModelName>` and `Assets/Equipment/<ModelName>`. Taxonomy-neutral general models use manifest v4 at exactly one morphology grouping level: `Assets/Models/Humanoids|Creatures|Structures|Props/<ModelName>`. The group must match `classification.morphology`, is organizational only, and never enters identity. Do not add deeper collection/origin/form/trait/game taxonomy directories. Every form uses `source.base: ./Source/<ModelName>`.
 - `ModelName` is UpperCamel with optional acronym and decimal runs. Tool derives one lowercase kebab `ModelKey`, for example `Wraith01 -> wraith-01`, `FoundationGuard01 -> foundation-guard-01`, `WarPick01 -> war-pick-01`, and `Rifle02 -> rifle-02`.
 - Existing avatar/equipment ids remain exactly `avatar.<ModelKey>` / `equipment.<ModelKey>` with UnitRefs `voxel-store/avatar/<ModelKey>` / `voxel-store/equipment/<ModelKey>`. New general-model identity is exactly `model.<ModelKey>` with UnitRef `voxel-store/model/<ModelKey>`.
 - Do not put collection/origin/game/classification namespaces such as `dungeon`, `foundation`, `humanoid`, `citizen`, or `building` into reusable identity unless that word is literally part of `ModelName`. General-model `classification` is selector metadata, not identity.
