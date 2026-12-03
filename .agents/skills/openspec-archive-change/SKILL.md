@@ -12,6 +12,27 @@ metadata:
 
 Archive a completed change in the experimental workflow.
 
+## Automatic-finalize mode
+
+This workflow has one caller-only mode used by `openspec-apply-change` after a
+fully completed apply.
+
+In **automatic-finalize mode**:
+
+- do not prompt merely to confirm archiving when all artifacts and tasks are
+  complete;
+- when delta specs can be synced normally, choose **Sync now** automatically,
+  perform the same inline sync and post-sync verification described below, then
+  archive;
+- when delta specs are already synced, archive directly;
+- a sync-blocked capability, incomplete artifact/task, archive target collision,
+  invalid OpenSpec state, or failed post-sync verification still stops the
+  workflow instead of guessing or silently using `--skip-specs`;
+- return the archive/spec-sync result to the apply caller; this workflow does not
+  itself commit or push.
+
+Standalone archive invocations keep the interactive choices below unchanged.
+
 **Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
 
 **Project check:** These steps expect a project that already uses OpenSpec. Before the first step that writes anything (`new change`, `archive`, `sync specs`, or authoring an artifact file), confirm the project has a root: run `openspec list --json` (with `--store <id>` when a store is selected, since the store is then the root) and read `root`. A root object means the project is set up. `"root": null` means it is not - there is no `openspec/` directory here, and a write such as `openspec new change` would create one as a side effect. The command also exits non-zero, which is that answer rather than a broken CLI, so read the JSON instead of retrying or working around it.

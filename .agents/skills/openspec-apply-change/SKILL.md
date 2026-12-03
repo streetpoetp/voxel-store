@@ -12,6 +12,26 @@ metadata:
 
 Implement tasks from an OpenSpec change.
 
+## Automatic completion contract
+
+For an explicit `openspec apply` / `opsx:apply` invocation, successful task
+completion owns the full terminal workflow. Do not stop merely because all task
+checkboxes are complete.
+
+At the start of the apply, before the first repository mutation, capture the Git
+baseline needed to separate this change from work that already existed:
+
+- current HEAD, branch, and configured upstream;
+- `git status --porcelain=v1 --untracked-files=all`;
+- for every path already dirty, enough pre-apply state to prove whether a later
+  edit can be isolated from that pre-existing work.
+
+Never interpret automatic publication as `git add -A`. A path that was already
+dirty before apply may be committed automatically only when the apply-owned delta
+can be isolated exactly. If exact separation is not possible, stop automatic Git
+publication at that point and report the overlapping paths; never absorb,
+overwrite, discard, stash away, or publish unrelated work by guess.
+
 **Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
 
 **Project check:** These steps expect a project that already uses OpenSpec. Before the first step that writes anything (`new change`, `archive`, `sync specs`, or authoring an artifact file), confirm the project has a root: run `openspec list --json` (with `--store <id>` when a store is selected, since the store is then the root) and read `root`. A root object means the project is set up. `"root": null` means it is not - there is no `openspec/` directory here, and a write such as `openspec new change` would create one as a side effect. The command also exits non-zero, which is that answer rather than a broken CLI, so read the JSON instead of retrying or working around it.
@@ -120,12 +140,45 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - Error or blocker encountered → report and wait for guidance
    - User interrupts
 
-7. **On completion or pause, show status**
+7. **On completion, validate and finalize automatically**
+
+   When every tracked task is complete:
+
+   - Re-read apply status and require all tracked tasks complete.
+   - Run strict OpenSpec validation for the completed change and the
+     change-owned verification required by its tasks/design.
+   - Run `git diff --check`.
+   - Invoke the `openspec-archive-change` workflow inline in
+     **automatic-finalize mode**. In that mode, sync applicable delta specs
+     automatically, verify the sync, and archive the change without a
+     confirmation prompt. Any sync blocker, incomplete artifact/task, validation
+     failure, or archive collision still stops the workflow.
+   - After archive, stage only the exact apply/archive/spec-sync paths proven to
+     belong to this change. Preserve every pre-existing unrelated dirty path.
+   - Review the staged diff and reject accidental unrelated files, generated
+     Player/APK/AAB output, provider/submodule pin drift, or other scope leaks.
+   - Commit the staged change using the repository's normal conventional commit
+     style and a message derived from the completed change.
+   - Push the current branch to its configured upstream. Do not invent a remote,
+     branch, force-push, tag, release, or version bump.
+   - Verify the upstream branch contains the new commit.
+
+   In this repository, **publish** means that final verified upstream push. There
+   is no separate release/package publication step unless another repository
+   contract or the user explicitly defines one.
+
+   Do not build a Unity Player, APK, or AAB as part of finalization unless the
+   user explicitly requested that build.
+
+8. **On completion or pause, show status**
 
    Display:
    - Tasks completed this session
    - Overall progress: "N/M tasks complete"
-   - If all done: report that tracked tasks are complete and suggest review or verification as appropriate before archiving
+   - If all done and automatic finalization succeeds: report archive path, commit,
+     branch/upstream push, and published commit id
+   - If all tasks are done but automatic finalization is blocked: report the exact
+     validation/sync/scope/upstream blocker and leave unrelated work untouched
    - If paused: explain why and wait for guidance
 
 **Output During Implementation**
@@ -156,8 +209,8 @@ Working on task 4/7: <task description>
 - [x] Task 2
 ...
 
-All tracked tasks are complete. Review or verify the change as appropriate
-before archiving. You can archive this change with `/openspec-archive-change`.
+All tracked tasks are complete and automatic finalization has completed:
+spec sync/archive, scoped commit, upstream push, and publication verification.
 ```
 
 **Output On Pause (Issue Encountered)**
@@ -197,6 +250,10 @@ What would you like to do?
 - Consider every guidance entry; explain any inapplicable or conflicting advice
 - Do not copy runtime context or operation guidance into implementation files or planning artifacts
 - Preserve CLI-controlled blocked/ready/all-done behavior and completion criteria
+- A clean task list transitions directly into automatic archive + scoped Git
+  publication; do not require a second user command
+- Never stage pre-existing unrelated dirt merely because finalization is automatic
+- Never force-push or create tags/releases unless explicitly requested
 
 **Fluid Workflow Integration**
 
