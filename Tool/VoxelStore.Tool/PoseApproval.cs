@@ -88,7 +88,7 @@ internal sealed class PoseApproval
             var matching = approvals.Where(approval =>
                 approval.PoseSetId == group.Key.Id &&
                 approval.PoseProfile == asset.PoseProfile &&
-                approval.Form == asset.Form &&
+                approval.Form == (asset.Kind == "model" ? asset.Classification?.Form : asset.Form) &&
                 approval.Family == group.Key.Family).ToArray();
             if (matching.Length != 1)
                 throw new InvalidDataException(

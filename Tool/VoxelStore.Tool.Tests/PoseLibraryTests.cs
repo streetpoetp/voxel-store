@@ -11,8 +11,17 @@ internal static class PoseLibraryTests
         PoseCompositionSourceTests.Run();
         var grounded = new AssetManifest
         {
-            Id = "fixture.avatar",
-            Kind = "avatar",
+            Version = 5,
+            Id = "model.fixture-actor",
+            Kind = "model",
+            UnitRef = "voxel-store/model/fixture-actor",
+            Classification = new AssetClassification
+            {
+                Domain = "combat",
+                Role = "actor",
+                Morphology = "humanoid",
+                Traits = new()
+            },
             PoseProfile = "avatar.grounded"
         };
         ExpectFailure(() => new PoseLibrary(policy, Array.Empty<PoseSet>())
@@ -25,15 +34,26 @@ internal static class PoseLibraryTests
             "all required grounded families resolve four takes");
         Require(resolved.All(t => t.Loop == policy.LoopFor(t.Family)),
             "pose loop policy remains profile-owned");
-        grounded.Kind = "equipment";
+        grounded.Classification.Role = "equipment";
+        grounded.Classification.Morphology = "item";
         ExpectFailure(() => new PoseLibrary(policy, new[] { generic })
-            .ResolveCandidate(grounded, grounded.Id, Array.Empty<string>()), "incompatible with kind/form");
-        grounded.Kind = "avatar";
+            .ResolveCandidate(grounded, grounded.Id, Array.Empty<string>()), "incompatible with");
+        grounded.Classification.Role = "actor";
+        grounded.Classification.Morphology = "humanoid";
         var equipment = new AssetManifest
         {
-            Id = "fixture.equipment",
-            Kind = "equipment",
-            Form = "axe",
+            Version = 5,
+            Id = "model.fixture-equipment",
+            Kind = "model",
+            UnitRef = "voxel-store/model/fixture-equipment",
+            Classification = new AssetClassification
+            {
+                Domain = "combat",
+                Role = "equipment",
+                Morphology = "item",
+                Form = "axe",
+                Traits = new()
+            },
             PoseProfile = "equipment.heavy"
         };
         var shared = Set(policy, "equipment.heavy", "heavy.shared");
@@ -47,10 +67,10 @@ internal static class PoseLibraryTests
             "exact form specialization wins");
         Require(resolved.Where(t => t.Family != "Swing").All(t => t.Id == shared.Id),
             "other families use applicable shared motion");
-        equipment.Form = "hammer";
+        equipment.Classification.Form = "hammer";
         Require(library.ResolveCandidate(equipment, equipment.Id, Array.Empty<string>()).All(t => t.Id == shared.Id),
             "unrelated form cannot consume specialized motion");
-        equipment.Form = "axe";
+        equipment.Classification.Form = "axe";
         ExpectFailure(() => library.ResolveCandidate(equipment, equipment.Id, new[] { "Hit" }), "Invalid declared pose family");
         var collision = Set(policy, "equipment.heavy", "heavy.collision");
         ExpectFailure(() => new PoseLibrary(policy, new[] { shared, collision }), "Ambiguous pose mapping");
@@ -75,7 +95,19 @@ internal static class PoseLibraryTests
         var optional = Set(policy, "equipment.ranged", "ranged.fixture");
         var bow = new AssetManifest
         {
-            Id = "fixture.bow", Kind = "equipment", Form = "bow", PoseProfile = "equipment.ranged"
+            Version = 5,
+            Id = "model.fixture-bow",
+            Kind = "model",
+            UnitRef = "voxel-store/model/fixture-bow",
+            Classification = new AssetClassification
+            {
+                Domain = "combat",
+                Role = "equipment",
+                Morphology = "item",
+                Form = "bow",
+                Traits = new()
+            },
+            PoseProfile = "equipment.ranged"
         };
         ExpectFailure(() => new PoseLibrary(policy, new[] { optional }).ResolveCandidate(bow, bow.Id, new[] { "Aim" }),
             "Missing reusable pose");
@@ -114,7 +146,7 @@ internal static class PoseLibraryTests
                 PoseSetSha256 = first.PoseSetSha256,
                 PoseFingerprintSha256 = PoseApproval.Fingerprint(first.PoseSetSha256, context.AdaptationContract),
                 PoseProfile = equipment.PoseProfile!,
-                Form = equipment.Form, Family = first.Family,
+                Form = equipment.Classification.Form, Family = first.Family,
                 ProviderRevision = context.ProviderRevision, ProviderWorkflowSha256 = context.ProviderWorkflowSha256,
                 AdaptationContract = context.AdaptationContract, ReviewedAssetId = "fixture.reviewed",
                 CaptureReportSha256 = new string('b', 64), VisualReviewSha256 = new string('c', 64),
@@ -147,10 +179,10 @@ internal static class PoseLibraryTests
         ExpectFailure(() => library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals),
             "Stale or incomplete");
         specialized.Families["Swing"][0].Duration -= 0.1f;
-        equipment.Form = "hammer";
+        equipment.Classification.Form = "hammer";
         ExpectFailure(() => library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals),
             "Missing or ambiguous");
-        equipment.Form = "axe";
+        equipment.Classification.Form = "axe";
         Console.WriteLine("PASS: reusable pose library resolution, channel validation and approval authority");
     }
 

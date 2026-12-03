@@ -34,6 +34,42 @@ if (args.Contains("--grouped-layout-only", StringComparer.Ordinal))
     return;
 }
 
+if (args.Contains("--purpose-policy-only", StringComparer.Ordinal))
+{
+    ModelPurposePolicyTests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--manifest-v5-only", StringComparer.Ordinal))
+{
+    ManifestV5Tests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--style-profile-only", StringComparer.Ordinal))
+{
+    StyleProfileTests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--interface-profile-only", StringComparer.Ordinal))
+{
+    InterfaceProfileTests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--collection-purpose-only", StringComparer.Ordinal))
+{
+    CollectionPurposeSelectorTests.Run();
+    return;
+}
+
+if (args.Contains("--identity-migration-only", StringComparer.Ordinal))
+{
+    IdentityMigrationTests.Run(StoreEngine.FindRoot(null));
+    return;
+}
+
 if (args.Contains("--generated-path-only", StringComparer.Ordinal))
 {
     GeneratedPathContractTests.Run(StoreEngine.FindRoot(null));
@@ -58,9 +94,21 @@ if (args.Contains("--consumer-export-convergence-only", StringComparer.Ordinal))
     return;
 }
 
+if (args.Contains("--consumer-export-identity-migration-only", StringComparer.Ordinal))
+{
+    ConsumerExportTests.RunIdentityMigration();
+    return;
+}
+
 if (args.Contains("--consumer-export-real-only", StringComparer.Ordinal))
 {
     ConsumerExportTests.RunRealStoreIntegration(StoreEngine.FindRoot(null));
+    return;
+}
+
+if (args.Contains("--density-reference-only", StringComparer.Ordinal))
+{
+    RunReferenceDensityEvidenceTests(StoreEngine.FindRoot(null));
     return;
 }
 
@@ -104,9 +152,23 @@ static void RunPoseProfilePolicyTests(string repositoryRoot)
         "catalog contains only the expected legacy and general-model motion profiles");
     foreach (var (id, profile) in policy.Profiles)
     {
-        foreach (string? form in profile.Kind == "equipment" ? profile.Forms.Cast<string?>() : new string?[] { null })
+        foreach (string? form in profile.Forms.Count != 0
+                     ? profile.Forms.Cast<string?>()
+                     : new string?[] { null })
         {
-            var asset = new AssetManifest { Id = "fixture", Kind = profile.Kind, Form = form, PoseProfile = id };
+            var asset = new AssetManifest
+            {
+                Id = "model.fixture",
+                Kind = "model",
+                PoseProfile = id,
+                Classification = new AssetClassification
+                {
+                    Domain = profile.Domain,
+                    Role = profile.Role,
+                    Morphology = profile.Morphologies.Single(),
+                    Form = form
+                }
+            };
             Require(ReferenceEquals(policy.Resolve(asset), profile), "explicit applicable profile resolves");
             foreach (string family in profile.Required.Concat(profile.Optional))
                 _ = policy.LoopFor(family);
@@ -115,13 +177,13 @@ static void RunPoseProfilePolicyTests(string repositoryRoot)
             asset.PoseProfile = "missing.profile";
             ExpectFailure(() => policy.Resolve(asset), "Unknown pose profile");
             asset.PoseProfile = id;
-            asset.Kind = profile.Kind == "avatar" ? "equipment" : "avatar";
-            ExpectFailure(() => policy.Resolve(asset), "incompatible with kind/form");
-            asset.Kind = profile.Kind;
-            if (profile.Kind == "equipment")
+            asset.Classification.Role = "incompatible-role";
+            ExpectFailure(() => policy.Resolve(asset), "incompatible with");
+            asset.Classification.Role = profile.Role;
+            if (profile.Forms.Count != 0)
             {
-                asset.Form = "not-a-supported-form";
-                ExpectFailure(() => policy.Resolve(asset), "incompatible with kind/form");
+                asset.Classification.Form = "not-a-supported-form";
+                ExpectFailure(() => policy.Resolve(asset), "incompatible with");
                 Require(!profile.Allows("Hit") && !profile.Allows("Death") && !profile.Allows("WalkForward"),
                     "equipment does not require or allow irrelevant avatar motion");
             }
@@ -135,7 +197,8 @@ static void RunPoseProfilePolicyTests(string repositoryRoot)
     Require(policy.Profiles["equipment.ranged"].Allows("Aim") &&
         !policy.Profiles["equipment.blade"].Allows("Aim"), "optional families are profile-specific");
 
-    var parsed = ContractYaml.Parse<AssetManifest>("kind: equipment\nform: axe\nposeProfile: equipment.heavy");
+    var parsed = ContractYaml.Parse<AssetManifest>(
+        "kind: model\nposeProfile: equipment.heavy\nclassification:\n  domain: combat\n  role: equipment\n  morphology: item\n  form: axe");
     Require(ReferenceEquals(policy.Resolve(parsed), policy.Profiles["equipment.heavy"]), "manifest parses explicit profile");
     policy.Families["Invalid"] = new PoseFamilyPolicy();
     ExpectFailure(policy.Validate, "explicit loop rule");
@@ -278,6 +341,8 @@ static void RunHandOnlyHumanoidConventionTests(string repositoryRoot)
             repositoryRoot,
             "Assets",
             "Models",
+            "Combat",
+            "Actors",
             "Humanoids",
             modelName);
         AssetManifest manifest = ContractYaml.Load<AssetManifest>(
@@ -341,6 +406,12 @@ static void CopyFile(string sourceRoot, string targetRoot, string relative)
         relative.Replace('/', Path.DirectorySeparatorChar));
     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
     File.Copy(source, target, true);
+}
+
+static void SeedV5Registries(string repositoryRoot, string targetRoot)
+{
+    CopyFile(repositoryRoot, targetRoot, "Store/model-purpose.yaml");
+    CopyFile(repositoryRoot, targetRoot, "Store/interface-profiles.yaml");
 }
 
 static void CopyDirectory(string source, string target)
@@ -927,28 +998,43 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
             Path.Combine(root, "Styles", "low-resolution-voxel.v1"));
 
         string assetRoot = Path.Combine(
-            root, "Assets", "Equipment", "FixtureStaff");
+            root,
+            "Assets",
+            "Models",
+            "Combat",
+            "Equipment",
+            "Items",
+            "FixtureStaff");
         Directory.CreateDirectory(Path.Combine(assetRoot, "Reference", "Parts"));
         Directory.CreateDirectory(Path.Combine(assetRoot, "Source"));
 
         File.WriteAllText(
             Path.Combine(assetRoot, "asset.yaml"),
             """
-            version: 3
-            id: equipment.fixture-staff
-            kind: equipment
+            version: 5
+            id: model.fixture-staff
+            kind: model
             poseProfile: equipment.magical
-            unitRef: voxel-store/equipment/fixture-staff
-            form: staff
-            attachment:
-              capability: Hand
-              side: Any
-              anchor: Mount
+            unitRef: voxel-store/model/fixture-staff
+            classification:
+              domain: combat
+              role: equipment
+              morphology: item
+              form: staff
+              traits: [handheld]
+            interfaces:
+              profile: combat.handheld-item.v1
+              sockets: []
+              anchors:
+                - capability: Hand
+                  side: Any
+                  frame: Mount
             source:
               base: ./Source/FixtureStaff
               palette: ./Source/FixtureStaff.palette.yaml
             style:
               family: low-resolution-voxel.v1
+              profile: combat.dungeon.v1
             """);
         File.WriteAllText(
             Path.Combine(assetRoot, "Reference", "reference.yaml"),
@@ -974,8 +1060,8 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
             EquipmentProfileVoxelSpec());
 
         var engine = new StoreEngine(root, HeroStudioSubmodule(repositoryRoot));
-        engine.SealReference("equipment.fixture-staff");
-        engine.Generate("equipment.fixture-staff");
+        engine.SealReference("model.fixture-staff");
+        engine.Generate("model.fixture-staff");
         Require(
             !Directory.Exists(
                 Path.Combine(
@@ -991,13 +1077,13 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
 
         AssetRecord fixtureStaff =
             engine.DiscoverAssets().Single(
-                asset => asset.Manifest.Id == "equipment.fixture-staff");
+                asset => asset.Manifest.Id == "model.fixture-staff");
         string generatedVox = fixtureStaff.GeneratedVoxPath;
         byte[] currentGeneratedVox =
             File.ReadAllBytes(generatedVox);
         File.Delete(generatedVox);
         ExpectFailure(
-            () => engine.Proof("equipment.fixture-staff"),
+            () => engine.Proof("model.fixture-staff"),
             "run generate before proof");
         File.WriteAllBytes(
             generatedVox,
@@ -1025,7 +1111,7 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
             sourcePath,
             changedSource);
         ExpectFailure(
-            () => engine.Proof("equipment.fixture-staff"),
+            () => engine.Proof("model.fixture-staff"),
             "run generate before proof");
         File.WriteAllText(
             sourcePath,
@@ -1043,7 +1129,7 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
         string staleProofError = "<no exception>";
         try
         {
-            engine.Proof("equipment.fixture-staff");
+            engine.Proof("model.fixture-staff");
         }
         catch (Exception ex)
         {
@@ -1058,8 +1144,8 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
             "proof must reject stale generated output instead of silently regenerating it: " +
             staleProofError);
 
-        engine.Generate("equipment.fixture-staff");
-        engine.Proof("equipment.fixture-staff");
+        engine.Generate("model.fixture-staff");
+        engine.Proof("model.fixture-staff");
         Require(
             Directory.Exists(
                 Path.Combine(
@@ -1072,10 +1158,10 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
                     "Proof",
                     "Parts")),
             "proof must render the canonical standalone and parts evidence after current generation");
-        AcceptFixturePoseReview(engine, root, "equipment.fixture-staff");
-        engine.Seal("equipment.fixture-staff");
+        AcceptFixturePoseReview(engine, root, "model.fixture-staff");
+        engine.Seal("model.fixture-staff");
         AssetStatusSnapshot sealedStatus =
-            engine.AssetStatus("equipment.fixture-staff");
+            engine.AssetStatus("model.fixture-staff");
         Require(
             sealedStatus.Asset.Gates.All(gate => gate.Passed),
             "focused status must pass every asset-owned gate after Generate -> Proof -> review -> Seal on the disposable fixture");
@@ -1091,7 +1177,7 @@ static (string Root, string AssetRoot) PrepareDensityEquipmentFixture(string rep
 
 static void RunReferenceDensityEvidenceTests(string repositoryRoot)
 {
-    const string densityFixtureId = "equipment.fixture-staff";
+    const string densityFixtureId = "model.fixture-staff";
     (string root, string assetRoot) = PrepareDensityEquipmentFixture(repositoryRoot);
     try
     {
@@ -1110,8 +1196,8 @@ static void RunReferenceDensityEvidenceTests(string repositoryRoot)
         File.WriteAllText(
             manifestPath,
             legacyManifest.Replace(
-                "form: staff",
-                "form: staff\ndensity: reference-driven",
+                "traits: [handheld]",
+                "traits: [handheld]\ndensity: reference-driven",
                 StringComparison.Ordinal));
 
         Directory.CreateDirectory(densityRoot);
@@ -2687,7 +2773,7 @@ static void RunReferenceV3PublicationTests(string sourceRoot)
 
 static void RunV3DensityBoundaryTests(string sourceRoot)
 {
-    const string densityFixtureId = "equipment.fixture-staff";
+    const string densityFixtureId = "model.fixture-staff";
     (string root, string assetRoot) = PrepareDensityEquipmentFixture(sourceRoot);
     try
     {
@@ -2695,8 +2781,8 @@ static void RunV3DensityBoundaryTests(string sourceRoot)
         File.WriteAllText(
             manifestPath,
             File.ReadAllText(manifestPath).Replace(
-                "form: staff",
-                "form: staff\ndensity: reference-driven",
+                "traits: [handheld]",
+                "traits: [handheld]\ndensity: reference-driven",
                 StringComparison.Ordinal));
 
         string densityRoot = Path.Combine(assetRoot, "Density");
@@ -3643,18 +3729,17 @@ static void RunPreviewPlanTests(string repositoryRoot)
         engine.LastEvaluationCompileCount == 1,
         "standalone candidate planning must compile one equivalent candidate/composition key once per operation");
 
-    PreviewPlan legacyAttachment = engine.BuildPreviewPlan(
-        new[] { "equipment.sword-02" });
+    PreviewPlan migratedAttachment = engine.BuildPreviewPlan(
+        new[] { "model.sword-02" });
     Require(
-        legacyAttachment.Units.Any(
-            unit => unit.Id == "equipment.sword-02") &&
-        legacyAttachment.Units.Count == 2 &&
-        legacyAttachment.Units.Any(
+        migratedAttachment.Units.Any(
+            unit => unit.Id == "model.sword-02") &&
+        migratedAttachment.Units.Count == 2 &&
+        migratedAttachment.Units.Any(
             unit =>
-                unit.Id != "equipment.sword-02" &&
-                (unit.Kind == "avatar" ||
-                 unit.Kind == "model")),
-        "attachable equipment candidate planning must include exactly one deterministic compatible parent");
+                unit.Id != "model.sword-02" &&
+                unit.Kind == "model"),
+        "attachable model candidate planning must include exactly one deterministic compatible parent");
 
     var generalParent = new AssetHealth
     {
@@ -3783,12 +3868,16 @@ static void RunPreviewPlanTests(string repositoryRoot)
                 repositoryRoot,
                 "Assets",
                 "Models",
+                "City",
+                "Buildings",
                 "Structures",
                 "BrickTownhouse01"),
             Path.Combine(
                 focusedRoot,
                 "Assets",
                 "Models",
+                "City",
+                "Buildings",
                 "Structures",
                 "BrickTownhouse01"));
 
@@ -3878,12 +3967,18 @@ static void RunPreviewPlanTests(string repositoryRoot)
             Path.Combine(
                 repositoryRoot,
                 "Assets",
+                "Models",
+                "Combat",
                 "Equipment",
+                "Items",
                 "Sword02"),
             Path.Combine(
                 missingPeerRoot,
                 "Assets",
+                "Models",
+                "Combat",
                 "Equipment",
+                "Items",
                 "Sword02"));
 
         var missingPeerEngine = new StoreEngine(
@@ -3893,7 +3988,7 @@ static void RunPreviewPlanTests(string repositoryRoot)
         try
         {
             _ = missingPeerEngine.BuildPreviewPlan(
-                new[] { "equipment.sword-02" });
+                new[] { "model.sword-02" });
         }
         catch (InvalidDataException ex)
         {
@@ -3919,25 +4014,38 @@ static void RunPreviewPlanTests(string repositoryRoot)
             Path.Combine(repositoryRoot, "Store", "pose-profiles.yaml"),
             Path.Combine(syntheticRoot, "Store", "pose-profiles.yaml"));
 
-        AssetRecord Synthetic(string id, string kind, string unitRef) =>
+        AssetRecord Synthetic(
+            string id,
+            string role,
+            string morphology,
+            string unitRef,
+            string poseProfile) =>
             new(
                 new AssetManifest
                 {
-                    Version = 2,
+                    Version = 5,
                     Id = id,
-                    Kind = kind,
-                    Form = kind == "equipment" ? "sword" : null,
-                    PoseProfile =
-                        kind == "avatar"
-                            ? "avatar.grounded"
-                            : "equipment.blade",
+                    Kind = "model",
+                    PoseProfile = poseProfile,
                     UnitRef = unitRef,
+                    Classification = new AssetClassification
+                    {
+                        Domain = "combat",
+                        Role = role,
+                        Morphology = morphology,
+                        Form = role == "equipment" ? "sword" : null
+                    },
+                    Interfaces = new AssetInterfaces(),
                     Source = new AssetSource
                     {
                         Base = "./Source/" + id,
                         Palette = "./Source/" + id + ".palette.yaml"
                     },
-                    Style = new AssetStyle { Family = "fixture.style" }
+                    Style = new AssetStyle
+                    {
+                        Family = "fixture.style",
+                        Profile = "combat.dungeon.v1"
+                    }
                 },
                 Path.Combine(syntheticRoot, "Assets", id, "asset.yaml"),
                 Path.Combine(syntheticRoot, "Assets", id),
@@ -3946,28 +4054,43 @@ static void RunPreviewPlanTests(string repositoryRoot)
                 Path.Combine(syntheticRoot, "Assets", id, "Reference"),
                 Path.Combine(syntheticRoot, "Assets", id, "Proof"));
 
-        AssetRecord avatar = Synthetic("b.avatar", "avatar", "voxel-store/avatar/fixture-avatar/b");
-        AssetRecord equipment = Synthetic("a.equipment", "equipment", "fixture/equipment/a");
-        AssetRecord unpublished = Synthetic("z.unpublished", "equipment", "fixture/equipment/z");
+        AssetRecord holder = Synthetic(
+            "model.b-holder",
+            "actor",
+            "humanoid",
+            "voxel-store/model/b-holder",
+            "avatar.grounded");
+        AssetRecord item = Synthetic(
+            "model.a-item",
+            "equipment",
+            "item",
+            "voxel-store/model/a-item",
+            "equipment.blade");
+        AssetRecord unpublished = Synthetic(
+            "model.z-unpublished",
+            "equipment",
+            "item",
+            "voxel-store/model/z-unpublished",
+            "equipment.blade");
         var syntheticSnapshot = new StoreSnapshot
         {
             Assets = new List<AssetHealth>
             {
                 new()
                 {
-                    Id = avatar.Manifest.Id,
-                    Kind = avatar.Manifest.Kind,
-                    UnitRef = avatar.Manifest.UnitRef,
-                    PoseProfile = avatar.Manifest.PoseProfile,
+                    Id = holder.Manifest.Id,
+                    Kind = holder.Manifest.Kind,
+                    UnitRef = holder.Manifest.UnitRef,
+                    PoseProfile = holder.Manifest.PoseProfile,
                     Published = true,
                     RequiredPoses = { "Idle" }
                 },
                 new()
                 {
-                    Id = equipment.Manifest.Id,
-                    Kind = equipment.Manifest.Kind,
-                    UnitRef = equipment.Manifest.UnitRef,
-                    PoseProfile = equipment.Manifest.PoseProfile,
+                    Id = item.Manifest.Id,
+                    Kind = item.Manifest.Kind,
+                    UnitRef = item.Manifest.UnitRef,
+                    PoseProfile = item.Manifest.PoseProfile,
                     Published = true,
                     RequiredPoses = { "Idle" }
                 },
@@ -3984,11 +4107,13 @@ static void RunPreviewPlanTests(string repositoryRoot)
         };
         PreviewPlan synthetic = StoreEngine.CreatePreviewPlan(
             syntheticRoot,
-            new[] { unpublished, avatar, equipment },
+            new[] { unpublished, holder, item },
             syntheticSnapshot);
         Require(
-            synthetic.Units.Select(x => x.Id).SequenceEqual(new[] { "b.avatar", "a.equipment" }, StringComparer.Ordinal),
-            "synthetic preview plan must include both published kinds, exclude unpublished assets, and sort by kind then id");
+            synthetic.Units.Select(x => x.Id).SequenceEqual(
+                new[] { "model.a-item", "model.b-holder" },
+                StringComparer.Ordinal),
+            "synthetic preview plan must include published models, exclude unpublished assets, and sort deterministically");
     }
     finally
     {
@@ -4286,16 +4411,29 @@ static AssetManifest EquipmentManifest(
     string anchor = "Mount") =>
     new()
     {
-        Version = 3,
-        Id = "fixture.equipment.contract",
-        Kind = "equipment",
-        UnitRef = "fixture/equipment/contract",
-        Form = "sword",
-        Attachment = new AssetAttachment
+        Version = 5,
+        Id = "model.fixture-equipment-contract",
+        Kind = "model",
+        UnitRef = "voxel-store/model/fixture-equipment-contract",
+        Classification = new AssetClassification
         {
-            Capability = capability,
-            Side = side,
-            Anchor = anchor
+            Domain = "combat",
+            Role = "equipment",
+            Morphology = "item",
+            Form = "sword",
+            Traits = new()
+        },
+        Interfaces = new AssetInterfaces
+        {
+            Anchors =
+            {
+                new AssetInterface
+                {
+                    Capability = capability,
+                    Side = side,
+                    Frame = anchor
+                }
+            }
         },
         Source = new AssetSource
         {
@@ -4304,7 +4442,8 @@ static AssetManifest EquipmentManifest(
         },
         Style = new AssetStyle
         {
-            Family = "low-resolution-voxel.v1"
+            Family = "low-resolution-voxel.v1",
+            Profile = "combat.dungeon.v1"
         }
     };
 
@@ -4313,19 +4452,19 @@ StoreEngine.ValidateManifestShape(
     "fixture/asset.yaml");
 ExpectFailure(
     () => StoreEngine.ValidateManifestShape(
-        EquipmentManifest(capability: "SwordSlot"),
+        EquipmentManifest(capability: ""),
+        "fixture/asset.yaml"),
+    "capability/frame are required");
+ExpectFailure(
+    () => StoreEngine.ValidateManifestShape(
+        EquipmentManifest(side: "Diagonal"),
         "fixture/asset.yaml"),
     "unsupported");
 ExpectFailure(
     () => StoreEngine.ValidateManifestShape(
-        EquipmentManifest(side: "Center"),
+        EquipmentManifest(anchor: ""),
         "fixture/asset.yaml"),
-    "unsupported");
-ExpectFailure(
-    () => StoreEngine.ValidateManifestShape(
-        EquipmentManifest(anchor: "Grip"),
-        "fixture/asset.yaml"),
-    "must be 'Mount'");
+    "capability/frame are required");
 
 
 var highDensityPart = new Hero.Voxel.Tool.CompiledPart(
@@ -4362,6 +4501,13 @@ Require(
     !StoreEngine.IsEquipmentCompositionFrameValid(highDensityEquipment with { VoxelsPerUnit = 0 }),
     "equipment with non-positive VPU must remain compatibility-ineligible");
 
+var handheldPlacement = new AssetAttachment
+{
+    Capability = "Hand",
+    Side = "Any",
+    Anchor = "Mount"
+};
+
 ExpectFailure(
     () => StoreEngine.ValidateEquipmentCompositionFrame(
         highDensityEquipment with
@@ -4375,7 +4521,7 @@ ExpectFailure(
                         new Hero.Voxel.Tool.Int3(1, 0, 0)))
             }
         },
-        EquipmentManifest().Attachment!),
+        handheldPlacement),
     "must coincide");
 
 StoreEngine.ValidateEquipmentCompositionFrame(
@@ -4385,7 +4531,7 @@ StoreEngine.ValidateEquipmentCompositionFrame(
             .Where(x => x.Name != "Death")
             .ToArray()
     },
-    EquipmentManifest().Attachment!);
+    handheldPlacement);
 
 var equipmentWithReferenceTarget =
     highDensityEquipment with
@@ -4402,7 +4548,7 @@ var equipmentWithReferenceTarget =
     };
 StoreEngine.ValidateEquipmentCompositionFrame(
     equipmentWithReferenceTarget,
-    EquipmentManifest().Attachment!);
+    handheldPlacement);
 Require(
     ModelFoundation.ResolveInterfaces(
             EquipmentManifest(),
@@ -4460,7 +4606,7 @@ ExpectFailure(
                         new Hero.Voxel.Tool.Int3(0, 2, 0)))
             }
         },
-        EquipmentManifest().Attachment!),
+        handheldPlacement),
     "socket names must be unique");
 
 
@@ -4482,7 +4628,7 @@ var variantEquipment = highDensityEquipment with
 };
 StoreEngine.ValidateEquipmentCompositionFrame(
     variantEquipment,
-    EquipmentManifest().Attachment!);
+    handheldPlacement);
 Require(
     StoreEngine.ResolvePoseName(
         variantEquipment,
@@ -4528,7 +4674,7 @@ StoreEngine.ValidateEquipmentCompositionFrame(
             "Staff",
             extraClips: new[] { ("Death.V2", true) })
     },
-    EquipmentManifest().Attachment!);
+    handheldPlacement);
 
 var translatedEquipmentClips =
     RequiredSemanticClips("Staff").ToArray();
@@ -4567,7 +4713,7 @@ var translatedEquipment = highDensityEquipment with
 };
 StoreEngine.ValidateEquipmentCompositionFrame(
     translatedEquipment,
-    EquipmentManifest().Attachment!);
+    handheldPlacement);
 
 
 var bodyPart = new Hero.Voxel.Tool.CompiledPart(
@@ -4802,10 +4948,23 @@ var multiSlotBody = rigidBody with
 };
 StoreEngine.ValidateRigidBodyAvatar(multiSlotBody);
 
+var leftHandPlacement = new AssetAttachment
+{
+    Capability = "Hand",
+    Side = "Left",
+    Anchor = "Mount"
+};
+var rightHandPlacement = new AssetAttachment
+{
+    Capability = "Hand",
+    Side = "Right",
+    Anchor = "Mount"
+};
+
 Require(
     StoreEngine.ResolveCompatibleSlotNames(
             multiSlotBody,
-            EquipmentManifest().Attachment!,
+            handheldPlacement,
             3)
         .SequenceEqual(
             new[]
@@ -4820,7 +4979,7 @@ Require(
 Require(
     StoreEngine.ResolveCompatibleSlotNames(
             multiSlotBody,
-            EquipmentManifest(side: "Left").Attachment!,
+            leftHandPlacement,
             2)
         .SequenceEqual(
             new[]
@@ -4834,7 +4993,7 @@ Require(
 ExpectFailure(
     () => StoreEngine.ResolveCompatibleSlotNames(
         multiSlotBody,
-        EquipmentManifest(side: "Left").Attachment!,
+        leftHandPlacement,
         3),
     "Insufficient body slot capacity");
 
@@ -4853,7 +5012,7 @@ ExpectFailure(
 ExpectFailure(
     () => StoreEngine.ResolveCompatibleSlotNames(
         multiSlotBody,
-        EquipmentManifest(side: "Right").Attachment!,
+        rightHandPlacement,
         2),
     "available=1");
 
@@ -5094,20 +5253,37 @@ ExpectFailure(
 string invalidPathRoot = TempRoot();
 try
 {
-    string assetDir = Path.Combine(invalidPathRoot, "Assets", "Avatars", "BadPath");
+    SeedV5Registries(repositoryRoot, invalidPathRoot);
+    string assetDir = Path.Combine(
+        invalidPathRoot,
+        "Assets",
+        "Models",
+        "Combat",
+        "Actors",
+        "Humanoids",
+        "BadPath");
     Directory.CreateDirectory(assetDir);
     File.WriteAllText(
         Path.Combine(assetDir, "asset.yaml"),
         """
-        version: 3
-        id: avatar.bad-path
-        kind: avatar
-        unitRef: voxel-store/avatar/bad-path
+        version: 5
+        id: model.bad-path
+        kind: model
+        unitRef: voxel-store/model/bad-path
+        classification:
+          domain: combat
+          role: actor
+          morphology: humanoid
+          traits: []
+        interfaces:
+          sockets: []
+          anchors: []
         source:
           base: ./Source/BadPath
-          palette: ../../../../outside.palette.yaml
+          palette: ../../../../../../../outside.palette.yaml
         style:
           family: low-resolution-voxel.v1
+          profile: combat.dungeon.v1
         """);
     ExpectFailure(
         () => new StoreEngine(invalidPathRoot).DiscoverAssets(),
@@ -5121,24 +5297,41 @@ finally
 string invalidKindRoot = TempRoot();
 try
 {
-    string assetDir = Path.Combine(invalidKindRoot, "Assets", "Avatars", "BadKind");
+    SeedV5Registries(repositoryRoot, invalidKindRoot);
+    string assetDir = Path.Combine(
+        invalidKindRoot,
+        "Assets",
+        "Models",
+        "Combat",
+        "Actors",
+        "Humanoids",
+        "BadKind");
     Directory.CreateDirectory(assetDir);
     File.WriteAllText(
         Path.Combine(assetDir, "asset.yaml"),
         """
-        version: 3
-        id: avatar.bad-kind
+        version: 5
+        id: model.bad-kind
         kind: weapon
-        unitRef: voxel-store/avatar/bad-kind
+        unitRef: voxel-store/model/bad-kind
+        classification:
+          domain: combat
+          role: actor
+          morphology: humanoid
+          traits: []
+        interfaces:
+          sockets: []
+          anchors: []
         source:
           base: ./Source/BadKind
           palette: ./Source/BadKind.palette.yaml
         style:
           family: low-resolution-voxel.v1
+          profile: combat.dungeon.v1
         """);
     ExpectFailure(
         () => new StoreEngine(invalidKindRoot).DiscoverAssets(),
-        "Unsupported asset kind");
+        "kind must be 'model'");
 }
 finally
 {
@@ -5148,20 +5341,37 @@ finally
 string legacyNamespaceRoot = TempRoot();
 try
 {
-    string assetDir = Path.Combine(legacyNamespaceRoot, "Assets", "Avatars", "Wraith01");
+    SeedV5Registries(repositoryRoot, legacyNamespaceRoot);
+    string assetDir = Path.Combine(
+        legacyNamespaceRoot,
+        "Assets",
+        "Models",
+        "Combat",
+        "Actors",
+        "Humanoids",
+        "Wraith01");
     Directory.CreateDirectory(assetDir);
     File.WriteAllText(
         Path.Combine(assetDir, "asset.yaml"),
         """
-        version: 3
-        id: dungeon.avatar.fixture-avatar
-        kind: avatar
-        unitRef: voxel-store/avatar/dungeon/fixture-avatar
+        version: 5
+        id: model.combat.wraith-01
+        kind: model
+        unitRef: voxel-store/model/combat/wraith-01
+        classification:
+          domain: combat
+          role: actor
+          morphology: humanoid
+          traits: []
+        interfaces:
+          sockets: []
+          anchors: []
         source:
           base: ./Source/Wraith01
           palette: ./Source/Wraith01.palette.yaml
         style:
           family: low-resolution-voxel.v1
+          profile: combat.dungeon.v1
         """);
     ExpectFailure(
         () => new StoreEngine(legacyNamespaceRoot).DiscoverAssets(),
@@ -5175,20 +5385,37 @@ finally
 string sourceNameMismatchRoot = TempRoot();
 try
 {
-    string assetDir = Path.Combine(sourceNameMismatchRoot, "Assets", "Avatars", "Wraith01");
+    SeedV5Registries(repositoryRoot, sourceNameMismatchRoot);
+    string assetDir = Path.Combine(
+        sourceNameMismatchRoot,
+        "Assets",
+        "Models",
+        "Combat",
+        "Actors",
+        "Humanoids",
+        "Wraith01");
     Directory.CreateDirectory(assetDir);
     File.WriteAllText(
         Path.Combine(assetDir, "asset.yaml"),
         """
-        version: 3
-        id: avatar.wraith-01
-        kind: avatar
-        unitRef: voxel-store/avatar/wraith-01
+        version: 5
+        id: model.wraith-01
+        kind: model
+        unitRef: voxel-store/model/wraith-01
+        classification:
+          domain: combat
+          role: actor
+          morphology: humanoid
+          traits: []
+        interfaces:
+          sockets: []
+          anchors: []
         source:
           base: ./Source/Ghoul01
           palette: ./Source/Wraith01.palette.yaml
         style:
           family: low-resolution-voxel.v1
+          profile: combat.dungeon.v1
         """);
     ExpectFailure(
         () => new StoreEngine(sourceNameMismatchRoot).DiscoverAssets(),
@@ -5202,24 +5429,41 @@ finally
 string catalogKindMismatchRoot = TempRoot();
 try
 {
-    string assetDir = Path.Combine(catalogKindMismatchRoot, "Assets", "Equipment", "Wraith01");
+    SeedV5Registries(repositoryRoot, catalogKindMismatchRoot);
+    string assetDir = Path.Combine(
+        catalogKindMismatchRoot,
+        "Assets",
+        "Models",
+        "City",
+        "Buildings",
+        "Structures",
+        "Wraith01");
     Directory.CreateDirectory(assetDir);
     File.WriteAllText(
         Path.Combine(assetDir, "asset.yaml"),
         """
-        version: 3
-        id: avatar.wraith-01
-        kind: avatar
-        unitRef: voxel-store/avatar/wraith-01
+        version: 5
+        id: model.wraith-01
+        kind: model
+        unitRef: voxel-store/model/wraith-01
+        classification:
+          domain: combat
+          role: actor
+          morphology: humanoid
+          traits: []
+        interfaces:
+          sockets: []
+          anchors: []
         source:
           base: ./Source/Wraith01
           palette: ./Source/Wraith01.palette.yaml
         style:
           family: low-resolution-voxel.v1
+          profile: combat.dungeon.v1
         """);
     ExpectFailure(
         () => new StoreEngine(catalogKindMismatchRoot).DiscoverAssets(),
-        "does not match catalog");
+        "repository path");
 }
 finally
 {
@@ -5229,29 +5473,46 @@ finally
 string numericSeparatorRoot = TempRoot();
 try
 {
-    string assetDir = Path.Combine(numericSeparatorRoot, "Assets", "Equipment", "Rifle02");
+    SeedV5Registries(repositoryRoot, numericSeparatorRoot);
+    string assetDir = Path.Combine(
+        numericSeparatorRoot,
+        "Assets",
+        "Models",
+        "Combat",
+        "Equipment",
+        "Items",
+        "Rifle02");
     Directory.CreateDirectory(assetDir);
     File.WriteAllText(
         Path.Combine(assetDir, "asset.yaml"),
         """
-        version: 3
-        id: equipment.rifle.02
-        kind: equipment
-        unitRef: voxel-store/equipment/rifle.02
-        form: rifle
-        attachment:
-          capability: Hand
-          side: Any
-          anchor: Mount
+        version: 5
+        id: model.rifle.02
+        kind: model
+        unitRef: voxel-store/model/rifle.02
+        classification:
+          domain: combat
+          role: equipment
+          morphology: item
+          form: rifle
+          traits: [handheld]
+        interfaces:
+          profile: combat.handheld-item.v1
+          sockets: []
+          anchors:
+            - capability: Hand
+              side: Any
+              frame: Mount
         source:
           base: ./Source/Rifle02
           palette: ./Source/Rifle02.palette.yaml
         style:
           family: low-resolution-voxel.v1
+          profile: combat.dungeon.v1
         """);
     ExpectFailure(
         () => new StoreEngine(numericSeparatorRoot).DiscoverAssets(),
-        "expected id='equipment.rifle-02'");
+        "expected id='model.rifle-02'");
 }
 finally
 {
@@ -5261,29 +5522,46 @@ finally
 string unitRefMismatchRoot = TempRoot();
 try
 {
-    string assetDir = Path.Combine(unitRefMismatchRoot, "Assets", "Equipment", "Rifle02");
+    SeedV5Registries(repositoryRoot, unitRefMismatchRoot);
+    string assetDir = Path.Combine(
+        unitRefMismatchRoot,
+        "Assets",
+        "Models",
+        "Combat",
+        "Equipment",
+        "Items",
+        "Rifle02");
     Directory.CreateDirectory(assetDir);
     File.WriteAllText(
         Path.Combine(assetDir, "asset.yaml"),
         """
-        version: 3
-        id: equipment.rifle-02
-        kind: equipment
-        unitRef: voxel-store/equipment/rifle-two
-        form: rifle
-        attachment:
-          capability: Hand
-          side: Any
-          anchor: Mount
+        version: 5
+        id: model.rifle-02
+        kind: model
+        unitRef: voxel-store/model/rifle-two
+        classification:
+          domain: combat
+          role: equipment
+          morphology: item
+          form: rifle
+          traits: [handheld]
+        interfaces:
+          profile: combat.handheld-item.v1
+          sockets: []
+          anchors:
+            - capability: Hand
+              side: Any
+              frame: Mount
         source:
           base: ./Source/Rifle02
           palette: ./Source/Rifle02.palette.yaml
         style:
           family: low-resolution-voxel.v1
+          profile: combat.dungeon.v1
         """);
     ExpectFailure(
         () => new StoreEngine(unitRefMismatchRoot).DiscoverAssets(),
-        "expected id='equipment.rifle-02' unitRef='voxel-store/equipment/rifle-02'");
+        "expected id='model.rifle-02' unitRef='voxel-store/model/rifle-02'");
 }
 finally
 {
@@ -5323,14 +5601,56 @@ try
         Path.Combine(repositoryRoot, "Styles"),
         Path.Combine(coldStartRoot, "Styles"));
     CopyDirectory(
-        Path.Combine(repositoryRoot, "Assets", "Avatars", "FoundationGuard01"),
-        Path.Combine(coldStartRoot, "Assets", "Avatars", "FoundationGuard01"));
+        Path.Combine(
+            repositoryRoot,
+            "Assets",
+            "Models",
+            "Combat",
+            "Actors",
+            "Humanoids",
+            "FoundationGuard01"),
+        Path.Combine(
+            coldStartRoot,
+            "Assets",
+            "Models",
+            "Combat",
+            "Actors",
+            "Humanoids",
+            "FoundationGuard01"));
     CopyDirectory(
-        Path.Combine(repositoryRoot, "Assets", "Equipment", "Sword02"),
-        Path.Combine(coldStartRoot, "Assets", "Equipment", "Sword02"));
+        Path.Combine(
+            repositoryRoot,
+            "Assets",
+            "Models",
+            "Combat",
+            "Equipment",
+            "Items",
+            "Sword02"),
+        Path.Combine(
+            coldStartRoot,
+            "Assets",
+            "Models",
+            "Combat",
+            "Equipment",
+            "Items",
+            "Sword02"));
     CopyDirectory(
-        Path.Combine(repositoryRoot, "Assets", "Equipment", "Dagger02"),
-        Path.Combine(coldStartRoot, "Assets", "Equipment", "Dagger02"));
+        Path.Combine(
+            repositoryRoot,
+            "Assets",
+            "Models",
+            "Combat",
+            "Equipment",
+            "Items",
+            "Dagger02"),
+        Path.Combine(
+            coldStartRoot,
+            "Assets",
+            "Models",
+            "Combat",
+            "Equipment",
+            "Items",
+            "Dagger02"));
     RestoreLegacyFixtureInlineAnimations(
         Path.Combine(coldStartRoot, "Assets"));
     StripPoseManagedProof(Path.Combine(coldStartRoot, "Assets"));
@@ -5339,19 +5659,22 @@ try
 IReadOnlyList<AssetRecord> assets = coldStartEngine.DiscoverAssets();
 Require(
     assets.Count == 3 &&
-    assets.Count(x => x.Manifest.Kind == "avatar") == 1 &&
-    assets.Count(x => x.Manifest.Kind == "equipment") == 2 &&
-    assets.Where(x => x.Manifest.Kind == "equipment")
+    assets.Count(x =>
+        x.Manifest.Classification?.Role == "actor") == 1 &&
+    assets.Count(x =>
+        x.Manifest.Classification?.Role == "equipment") == 2 &&
+    assets.Where(x =>
+            x.Manifest.Classification?.Role == "equipment")
         .Select(x => x.Manifest.Id)
         .OrderBy(x => x, StringComparer.Ordinal)
         .SequenceEqual(
             new[]
             {
-                "equipment.dagger-02",
-                "equipment.sword-02"
+                "model.dagger-02",
+                "model.sword-02"
             },
             StringComparer.Ordinal),
-    "isolated cold-start proof baseline must contain one avatar plus exactly Sword02 and Dagger02");
+    "isolated cold-start proof baseline must contain one combat actor plus exactly Sword02 and Dagger02");
 Require(
     assets.Select(x => x.Manifest.Id)
         .Distinct(StringComparer.Ordinal).Count() == assets.Count,
@@ -5414,26 +5737,29 @@ SetFixtureStorePolicyVersion(coldStartRoot, 3);
 string compatibilityFixtureRoot = Path.Combine(
     coldStartRoot,
     "Assets",
-    "Avatars",
+    "Models",
+    "Combat",
+    "Actors",
+    "Humanoids",
     "FoundationGuard01",
     "Proof",
     "Compatibility");
 string copiedSwordCompatibility = Path.Combine(
     compatibilityFixtureRoot,
-    "equipment.sword-02.json");
+    "model.sword-02.json");
 string copiedDaggerCompatibility = Path.Combine(
     compatibilityFixtureRoot,
-    "equipment.dagger-02.json");
+    "model.dagger-02.json");
 File.WriteAllText(
     copiedSwordCompatibility,
     File.ReadAllText(copiedSwordCompatibility).Replace(
-        "profile-independent-motion-pairs.v5",
+        "generic-interface-pairs.v2",
         "model-socket-reference-semantic-phase.v2",
         StringComparison.Ordinal));
 File.WriteAllText(
     copiedDaggerCompatibility,
     File.ReadAllText(copiedDaggerCompatibility).Replace(
-        "profile-independent-motion-pairs.v5",
+        "generic-interface-pairs.v2",
         "model-socket-animated-mount.v1",
         StringComparison.Ordinal));
 
@@ -5444,17 +5770,17 @@ string obsoleteCompatibilitySummary =
         "; ",
         obsoleteCompatibility.Assets
             .Where(x =>
-                x.Id == "avatar.foundation-guard-01" ||
-                x.Id == "equipment.sword-02" ||
-                x.Id == "equipment.dagger-02")
+                x.Id == "model.foundation-guard-01" ||
+                x.Id == "model.sword-02" ||
+                x.Id == "model.dagger-02")
             .Select(x =>
                 $"{x.Id}: published={x.Published}, base={x.BasePublished}, failed={x.FailedGate}"));
 Require(
     obsoleteCompatibility.Assets
         .Where(x =>
-            x.Id == "avatar.foundation-guard-01" ||
-            x.Id == "equipment.sword-02" ||
-            x.Id == "equipment.dagger-02")
+            x.Id == "model.foundation-guard-01" ||
+            x.Id == "model.sword-02" ||
+            x.Id == "model.dagger-02")
         .All(x => !x.Published && x.FailedGate == "compatibility"),
     "retired tracked compatibility evidence must fail the affected publication gate before regeneration: " +
     obsoleteCompatibilitySummary);
@@ -5473,8 +5799,16 @@ Require(
     "two-weapon cold-start proof baseline must remain intentionally incomplete");
 Require(
     first.CoverageGaps.Count == 8 &&
-    first.CoverageGaps.All(x => x.Required && x.Kind == "equipment"),
-    "two-weapon cold-start proof baseline must expose exactly eight required equipment gaps");
+    first.CoverageGaps.All(x =>
+        x.Required &&
+        x.Selector?.Kind == "model" &&
+        x.Selector?.Domain == "combat" &&
+        x.Selector?.Role == "equipment"),
+    "two-weapon cold-start proof baseline must expose exactly eight required equipment gaps; actual=" +
+    string.Join(
+        "; ",
+        first.CoverageGaps.Select(x =>
+            $"{x.Id}: kind={x.Kind}, form={x.Form}, matched={x.MatchedCount}/{x.Minimum}, selector={x.Selector?.Domain}/{x.Selector?.Role}/{x.Selector?.Morphology}")));
 Require(
     first.NextJob?.Priority == "required-coverage" &&
     first.NextJob.Target == "foundation.equipment.axe" &&
@@ -5493,7 +5827,8 @@ Require(
         x.Phase >= 0f && x.Phase <= 1f),
     "Sword02 and Dagger02 must pass every independently planned body/equipment sample on both Hand slots");
 AssetRecord coldAvatar =
-    assets.Single(x => x.Manifest.Kind == "avatar");
+    assets.Single(x =>
+        x.Manifest.Classification?.Role == "actor");
 PoseProfilePolicy coldPosePolicy =
     PoseProfilePolicy.Load(coldStartRoot);
 var coldPoseWorkflow = new PoseWorkflow(
@@ -5505,7 +5840,8 @@ Hero.Voxel.Tool.VoxelCompilation coldAvatarCompilation =
         coldPosePolicy,
         allowProvisional: false).Compilation;
 var expectedCompatibilityCounts =
-    assets.Where(x => x.Manifest.Kind == "equipment")
+    assets.Where(x =>
+            x.Manifest.Classification?.Role == "equipment")
         .ToDictionary(
             x => x.Manifest.Id,
             x =>
@@ -5515,9 +5851,10 @@ var expectedCompatibilityCounts =
                         x,
                         coldPosePolicy,
                         allowProvisional: false).Compilation;
-                return StoreEngine.BuildCompatibilitySamples(
-                    coldAvatarCompilation,
-                    equipmentCompilation).Count * 2;
+                return 2 * (
+                    1 +
+                    coldAvatarCompilation.Animations.Count +
+                    equipmentCompilation.Animations.Count);
             },
             StringComparer.Ordinal);Require(
     first.Compatibility.Count == expectedCompatibilityCounts.Values.Sum() &&
@@ -5551,7 +5888,7 @@ try
         formGap.CoverageGaps.Single(x => x.Id == "foundation.equipment.sword");
     Require(
         formGap.CoverageGaps.Count == 9 &&
-        swordFormGap.Form == "sword-missing" &&
+        swordFormGap.Selector?.Form == "sword-missing" &&
         formGap.NextJob?.Target == "foundation.equipment.sword",
         "coverage must match reusable physical form exactly");
 }
@@ -5561,9 +5898,9 @@ finally
 }
 
 string compatibilityEvidence = Path.Combine(
-    assets.Single(x => x.Manifest.Kind == "avatar").ProofDirectory,
+    coldAvatar.ProofDirectory,
     "Compatibility",
-    "equipment.sword-02.json");
+    "model.sword-02.json");
 using (JsonDocument evidence =
        JsonDocument.Parse(File.ReadAllText(compatibilityEvidence)))
 {
@@ -5572,41 +5909,43 @@ using (JsonDocument evidence =
     JsonElement inputs = evidence.RootElement.GetProperty("inputs");
     Require(
         evidence.RootElement.GetProperty("convention").GetString() ==
-            "profile-independent-motion-pairs.v5" &&
+            "generic-interface-pairs.v2" &&
+        evidence.RootElement.GetProperty(
+            "partReferenceContractSha256").GetString()!.Length == 64 &&
         provider.GetProperty("heroStudioRevision").GetString() ==
             resolution.Lock.HeroStudioRevision &&
         provider.GetProperty("workflowSha256").GetString() ==
             resolution.Lock.WorkflowSha256 &&
-        inputs.GetProperty("avatarSourceSha256").GetString()!.Length == 64 &&
-        inputs.GetProperty("avatarPaletteSha256").GetString()!.Length == 64 &&
-        inputs.GetProperty("equipmentSourceSha256").GetString()!.Length == 64 &&
-        inputs.GetProperty("equipmentPaletteSha256").GetString()!.Length == 64 &&
-        inputs.GetProperty("avatarManifestSha256").GetString()!.Length == 64 &&
-        inputs.GetProperty("equipmentManifestSha256").GetString()!.Length == 64 &&
-        inputs.GetProperty("avatarPoseAuthoritySha256").GetString()!.Length == 64 &&
-        inputs.GetProperty("equipmentPoseAuthoritySha256").GetString()!.Length == 64 &&
-        evidence.RootElement.GetProperty("profiles").GetProperty("avatar").GetString() == "avatar.grounded" &&
-        evidence.RootElement.GetProperty("profiles").GetProperty("equipment").GetString() == "equipment.blade" &&
+        inputs.GetProperty("parentSourceSha256").GetString()!.Length == 64 &&
+        inputs.GetProperty("parentPaletteSha256").GetString()!.Length == 64 &&
+        inputs.GetProperty("childSourceSha256").GetString()!.Length == 64 &&
+        inputs.GetProperty("childPaletteSha256").GetString()!.Length == 64 &&
+        inputs.GetProperty("parentManifestSha256").GetString()!.Length == 64 &&
+        inputs.GetProperty("childManifestSha256").GetString()!.Length == 64 &&
+        inputs.GetProperty("parentPoseAuthoritySha256").GetString()!.Length == 64 &&
+        inputs.GetProperty("childPoseAuthoritySha256").GetString()!.Length == 64 &&
+        evidence.RootElement.GetProperty("parent").GetString() ==
+            "model.foundation-guard-01" &&
+        evidence.RootElement.GetProperty("child").GetString() ==
+            "model.sword-02" &&
         samples.GetArrayLength() ==
-            expectedCompatibilityCounts["equipment.sword-02"],
-        "compatibility evidence must use independent-motion v5 with selected pose authority, provider and input identity");
+            expectedCompatibilityCounts["model.sword-02"],
+        "compatibility evidence must use generic interface v2 with provider and exact parent/child input identity");
     Require(
         samples.EnumerateArray().All(x =>
             x.GetProperty("capability").GetString() == "Hand" &&
-            x.GetProperty("socket").GetString()!.StartsWith("Equip.Hand.", StringComparison.Ordinal) &&
+            x.GetProperty("parentSocket").GetString()!.StartsWith("Equip.Hand.", StringComparison.Ordinal) &&
+            x.GetProperty("childAnchor").GetString() == "Mount" &&
             !string.IsNullOrWhiteSpace(x.GetProperty("caseName").GetString()) &&
-            !string.IsNullOrWhiteSpace(x.GetProperty("bodyClip").GetString()) &&
-            !string.IsNullOrWhiteSpace(x.GetProperty("equipmentClip").GetString()) &&
-            x.GetProperty("bodyPhase").GetSingle() is >= 0f and <= 1f &&
-            x.GetProperty("equipmentPhase").GetSingle() is >= 0f and <= 1f &&
-            x.GetProperty("referenceInfluence").GetSingle() is >= 0f and <= 1f &&
-            x.GetProperty("bodySocketOrigin").GetArrayLength() == 3 &&
+            x.GetProperty("parentPhase").GetSingle() is >= 0f and <= 1f &&
+            x.GetProperty("childPhase").GetSingle() is >= 0f and <= 1f &&
+            x.GetProperty("parentSocketOrigin").GetArrayLength() == 3 &&
             x.GetProperty("attachmentReferenceOrigin").GetArrayLength() == 3 &&
-            x.GetProperty("evaluatedMountOrigin").GetArrayLength() == 3 &&
+            x.GetProperty("evaluatedAnchorOrigin").GetArrayLength() == 3 &&
             x.GetProperty("referenceError").GetSingle() <= 0.0001f &&
-            x.GetProperty("animatedMountDrift").GetSingle() >= 0f &&
+            x.GetProperty("animatedAnchorDrift").GetSingle() >= 0f &&
             x.GetProperty("passed").GetBoolean()),
-        "compatibility evidence must persist exact clips, independent phases, sampled influence, bind reference, evaluated Mount drift, and pass result");
+        "compatibility evidence must persist exact interface frames, independent phases, bind reference, evaluated anchor drift, and pass result");
 }
 
 string canonicalCompatibilityEvidence =
@@ -5619,22 +5958,34 @@ DateTime canonicalCompatibilityWriteTime =
 string unrelatedRoot = Path.Combine(
     coldStartRoot,
     "Assets",
-    "Avatars",
+    "Models",
+    "Combat",
+    "Actors",
+    "Humanoids",
     "UnrelatedObserver99");
 Directory.CreateDirectory(unrelatedRoot);
 string unrelatedManifest = Path.Combine(unrelatedRoot, "asset.yaml");
 File.WriteAllText(
     unrelatedManifest,
-    "version: 3\n" +
-    "id: avatar.unrelated-observer-99\n" +
-    "kind: avatar\n" +
+    "version: 5\n" +
+    "id: model.unrelated-observer-99\n" +
+    "kind: model\n" +
     "poseProfile: avatar.grounded\n" +
-    "unitRef: voxel-store/avatar/unrelated-observer-99\n" +
+    "unitRef: voxel-store/model/unrelated-observer-99\n" +
+    "classification:\n" +
+    "  domain: combat\n" +
+    "  role: actor\n" +
+    "  morphology: humanoid\n" +
+    "  traits: []\n" +
+    "interfaces:\n" +
+    "  sockets: []\n" +
+    "  anchors: []\n" +
     "source:\n" +
     "  base: ./Source/UnrelatedObserver99\n" +
     "  palette: ./Source/UnrelatedObserver99.palette.yaml\n" +
     "style:\n" +
-    "  family: low-resolution-voxel.v1\n");
+    "  family: low-resolution-voxel.v1\n" +
+    "  profile: combat.dungeon.v1\n");
 coldStartEngine.Scan(writeDerived: false, writeCompatibility: true);
 Require(
     File.ReadAllText(compatibilityEvidence) == canonicalCompatibilityEvidence &&
@@ -5650,10 +6001,10 @@ StoreSnapshot missingCompatibility =
     coldStartEngine.Scan(writeDerived: false, writeCompatibility: false);
 Require(
     missingCompatibility.Assets.Single(
-        x => x.Id == "avatar.foundation-guard-01").FailedGate ==
+        x => x.Id == "model.foundation-guard-01").FailedGate ==
         "compatibility" &&
     missingCompatibility.Assets.Single(
-        x => x.Id == "equipment.sword-02").FailedGate ==
+        x => x.Id == "model.sword-02").FailedGate ==
         "compatibility",
     "missing tracked compatibility proof must fail affected publication despite passing live compatibility");
 coldStartEngine.Scan(writeDerived: false, writeCompatibility: true);
@@ -5664,7 +6015,7 @@ Require(
 // Obsolete v2 naming with otherwise current bytes must still fail.
 string obsoleteV2Evidence =
     canonicalCompatibilityEvidence.Replace(
-        "profile-independent-motion-pairs.v5",
+        "generic-interface-pairs.v2",
         "model-socket-reference-semantic-phase.v2",
         StringComparison.Ordinal);
 File.WriteAllText(compatibilityEvidence, obsoleteV2Evidence);
@@ -5672,7 +6023,7 @@ StoreSnapshot obsoleteV2 =
     coldStartEngine.Scan(writeDerived: false, writeCompatibility: false);
 Require(
     obsoleteV2.Assets.Single(
-        x => x.Id == "equipment.sword-02").FailedGate ==
+        x => x.Id == "model.sword-02").FailedGate ==
         "compatibility",
     "obsolete v2 compatibility convention must fail affected publication");
 
@@ -5680,14 +6031,14 @@ Require(
 File.WriteAllText(
     compatibilityEvidence,
     canonicalCompatibilityEvidence.Replace(
-        "\"referenceInfluence\": 1",
-        "\"referenceInfluence\": 0.75",
+        "\"parent\": \"model.foundation-guard-01\"",
+        "\"parent\": \"model.stale-parent-99\"",
         StringComparison.Ordinal));
 StoreSnapshot staleCompatibility =
     coldStartEngine.Scan(writeDerived: false, writeCompatibility: false);
 Require(
     staleCompatibility.Assets.Single(
-        x => x.Id == "equipment.sword-02").FailedGate ==
+        x => x.Id == "model.sword-02").FailedGate ==
         "compatibility",
     "stale tracked compatibility proof must fail affected publication even when live recomputation passes");
 
@@ -5715,7 +6066,7 @@ Require(
 
 // A stale generated output is diagnosed before expansion work.
 AssetRecord sword = assets.Single(
-    x => x.Manifest.Id == "equipment.sword-02");
+    x => x.Manifest.Id == "model.sword-02");
 string swordGenerated = sword.GeneratedVoxPath;
 byte[] originalGenerated = File.ReadAllBytes(swordGenerated);
 string coveragePath = Path.Combine(coldStartRoot, "Collections", "combat-foundation.v1.yaml");
@@ -5731,8 +6082,13 @@ try
         """
 
           - id: simultaneous.coverage-gap
-            kind: equipment
-            form: fixture-missing
+            selector:
+              kind: model
+              domain: combat
+              role: equipment
+              morphology: item
+              form: fixture-missing
+            minimum: 1
             required: true
         """);
     StoreSnapshot stale =
@@ -5758,7 +6114,8 @@ finally
 
 // Visual/reference audit hashes fail closed when authority changes.
 AssetRecord avatar =
-    assets.Single(x => x.Manifest.Kind == "avatar");
+    assets.Single(x =>
+        x.Manifest.Classification?.Role == "actor");
 string compositionPath =
     Path.Combine(avatar.ReferenceDirectory, "composition.png");
 byte[] originalComposition = File.ReadAllBytes(compositionPath);
@@ -5848,12 +6205,14 @@ try
 {
     foreach (string relative in new[]
              {
-                 "Store/policy.yaml",
-                 "Store/pose-profiles.yaml",
-                 "Collections/combat-foundation.v1.yaml",
-                 "toolchain/hero-voxel.lock.yaml",
-                 "Assets/Avatars/FoundationGuard01/Source/FoundationGuard01.palette.yaml"
-             })
+                  "Store/policy.yaml",
+                  "Store/model-purpose.yaml",
+                  "Store/interface-profiles.yaml",
+                  "Store/pose-profiles.yaml",
+                  "Collections/combat-foundation.v1.yaml",
+                  "toolchain/hero-voxel.lock.yaml",
+                  "Assets/Models/Combat/Actors/Humanoids/FoundationGuard01/Source/FoundationGuard01.palette.yaml"
+              })
     {
         CopyFile(repositoryRoot, bootstrapRoot, relative);
     }
@@ -5880,12 +6239,18 @@ try
         Path.Combine(
             repositoryRoot,
             "Assets",
-        "Avatars",
+            "Models",
+            "Combat",
+            "Actors",
+            "Humanoids",
             "FoundationGuard01"),
         Path.Combine(
             bootstrapRoot,
             "Assets",
-        "Avatars",
+            "Models",
+            "Combat",
+            "Actors",
+            "Humanoids",
             "FoundationGuard01"));
     StripPoseManagedProof(Path.Combine(bootstrapRoot, "Assets"));
 
@@ -5918,9 +6283,11 @@ try
     Require(
         bootstrap.CoverageGaps.Count == 10 &&
         bootstrap.CoverageGaps.All(x =>
-            x.Kind == "equipment" &&
-            !string.IsNullOrWhiteSpace(x.Form)),
-        "avatar-only bootstrap must expose exactly ten equipment form gaps");
+            x.Selector?.Kind == "model" &&
+            x.Selector?.Domain == "combat" &&
+            x.Selector?.Role == "equipment" &&
+            !string.IsNullOrWhiteSpace(x.Selector?.Form)),
+        "actor-only bootstrap must expose exactly ten equipment-role form gaps");
     Require(
         bootstrap.NextJob?.Priority == "required-coverage" &&
         bootstrap.NextJob.Target == "foundation.equipment.sword",
@@ -5954,18 +6321,48 @@ try
     CopyDirectory(
         Path.Combine(repositoryRoot, "Styles", "low-resolution-voxel.v1"),
         Path.Combine(fullCatalogRoot, "Styles", "low-resolution-voxel.v1"));
-    CopyFile(repositoryRoot, fullCatalogRoot, "Assets/Avatars/FoundationGuard01/Source/FoundationGuard01.palette.yaml");
     CopyDirectory(
-        Path.Combine(repositoryRoot, "Assets", "Avatars", "FoundationGuard01"),
-        Path.Combine(fullCatalogRoot, "Assets", "Avatars", "FoundationGuard01"));
+        Path.Combine(
+            repositoryRoot,
+            "Assets",
+            "Models",
+            "Combat",
+            "Actors",
+            "Humanoids",
+            "FoundationGuard01"),
+        Path.Combine(
+            fullCatalogRoot,
+            "Assets",
+            "Models",
+            "Combat",
+            "Actors",
+            "Humanoids",
+            "FoundationGuard01"));
 
     string fixtureEquipmentRoot = Path.Combine(
-        fullCatalogRoot, "Assets", "Equipment");
+        fullCatalogRoot,
+        "Assets",
+        "Models",
+        "Combat",
+        "Equipment",
+        "Items");
     Directory.CreateDirectory(fixtureEquipmentRoot);
     string sourceSwordRoot = Path.Combine(
-        repositoryRoot, "Assets", "Equipment", "Sword02");
+        repositoryRoot,
+        "Assets",
+        "Models",
+        "Combat",
+        "Equipment",
+        "Items",
+        "Sword02");
     string sourceDaggerRoot = Path.Combine(
-        repositoryRoot, "Assets", "Equipment", "Dagger02");
+        repositoryRoot,
+        "Assets",
+        "Models",
+        "Combat",
+        "Equipment",
+        "Items",
+        "Dagger02");
     CopyDirectory(sourceSwordRoot, Path.Combine(fixtureEquipmentRoot, "Sword02"));
     CopyDirectory(sourceDaggerRoot, Path.Combine(fixtureEquipmentRoot, "Dagger02"));
 
@@ -5978,7 +6375,7 @@ try
     {
         string fixtureName = "Fixture" + char.ToUpperInvariant(form[0]) + form[1..];
         string fixtureKey = "fixture-" + form;
-        string fixtureId = "equipment." + fixtureKey;
+        string fixtureId = "model." + fixtureKey;
         string fixtureRoot = Path.Combine(fixtureEquipmentRoot, fixtureName);
         CopyDirectory(sourceSwordRoot, fixtureRoot);
         string sourceRoot = Path.Combine(fixtureRoot, "Source");
@@ -5997,12 +6394,12 @@ try
         string manifestPath = Path.Combine(fixtureRoot, "asset.yaml");
         string manifest = File.ReadAllText(manifestPath)
             .Replace(
-                "id: equipment.sword-02",
+                "id: model.sword-02",
                 $"id: {fixtureId}",
                 StringComparison.Ordinal)
             .Replace(
-                "unitRef: voxel-store/equipment/sword-02",
-                $"unitRef: voxel-store/equipment/{fixtureKey}",
+                "unitRef: voxel-store/model/sword-02",
+                $"unitRef: voxel-store/model/{fixtureKey}",
                 StringComparison.Ordinal)
             .Replace(
                 "base: ./Source/Sword02",
@@ -6068,7 +6465,8 @@ try
     StoreSnapshot fullCatalog =
         fullEngine.Scan(false, true);
     AssetRecord fullAvatar =
-        fullAssets.Single(x => x.Manifest.Kind == "avatar");
+        fullAssets.Single(x =>
+            x.Manifest.Classification?.Role == "actor");
     PoseProfilePolicy fullPosePolicy =
         PoseProfilePolicy.Load(fullCatalogRoot);
     var fullPoseWorkflow =
@@ -6083,7 +6481,8 @@ try
             fullPosePolicy,
             allowProvisional: false).Compilation;
     int expectedFullCompatibility =
-        fullAssets.Where(x => x.Manifest.Kind == "equipment")
+        fullAssets.Where(x =>
+                x.Manifest.Classification?.Role == "equipment")
             .Sum(asset =>
             {
                 Hero.Voxel.Tool.VoxelCompilation equipmentCompilation =
@@ -6091,13 +6490,14 @@ try
                         asset,
                         fullPosePolicy,
                         allowProvisional: false).Compilation;
-                return StoreEngine.BuildCompatibilitySamples(
-                    fullAvatarCompilation,
-                    equipmentCompilation).Count * 2;
+                return 2 * (
+                    1 +
+                    fullAvatarCompilation.Animations.Count +
+                    equipmentCompilation.Animations.Count);
             });
     Require(
         fullCatalog.Healthy &&
-        fullCatalog.Assets.Count(x => x.Kind == "equipment") == 10 &&
+        fullCatalog.Assets.Count(x => x.Role == "equipment") == 10 &&
         fullCatalog.CoverageGaps.Count == 0 &&
         fullCatalog.NextJob == null &&
         fullCatalog.Compatibility.Count == expectedFullCompatibility &&

@@ -234,7 +234,9 @@ internal sealed class PoseWorkflow
                     group.Key.PoseSetSha256,
                     context.AdaptationContract),
                 PoseProfile = asset.Manifest.PoseProfile ?? string.Empty,
-                Form = asset.Manifest.Form,
+                Form = asset.Manifest.Kind == "model"
+                    ? asset.Manifest.Classification?.Form
+                    : asset.Manifest.Form,
                 Family = group.Key.Family,
                 ProviderRevision = context.ProviderRevision,
                 ProviderWorkflowSha256 = context.ProviderWorkflowSha256,

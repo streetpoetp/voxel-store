@@ -2,11 +2,9 @@
 
 Collections describe desired reusable model coverage. They never own model identity or asset filesystem placement.
 
-## Versions
+## Active schema
 
-Collection v1 remains valid for the existing combat foundation and matches legacy `kind` plus optional equipment `form`.
-
-Collection v2 adds gameplay-neutral selector/count coverage:
+Active Collections use v2 selector/count coverage:
 
 ```yaml
 version: 2
@@ -21,10 +19,10 @@ requirements:
     required: true
 ```
 
-Supported selector fields are `kind`, `morphology`, `form`, and `traitsAll`. Matching is conjunctive; omitted fields are unconstrained and `traitsAll` is set-based.
+Supported selector fields are `kind`, reusable `domain`, `role`, `morphology`, `form`, and `traitsAll`. Matching is conjunctive; omitted fields are unconstrained and `traitsAll` is set-based. Active assets are all `kind: model`; domain/role express presentation purpose without making a Collection the owner of those models.
 
 A scan counts healthy published models that match each requirement and derives `matchedCount`, `minimum`, and exact `deficit`. One model may satisfy several independent requirements. Generated counts are not authority.
 
 A large deficit does not authorize batch creative work: maintenance still selects at most one bounded asset job per invocation.
 
-The current `combat-foundation.v1` remains selected until a separate population change intentionally introduces/selects the dungeon-city catalog.
+Collections may reuse the same model across games when its geometry/style/interface/pose contracts are acceptable unchanged. They do not create project-specific model identities or filesystem paths.

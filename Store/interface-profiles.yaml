@@ -1,0 +1,46 @@
+version: 1
+profiles:
+  combat.handheld-holder.v1:
+    domain: combat
+    role: actor
+    morphology: humanoid
+    requiredSockets:
+      - capability: Hand
+        side: Left
+        frame: Equip.Hand.Left.0
+      - capability: Hand
+        side: Right
+        frame: Equip.Hand.Right.0
+    requiredAnchors: []
+    requiredSourceFrames:
+      - Equip.Hand.Left.0
+      - Equip.Hand.Right.0
+      - Hand.Left.Anchor
+      - Hand.Right.Anchor
+  combat.rigid-holder.v1:
+    domain: combat
+    role: actor
+    morphology: humanoid
+    requiredSockets:
+      - capability: Hand
+        side: Left
+        frame: Equip.Hand.Left.0
+      - capability: Hand
+        side: Right
+        frame: Equip.Hand.Right.0
+    requiredAnchors: []
+    requiredSourceFrames:
+      - Equip.Hand.Left.0
+      - Equip.Hand.Right.0
+  combat.handheld-item.v1:
+    domain: combat
+    role: equipment
+    morphology: item
+    requiredSockets: []
+    requiredAnchors:
+      - capability: Hand
+        side: Any
+        frame: Mount
+    requiredSourceFrames:
+      - Mount
+      - Grip.Primary

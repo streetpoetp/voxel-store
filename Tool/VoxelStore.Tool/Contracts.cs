@@ -40,6 +40,8 @@ public sealed class CoverageRequirement
 public sealed class ModelSelector
 {
     public string? Kind { get; set; }
+    public string? Domain { get; set; }
+    public string? Role { get; set; }
     public string? Morphology { get; set; }
     public string? Form { get; set; }
     public List<string> TraitsAll { get; set; } = new();
@@ -76,6 +78,8 @@ public sealed class AssetManifest
 
 public sealed class AssetClassification
 {
+    public string Domain { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
     public string Morphology { get; set; } = string.Empty;
     public string? Form { get; set; }
     public List<string> Traits { get; set; } = new();
@@ -83,6 +87,7 @@ public sealed class AssetClassification
 
 public sealed class AssetInterfaces
 {
+    public string? Profile { get; set; }
     public List<AssetInterface> Sockets { get; set; } = new();
     public List<AssetInterface> Anchors { get; set; } = new();
 }
@@ -117,6 +122,7 @@ public sealed class AssetSource
 public sealed class AssetStyle
 {
     public string Family { get; set; } = string.Empty;
+    public string Profile { get; set; } = string.Empty;
 }
 
 public sealed class HeroVoxelLock
@@ -148,6 +154,7 @@ public sealed class ReferenceStyleManifest
 public sealed class ReferenceStyleScope
 {
     public string Id { get; set; } = string.Empty;
+    public string Profile { get; set; } = string.Empty;
     public ModelSelector Selector { get; set; } = new();
     public List<string> References { get; set; } = new();
     public List<string> TargetReferences { get; set; } = new();

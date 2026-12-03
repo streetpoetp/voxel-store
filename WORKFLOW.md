@@ -11,29 +11,29 @@ Repository domain roots are explicit: `Assets` is reusable product content; `Sty
 
 ### Canonical model identity
 
-Active model identity is mechanically tied to its reusable model structure:
+Active model identity is mechanically tied only to canonical ModelName; purpose folders are validated organization, not identity:
 
 ```text
-Assets/Avatars/Wraith01
+Assets/Models/Combat/Actors/Humanoids/Wraith01
   source.base = ./Source/Wraith01
   ModelKey    = wraith-01
-  id          = avatar.wraith-01
-  unitRef     = voxel-store/avatar/wraith-01
+  id          = model.wraith-01
+  unitRef     = voxel-store/model/wraith-01
 
-Assets/Equipment/Rifle02
+Assets/Models/Combat/Equipment/Items/Rifle02
   source.base = ./Source/Rifle02
   ModelKey    = rifle-02
-  id          = equipment.rifle-02
-  unitRef     = voxel-store/equipment/rifle-02
+  id          = model.rifle-02
+  unitRef     = voxel-store/model/rifle-02
 
-Assets/Models/Structures/TownHall01
+Assets/Models/City/Buildings/Structures/TownHall01
   source.base = ./Source/TownHall01
   ModelKey    = town-hall-01
   id          = model.town-hall-01
   unitRef     = voxel-store/model/town-hall-01
 ```
 
-`ModelKey` is the deterministic lowercase-kebab projection of UpperCamel words, acronym runs, and decimal runs in `ModelName`; decimal digits, including leading zeroes, are preserved. Tool validates catalog, manifest version, kind, ModelName, source base, id, and UnitRef as one contract. Existing avatar/equipment content remains manifest v3. General `model.*` content is manifest v4 and lives under exactly one canonical morphology group: `Humanoids`, `Creatures`, `Structures`, or `Props`, matching manifest `classification.morphology`. That group is repository organization only: it never enters ModelKey/id/UnitRef, and form/traits/Collection/origin/game labels do not create deeper path taxonomy. After publication, an ordinary repository move that preserves kind and ModelName preserves identity; changing ModelName or kind requires an explicit identity migration and retirement of the previous pair.
+`ModelKey` is the deterministic lowercase-kebab projection of UpperCamel words, acronym runs, and decimal runs in `ModelName`; decimal digits, including leading zeroes, are preserved. Every active asset is manifest v5, `kind: model`, and lives at exactly `Assets/Models/<Domain>/<Role>/<Morphology>/<ModelName>` using mappings from `Store/model-purpose.yaml`. Domain/role/morphology and style/interface/pose profiles never enter ModelKey/id/UnitRef. Former avatar/equipment identity pairs are retired rather than retained as aliases. Changing ModelName requires explicit identity migration; changing purpose classification does not.
 
 Each spec-driven asset keeps durable domains separate:
 
@@ -73,7 +73,7 @@ The pipeline always evaluates that order for the same asset. A stage is not appl
 
 Stage ownership is deliberately delegated:
 
-- **Intent:** explicit user intent or deterministic Collection/Tool selection plus current store identity/style contracts. For pose-authored content, establish reusable pose intent here and run Tool pose-profile resolution before Product Target/Source work. A manifest-v4 general model may instead declare intentionally static presentation by omitting `poseProfile`; do not manufacture animation work for static buildings, props, or environment. Reuse an existing pose profile when appropriate; extend compatible physical-form coverage when only form coverage is missing; create a pose profile only for a genuinely new choreography archetype. `new-family-required` is an explicit design stop, not an automatic taxonomy mutation.
+- **Intent:** explicit user intent or deterministic Collection/Tool selection plus current Store identity, purpose, style-profile, optional interface-profile, and pose contracts. Resolve reusable domain -> role -> morphology first; project names never become Store domains. A v5 model may declare intentionally static presentation by omitting `poseProfile`; do not manufacture animation work for static buildings, props, or environment. Reuse an existing pose profile when appropriate; extend compatible physical-form coverage when only form coverage is missing; create a pose profile only for a genuinely new choreography archetype. `new-family-required` is an explicit design stop, not an automatic taxonomy mutation.
 - **Product Target:** `voxel-store-product-target` plus current target/style/provenance contracts.
 - **Construction:** the pinned Hero.Voxel `voxel-art-workflow.md` plus target/style fidelity contracts.
 - **Density:** `reference-density-selection`, active policy, and deterministic Tool evaluation when applicable.
@@ -81,7 +81,7 @@ Stage ownership is deliberately delegated:
 
 ### Pose profile resolution
 
-Pose-profile resolution is authoring-time Store workflow for pose-authored content, not runtime/model-source metadata. Tool enumerates structurally compatible candidates; the agent/human makes the choreography choice from the asset Intent and pose-profile briefs. Static v4 general models do not enter pose-profile resolution unless their presentation intent changes to pose-authored.
+Pose-profile resolution is authoring-time Store workflow for pose-authored content, not runtime/model-source metadata. Tool enumerates structurally compatible candidates after purpose/style/interface intent is known; the agent/human makes the choreography choice from the asset Intent and pose-profile briefs. Static v5 models do not enter pose-profile resolution unless their presentation intent changes to pose-authored.
 
 ```text
 pose-profile-resolution
@@ -107,21 +107,20 @@ Maintenance planning is a preface to the shared pipeline, not a second lifecycle
 - One maintenance invocation owns only that selected asset.
 - After any stage progress, re-derive Tool state for that same asset before advancing.
 
-Collection v2 may express a large destination with `selector` plus positive `minimum`. Selectors use gameplay-neutral `kind`, `morphology`, `form`, and all-of traits; every declared discriminator must match. Tool derives sorted matching healthy model ids, matched count, minimum, and exact deficit. A model may satisfy several independent requirements without becoming collection-owned. Even when a requirement has a large deficit, one maintenance invocation still selects exactly one bounded model-intent job.
+Collection v2 may express a large destination with `selector` plus positive `minimum`. Selectors may constrain `kind`, reusable `domain`, `role`, `morphology`, `form`, and all-of traits; every declared discriminator must match. Tool derives sorted matching healthy model ids, matched count, minimum, and exact deficit. A model may satisfy several independent requirements without becoming collection-owned. Even when a requirement has a large deficit, one maintenance invocation still selects exactly one bounded model-intent job.
 
 ### Physical model composition
 
-Published reusable legacy avatars use exactly one authored rigid part named `Body`.
+Migrated rigid-holder models preserve their existing authored `Body` and socket contracts; migration to the combat/actor role does not force a pure-hand redesign.
 
-- Legacy `Assets/Avatars/**` keep the rigid-body compatibility contract: do not require authored `Head`, `Arm`, `Hand`, `Foot`, socket, mount, or combat-animation parts to satisfy reusable avatar compatibility.
-- Legacy avatars own concrete equipment sockets such as `Equip.Hand.Left.0` and `Equip.Hand.Right.0`; legacy equipment owns one authoritative `Mount` attachment anchor. Generic socket-to-Mount composition remains their placement contract.
-- Manifest-v4 general models keep one canonical root/assembly authority, normally `Body` for pose-authored humanoids, and MAY own additional rigid visual child parts. A weapon-capable humanoid that exposes hand-driven owned-part references follows `Styles/low-resolution-voxel.v1/model-humanoid-hand-only-convention.md`: `Body` is visually torso-only, `Hand.Left` / `Hand.Right` contain hand geometry only, and the neutral silhouette preserves clear empty separation between torso and hands. Those hand children stay inside the same stable model identity and inherit the authored hierarchy unless Hero Studio Composite applies an exact external part reference; the physical contact frames remain `Hand.Left.Anchor` / `Hand.Right.Anchor`.
-- Manifest-v4 general models declare gameplay-neutral parent-socket and/or child-anchor interfaces by capability, side, and exact Hero.Voxel frame name. A parent socket MAY additionally declare zero or more `partReferences`, each mapping an authored direct child-part anchor to an exact socket on the already selected attached child. Omitting `partReferences` or leaving a socket empty is valid and preserves ordinary attachment behavior.
+- A combat actor with `combat.rigid-holder.v1` preserves its existing concrete `Equip.*` holder frames. A combat equipment-role model with `combat.handheld-item.v1` preserves its authoritative `Mount` child anchor. Generic socket-to-Mount composition remains their placement contract.
+- A v5 model keeps one canonical root/assembly authority, normally `Body` for pose-authored humanoids, and MAY own additional rigid visual child parts. A weapon-capable humanoid with `combat.handheld-holder.v1` follows `Styles/low-resolution-voxel.v1/model-humanoid-hand-only-convention.md`: `Body` is visually torso-only, `Hand.Left` / `Hand.Right` contain hand geometry only, and the neutral silhouette preserves clear empty separation between torso and hands. Those hand children stay inside the same stable model identity and inherit the authored hierarchy unless Hero Studio Composite applies an exact external part reference; the physical contact frames remain `Hand.Left.Anchor` / `Hand.Right.Anchor`.
+- V5 models declare parent-socket and/or child-anchor interfaces by capability, side, and exact Hero.Voxel frame name. An optional `interfaces.profile` validates expected existing frames but never creates them. A parent socket MAY additionally declare zero or more `partReferences`, each mapping an authored direct child-part anchor to an exact socket on the already selected attached child. Omitting `partReferences` or leaving a socket empty is valid and preserves ordinary attachment behavior.
 - A parent socket with `partReferences` remains parented to canonical `Body`; the referenced owned part is a non-root descendant with its own direct part-anchor socket. The attached child still binds through the ordinary compatible child anchor such as `Mount`; an exact target such as `Grip.Primary` is only a presentation reference target and does not become another compatibility capability or attachment anchor unless separately declared by the normal interface contract.
-- Published equipment whose attachment capability is `Hand` authors both the physical `Mount` anchor and exact presentation target `Grip.Primary`. `Mount` remains attachment authority even when both frames share a transform. `Grip.Secondary` is optional and is authored only when the model has an explicit second-hand contact point; classification or form never synthesizes it. A humanoid hand slot maps its local `Hand.*` part to `Grip.Primary` and MAY map the opposite hand to `Grip.Secondary`; exact-target filtering keeps one-handed equipment on the local hand only. Owned-hand references are exact/binary: active references hard-follow the exact grip and clearing the reference restores authored `Body` hierarchy. Clip-level attachment `referenceInfluence` remains separate and controls only the attached model relative to its `Body`-owned attachment socket.
+- A handheld item whose child-anchor capability is `Hand` authors both the physical `Mount` anchor and exact presentation target `Grip.Primary`. `Mount` remains attachment authority even when both frames share a transform. `Grip.Secondary` is optional and is authored only when the model has an explicit second-hand contact point; domain/role/classification never synthesizes it. A humanoid hand slot maps its local `Hand.*` part to `Grip.Primary` and MAY map the opposite hand to `Grip.Secondary`; exact-target filtering keeps one-handed items on the local hand only. Owned-hand references are exact/binary: active references hard-follow the exact grip and clearing the reference restores authored `Body` hierarchy. Clip-level attachment `referenceInfluence` remains separate and controls only the attached model relative to its `Body`-owned attachment socket.
 - Compatibility first selects a general-model pair by declared socket/anchor capability and side policy. Owned-part targets then enrich that concrete pair only when the exact child socket exists: a missing target omits only that reference and leaves the ordinary attachment pair valid, with the affected root-owned part on its authored hierarchy. Morphology, form, traits, naming, Collection membership, consuming-game role, or near-matching frame names never invent attachment/reference relationships or corrective transforms.
-- Every published reusable model uses one semantic canonical Unity local frame: Right `+X`, Up `+Y`, Forward `-Z`. This facing contract is independent of Hero.Voxel source-coordinate conversion. Forward is the outward normal of semantic FRONT: avatar face/gaze/chest for avatars, and intended game-facing/action direction for equipment when mounted on a forward-facing avatar. Projectile equipment uses launch/target direction; directional melee equipment uses its intended cut/thrust/strike direction. Do not infer Forward from the longest dimension, a broad presentation face, an arbitrary mesh axis, or a coordinate-conversion label alone. Correct source geometry/pivot asset-by-asset before publication; consumers must not store corrective placement rotation.
-- Multiple equipment instances bind independently to concrete compatible sockets. Adding another equipment instance does not change avatar or equipment source.
+- Every published reusable model uses one semantic canonical Unity local frame: Right `+X`, Up `+Y`, Forward `-Z`. This facing contract is independent of Hero.Voxel source-coordinate conversion. Forward is the outward normal of semantic FRONT: actor face/gaze/chest for character models, and intended game-facing/action direction for equipment-role models when mounted on a forward-facing holder. Projectile items use launch/target direction; directional melee items use intended cut/thrust/strike direction. Do not infer Forward from the longest dimension, a broad presentation face, an arbitrary mesh axis, or a coordinate-conversion label alone. Correct source geometry/pivot asset-by-asset before publication; consumers must not store corrective placement rotation.
+- Multiple attached item instances bind independently to concrete compatible sockets. Adding another item instance does not change holder or item source.
 - Primary/secondary, left/right, weapon class, inventory occupancy, damage, and attack behavior are consumer gameplay semantics and are not voxel-store metadata.
 ### Proof evidence notes
 

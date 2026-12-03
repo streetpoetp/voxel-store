@@ -143,7 +143,9 @@ internal static class PoseCompositionProvenance
             PoseProfile = asset.Manifest.PoseProfile
                 ?? throw new InvalidDataException(
                     "Pose profile is required."),
-            Form = asset.Manifest.Form,
+            Form = asset.Manifest.Kind == "model"
+                ? asset.Manifest.Classification?.Form
+                : asset.Manifest.Form,
             ProviderRevision = context.ProviderRevision,
             ProviderWorkflowSha256 = context.ProviderWorkflowSha256,
             AdaptationContract = context.AdaptationContract,

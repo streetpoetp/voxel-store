@@ -11,7 +11,10 @@ internal static class PoseProfileResolutionTests
 
         var avatarIntent = new PoseProfileIntent
         {
-            Kind = "avatar",
+            Kind = "model",
+            Domain = "combat",
+            Role = "actor",
+            Morphology = "humanoid",
             Required =
             {
                  "Idle",
@@ -47,7 +50,10 @@ internal static class PoseProfileResolutionTests
 
         var equipmentIntent = new PoseProfileIntent
         {
-            Kind = "equipment",
+            Kind = "model",
+            Domain = "combat",
+            Role = "equipment",
+            Morphology = "item",
             Form = "club",
             Required = { "Idle", "Swing", "Drop" }
         };
@@ -76,7 +82,10 @@ internal static class PoseProfileResolutionTests
 
         var unknownFamily = new PoseProfileIntent
         {
-            Kind = "avatar",
+            Kind = "model",
+            Domain = "combat",
+            Role = "actor",
+            Morphology = "humanoid",
             Required = { "Idle", "Commit", "Bite" }
         };
         PoseProfileResolution familyBlock =
@@ -94,7 +103,10 @@ internal static class PoseProfileResolutionTests
 
         var newProfileIntent = new PoseProfileIntent
         {
-            Kind = "avatar",
+            Kind = "model",
+            Domain = "combat",
+            Role = "actor",
+            Morphology = "humanoid",
             Required = { "Idle", "Commit", "Recoil", "Collapse" },
             ProposedProfile = "avatar.crawling"
         };
@@ -111,8 +123,11 @@ internal static class PoseProfileResolutionTests
             () => resolver.Resolve(
                 new PoseProfileIntent
                 {
-                     Kind = "avatar",
-                     Required = { "Idle", "Commit", "Recoil", "Collapse" },
+                    Kind = "model",
+                    Domain = "combat",
+                    Role = "actor",
+                    Morphology = "humanoid",
+                    Required = { "Idle", "Commit", "Recoil", "Collapse" },
                     ProposedProfile = "bad id"
                 },
                 "create-profile"),
@@ -191,9 +206,18 @@ internal static class PoseProfileResolutionTests
 
             var clubAsset = new AssetManifest
             {
-                Id = "fixture.club",
-                Kind = "equipment",
-                Form = "club",
+                Version = 5,
+                Id = "model.fixture-club-01",
+                Kind = "model",
+                UnitRef = "voxel-store/model/fixture-club-01",
+                Classification = new AssetClassification
+                {
+                    Domain = "combat",
+                    Role = "equipment",
+                    Morphology = "item",
+                    Form = "club",
+                    Traits = new()
+                },
                 PoseProfile = "equipment.heavy"
             };
             PoseProfilePolicy extendedPolicy =
@@ -262,7 +286,7 @@ internal static class PoseProfileResolutionTests
                     "club",
                     Array.Empty<AssetManifest>(),
                     write: true),
-                "not equipment");
+                "not an equipment-role model");
             ExpectFailure(
                 () => editor.ExtendForm(
                     "equipment.missing",
@@ -275,7 +299,10 @@ internal static class PoseProfileResolutionTests
                 new PoseProfileCreateRequest
                 {
                     Profile = "equipment.flexible",
-                    Kind = "equipment",
+                    Kind = "model",
+                    Domain = "combat",
+                    Role = "equipment",
+                    Morphologies = { "item" },
                     Forms = { "chain" },
                     Required = { "Idle", "Swing", "Drop" },
                     Brief =
@@ -318,9 +345,18 @@ internal static class PoseProfileResolutionTests
                 PoseLibrary.Load(root, createdPolicy);
             var chainAsset = new AssetManifest
             {
-                Id = "fixture.chain",
-                Kind = "equipment",
-                Form = "chain",
+                Version = 5,
+                Id = "model.fixture-chain-01",
+                Kind = "model",
+                UnitRef = "voxel-store/model/fixture-chain-01",
+                Classification = new AssetClassification
+                {
+                    Domain = "combat",
+                    Role = "equipment",
+                    Morphology = "item",
+                    Form = "chain",
+                    Traits = new()
+                },
                 PoseProfile = "equipment.flexible"
             };
             IReadOnlyList<ResolvedPose> chainCandidate =
@@ -353,7 +389,10 @@ internal static class PoseProfileResolutionTests
                     new PoseProfileCreateRequest
                     {
                         Profile = "equipment.invalid-family",
-                        Kind = "equipment",
+                        Kind = "model",
+                        Domain = "combat",
+                        Role = "equipment",
+                        Morphologies = { "item" },
                         Forms = { "rope" },
                         Required = { "Idle", "Whirl" },
                         Brief = "Invalid family fixture."
@@ -367,21 +406,23 @@ internal static class PoseProfileResolutionTests
                 () => editor.CreateProfile(
                     new PoseProfileCreateRequest
                     {
-                        Profile = "avatar.bad-forms",
-                        Kind = "avatar",
-                        Forms = { "spider" },
+                        Profile = "avatar.missing-purpose",
+                        Kind = "model",
                         Required = { "Idle", "Commit" },
-                        Brief = "Invalid avatar form fixture."
+                        Brief = "Missing purpose applicability fixture."
                     },
                     Array.Empty<AssetManifest>(),
                     write: true),
-                "cannot declare forms");
+                "requires domain, role, and morphology");
             ExpectFailure(
                 () => editor.CreateProfile(
                     new PoseProfileCreateRequest
                     {
                         Profile = "equipment.no-form",
-                        Kind = "equipment",
+                        Kind = "model",
+                        Domain = "combat",
+                        Role = "equipment",
+                        Morphologies = { "item" },
                         Required = { "Idle", "Swing", "Drop" },
                         Brief = "Missing form fixture."
                     },
@@ -393,7 +434,10 @@ internal static class PoseProfileResolutionTests
                     new PoseProfileCreateRequest
                     {
                         Profile = "avatar.no-brief",
-                        Kind = "avatar",
+                        Kind = "model",
+                        Domain = "combat",
+                        Role = "actor",
+                        Morphologies = { "humanoid" },
                         Required = { "Idle", "Commit" }
                     },
                     Array.Empty<AssetManifest>(),
@@ -410,9 +454,18 @@ internal static class PoseProfileResolutionTests
                     {
                         new AssetManifest
                         {
-                            Id = "fixture.invalid",
-                            Kind = "equipment",
-                            Form = "axe",
+                            Version = 5,
+                            Id = "model.fixture-invalid-01",
+                            Kind = "model",
+                            UnitRef = "voxel-store/model/fixture-invalid-01",
+                            Classification = new AssetClassification
+                            {
+                                Domain = "combat",
+                                Role = "equipment",
+                                Morphology = "item",
+                                Form = "axe",
+                                Traits = new()
+                            },
                             PoseProfile =
                                 "equipment.nonexistent"
                         }
@@ -485,7 +538,7 @@ internal static class PoseProfileResolutionTests
                     group.Key.PoseSetSha256,
                     context.AdaptationContract),
                 PoseProfile = asset.PoseProfile!,
-                Form = asset.Form,
+                Form = asset.Classification?.Form,
                 Family = group.Key.Family,
                 ProviderRevision = context.ProviderRevision,
                 ProviderWorkflowSha256 =

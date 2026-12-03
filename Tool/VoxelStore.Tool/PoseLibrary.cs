@@ -86,11 +86,14 @@ internal sealed class PoseLibrary
     private IReadOnlyList<ResolvedPose> Resolve(AssetManifest asset, IEnumerable<string> declaredFamilies)
     {
         var profile = policy.Resolve(asset);
+        string? form = asset.Kind == "model"
+            ? asset.Classification?.Form
+            : asset.Form;
         var families = new SortedSet<string>(profile.Required, StringComparer.Ordinal);
         foreach (PoseSet set in sets.Where(set =>
                      set.PoseProfile == asset.PoseProfile &&
                      (set.Forms.Count == 0 ||
-                      set.Forms.Contains(asset.Form ?? "", StringComparer.Ordinal))))
+                       set.Forms.Contains(form ?? "", StringComparer.Ordinal))))
         {
             foreach (string family in set.Families.Keys)
             {
@@ -116,7 +119,7 @@ internal sealed class PoseLibrary
         return families.SelectMany(family =>
         {
             var candidates = sets.Where(set => set.PoseProfile == asset.PoseProfile && set.Families.ContainsKey(family));
-            var selected = candidates.SingleOrDefault(set => set.Forms.Contains(asset.Form ?? "", StringComparer.Ordinal))
+            var selected = candidates.SingleOrDefault(set => set.Forms.Contains(form ?? "", StringComparer.Ordinal))
                 ?? candidates.SingleOrDefault(set => set.Forms.Count == 0)
                 ?? throw new InvalidDataException($"Missing reusable pose for '{asset.Id}/{family}'.");
             bool loop = policy.LoopFor(family);

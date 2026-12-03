@@ -1,0 +1,25 @@
+version: 5
+id: model.bow-02
+kind: model
+poseProfile: equipment.ranged
+unitRef: voxel-store/model/bow-02
+classification:
+  domain: combat
+  role: equipment
+  morphology: item
+  form: bow
+  traits:
+    - handheld
+interfaces:
+  profile: combat.handheld-item.v1
+  sockets: []
+  anchors:
+    - capability: Hand
+      side: Any
+      frame: Mount
+source:
+  base: ./Source/Bow02
+  palette: ./Source/Bow02.palette.yaml
+style:
+  family: low-resolution-voxel.v1
+  profile: combat.dungeon.v1

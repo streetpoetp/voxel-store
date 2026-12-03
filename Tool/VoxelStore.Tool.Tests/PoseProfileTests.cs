@@ -12,7 +12,19 @@ internal static class PoseProfileTests
         {
             var asset = new AssetManifest
             {
-                Id = id, Kind = profile.Kind, Form = profile.Forms.FirstOrDefault(), PoseProfile = id
+                Version = 5,
+                Id = "model.fixture-" + id.Replace('.', '-'),
+                Kind = "model",
+                UnitRef = "voxel-store/model/fixture-" + id.Replace('.', '-'),
+                Classification = new AssetClassification
+                {
+                    Domain = profile.Domain,
+                    Role = profile.Role,
+                    Morphology = profile.Morphologies.First(),
+                    Form = profile.Forms.FirstOrDefault(),
+                    Traits = new()
+                },
+                PoseProfile = id
             };
             var clips = profile.Required.SelectMany(family => FourTakes(policy, family)).ToArray();
             var result = PoseProfileCoverage.Evaluate(policy, asset, clips);
@@ -29,7 +41,22 @@ internal static class PoseProfileTests
                 id + " identifies an incomplete explicit family");
         }
 
-        var equipment = new AssetManifest { Id = "fixture", Kind = "equipment", Form = "axe", PoseProfile = "equipment.heavy" };
+        var equipment = new AssetManifest
+        {
+            Version = 5,
+            Id = "model.fixture-axe-01",
+            Kind = "model",
+            UnitRef = "voxel-store/model/fixture-axe-01",
+            Classification = new AssetClassification
+            {
+                Domain = "combat",
+                Role = "equipment",
+                Morphology = "item",
+                Form = "axe",
+                Traits = new()
+            },
+            PoseProfile = "equipment.heavy"
+        };
         var baseline = policy.Resolve(equipment).Required.SelectMany(f => FourTakes(policy, f)).ToArray();
         var forbidden = PoseProfileCoverage.Evaluate(policy, equipment,
             baseline.Concat(new[]
@@ -58,7 +85,22 @@ internal static class PoseProfileTests
             dottedFamily.Complete,
             "dotted pose family is opaque, profile-owned, and requires descriptive takes");
 
-        var ranged = new AssetManifest { Id = "ranged", Kind = "equipment", Form = "bow", PoseProfile = "equipment.ranged" };
+        var ranged = new AssetManifest
+        {
+            Version = 5,
+            Id = "model.fixture-bow-01",
+            Kind = "model",
+            UnitRef = "voxel-store/model/fixture-bow-01",
+            Classification = new AssetClassification
+            {
+                Domain = "combat",
+                Role = "equipment",
+                Morphology = "item",
+                Form = "bow",
+                Traits = new()
+            },
+            PoseProfile = "equipment.ranged"
+        };
         var rangedBaseline =
             policy.Resolve(ranged).Required
                 .SelectMany(f => FourTakes(policy, f))
@@ -172,8 +214,17 @@ internal static class PoseProfileTests
 
         var avatarAsset = new AssetManifest
         {
-            Id = "avatar-fixture",
-            Kind = "avatar",
+            Version = 5,
+            Id = "model.avatar-fixture",
+            Kind = "model",
+            UnitRef = "voxel-store/model/avatar-fixture",
+            Classification = new AssetClassification
+            {
+                Domain = "combat",
+                Role = "actor",
+                Morphology = "humanoid",
+                Traits = new()
+            },
             PoseProfile = "avatar.grounded"
         };
         CompiledAnimationClip[] avatarClips = policy.Resolve(avatarAsset).Required

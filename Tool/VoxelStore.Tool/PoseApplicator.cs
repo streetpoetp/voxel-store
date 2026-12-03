@@ -16,12 +16,16 @@ internal sealed record PoseGeometry(
         if (compilation.VoxelsPerUnit <= 0)
             throw new InvalidDataException(
                 $"Pose composition requires positive VPU for '{asset.Id}'.");
-        if (asset.Kind is not ("avatar" or "equipment" or "model"))
+        if (asset.Kind != "model")
             throw new InvalidDataException(
                 $"Unsupported pose-composition model kind '{asset.Kind}'.");
 
+        bool equipmentRole = string.Equals(
+            asset.Classification?.Domain, "combat", StringComparison.Ordinal) &&
+            string.Equals(
+                asset.Classification?.Role, "equipment", StringComparison.Ordinal);
         int partIndex;
-        if (asset.Kind == "model")
+        if (!equipmentRole)
         {
             if (compilation.AssemblyOrigin == null ||
                 !string.Equals(
@@ -78,11 +82,11 @@ internal sealed record PoseGeometry(
             throw new InvalidDataException(
                 $"Pose composition requires occupied geometry and a neutral root bind rotation for '{asset.Id}'.");
         }
-        if (asset.Kind is "avatar" or "model" &&
+        if (!equipmentRole &&
             part.Name != "Body")
         {
             throw new InvalidDataException(
-                $"{asset.Kind} pose composition requires Body for '{asset.Id}'.");
+                $"Model pose composition requires Body for '{asset.Id}'.");
         }
 
         var bind = VoxelCompiledPoseEvaluator.Evaluate(compilation, null, 0);
@@ -90,9 +94,14 @@ internal sealed record PoseGeometry(
         Matrix4x4 matrix = bind.GetPartVoxelMatrix(partIndex);
         var (min, max) = OccupiedBounds(compilation, bind);        Vector3 extent = max - min;
         Vector3? mount = null;
-        if (asset.Kind == "equipment")
+        if (equipmentRole)
         {
-            string? anchor = asset.Attachment?.Anchor;
+            string anchor = asset.Interfaces?.Anchors
+                .SingleOrDefault(x =>
+                    string.Equals(x.Capability, "Hand", StringComparison.Ordinal) &&
+                    string.Equals(x.Frame, "Mount", StringComparison.Ordinal))?.Frame
+                ?? throw new InvalidDataException(
+                    $"Missing exact handheld Mount interface for '{asset.Id}'.");
             int[] matches = Enumerable.Range(0, compilation.Sockets.Count)
                 .Where(index => compilation.Sockets[index].Name == anchor &&
                                 compilation.Sockets[index].ParentName == part.Name).ToArray();
@@ -106,9 +115,9 @@ internal sealed record PoseGeometry(
         // Actor-like avatars/general models use occupied width for lateral
         // movement and occupied height for vertical/forward motion.
         // Equipment keeps its orientation-neutral longest-extent contract.
-        Vector3 scales = asset.Kind is "avatar" or "model"
-            ? new Vector3(extent.X, extent.Z, extent.Z)
-            : new Vector3(length);
+        Vector3 scales = equipmentRole
+            ? new Vector3(length)
+            : new Vector3(extent.X, extent.Z, extent.Z);
         return new(part.Name, partIndex, compilation.VoxelsPerUnit, pivot,
             matrix.Translation, mount, min, max, scales);
     }

@@ -98,7 +98,11 @@ public sealed class AssetHealth
     public required string Kind { get; init; }
     public required string UnitRef { get; init; }
     public string? Form { get; init; }
+    public string? Domain { get; init; }
+    public string? Role { get; init; }
     public string? Morphology { get; init; }
+    public string? StyleProfile { get; init; }
+    public string? InterfaceProfile { get; init; }
     public List<string> Traits { get; } = new();
     public string Presentation { get; set; } = "pose-authored";
     public List<AssetInterfaceProjection> ParentSockets { get; } = new();
@@ -170,8 +174,12 @@ public sealed record PreviewPlanUnit(
     IReadOnlyList<PreviewPlanPoseFamily> Comparisons,
     bool Candidate,
     string Presentation = "pose-authored",
+    string? Domain = null,
+    string? Role = null,
     string? Morphology = null,
     string? Form = null,
+    string? StyleProfile = null,
+    string? InterfaceProfile = null,
     IReadOnlyList<string>? Traits = null,
     IReadOnlyList<AssetInterfaceProjection>? ParentSockets = null,
     IReadOnlyList<AssetInterfaceProjection>? ChildAnchors = null,
@@ -234,12 +242,16 @@ public sealed class StoreEngine
             this.engine = engine;
             StorePolicy = engine.LoadStorePolicy();
             PoseProfiles = PoseProfilePolicy.Load(engine._root);
+            ModelPurpose = ModelPurposePolicy.Load(engine._root);
+            InterfaceProfiles = InterfaceProfilePolicy.Load(engine._root);
             ProviderResolution = engine._provider.Resolve();
             PoseWorkflow = new PoseWorkflow(engine._root, engine._provider);
         }
 
         internal StorePolicy StorePolicy { get; }
         internal PoseProfilePolicy PoseProfiles { get; }
+        internal ModelPurposePolicy ModelPurpose { get; }
+        internal InterfaceProfilePolicy InterfaceProfiles { get; }
         internal HeroVoxelProvider.Resolution ProviderResolution { get; }
         internal PoseWorkflow PoseWorkflow { get; }
 
@@ -293,7 +305,7 @@ public sealed class StoreEngine
                 return compiled;
 
             if (StorePolicy.Version != 3 ||
-                !ModelFoundation.IsPoseAuthored(asset.Manifest))
+                !RequiresPoseAuthority(asset))
             {
                 compiled = engine._provider.Compile(
                     asset,
@@ -341,14 +353,27 @@ public sealed class StoreEngine
         if (!Directory.Exists(assetsRoot))
             return Array.Empty<AssetRecord>();
 
+        ModelPurposePolicy purpose = ModelPurposePolicy.Load(_root);
+        InterfaceProfilePolicy interfaceProfiles =
+            InterfaceProfilePolicy.Load(_root);
         var assets = new List<AssetRecord>();
         foreach (string manifestPath in Directory.GetFiles(assetsRoot, "asset.yaml", SearchOption.AllDirectories)
                      .OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
         {
             AssetManifest manifest = ContractYaml.Load<AssetManifest>(manifestPath);
             ValidateManifestShape(manifest, manifestPath);
+            purpose.ValidateClassification(
+                manifest.Classification
+                ?? throw new InvalidDataException(
+                    $"Model classification is required in {manifestPath}."));
+            interfaceProfiles.ValidateDeclaration(manifest);
             string assetRoot = Path.GetDirectoryName(manifestPath)!;
-            ValidateCanonicalIdentity(assetsRoot, assetRoot, manifest, manifestPath);
+            ValidateCanonicalIdentity(
+                assetsRoot,
+                assetRoot,
+                manifest,
+                manifestPath,
+                purpose);
             string sourceBase = ResolveRelative(assetRoot, manifest.Source.Base);
             string palette = ResolveRelative(assetRoot, manifest.Source.Palette);
             assets.Add(new AssetRecord(
@@ -410,72 +435,42 @@ public sealed class StoreEngine
         string assetsRoot,
         string assetRoot,
         AssetManifest manifest,
-        string manifestPath)
+        string manifestPath,
+        ModelPurposePolicy purpose)
     {
         string relative = Path.GetRelativePath(assetsRoot, assetRoot);
         string[] segments = relative.Split(
             new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
             StringSplitOptions.RemoveEmptyEntries);
-        string catalog = segments[0];
-        string expectedKind = catalog switch
-        {
-            "Avatars" => "avatar",
-            "Equipment" => "equipment",
-            "Models" => "model",
-            _ => throw new InvalidDataException(
-                $"Active asset catalog must be 'Avatars', 'Equipment', or 'Models' in {manifestPath}; actual '{catalog}'.")
-        };
-        string modelName;
-        if (expectedKind == "model")
-        {
-            if (segments.Length != 3)
-            {
-                throw new InvalidDataException(
-                    $"Active general-model path must be Assets/Models/<MorphologyGroup>/<ModelName>/asset.yaml in {manifestPath}.");
-            }
-
-            string expectedMorphology = segments[1] switch
-            {
-                "Humanoids" => "humanoid",
-                "Creatures" => "creature",
-                "Structures" => "structure",
-                "Props" => "prop",
-                _ => throw new InvalidDataException(
-                    $"Active general-model morphology group must be 'Humanoids', 'Creatures', 'Structures', or 'Props' in {manifestPath}; actual '{segments[1]}'.")
-            };
-            string actualMorphology = manifest.Classification?.Morphology ?? string.Empty;
-            if (!string.Equals(
-                    actualMorphology,
-                    expectedMorphology,
-                    StringComparison.Ordinal))
-            {
-                throw new InvalidDataException(
-                    $"General-model morphology '{actualMorphology}' does not match repository group '{segments[1]}' in {manifestPath}; expected '{expectedMorphology}'.");
-            }
-
-            modelName = segments[2];
-        }
-        else
-        {
-            if (segments.Length != 2)
-            {
-                throw new InvalidDataException(
-                    $"Active asset path must be Assets/<Catalog>/<ModelName>/asset.yaml in {manifestPath}.");
-            }
-            modelName = segments[1];
-        }
-        if (!string.Equals(manifest.Kind, expectedKind, StringComparison.Ordinal))
+        if (segments.Length != 5 ||
+            !string.Equals(segments[0], "Models", StringComparison.Ordinal))
         {
             throw new InvalidDataException(
-                $"Asset kind '{manifest.Kind}' does not match catalog '{catalog}' in {manifestPath}; expected '{expectedKind}'.");
-        }
-        if ((expectedKind == "model" && manifest.Version != 4) ||
-            (expectedKind != "model" && manifest.Version != 3))
-        {
-            throw new InvalidDataException(
-                $"Asset catalog '{catalog}' requires manifest version {(expectedKind == "model" ? 4 : 3)} in {manifestPath}.");
+                $"Active model path must be Assets/Models/<Domain>/<Role>/<Morphology>/<ModelName>/asset.yaml in {manifestPath}.");
         }
 
+        if (manifest.Version != 5 ||
+            !string.Equals(manifest.Kind, "model", StringComparison.Ordinal))
+        {
+            throw new InvalidDataException(
+                $"Active model path requires manifest version 5 and kind 'model' in {manifestPath}.");
+        }
+
+        AssetClassification classification = manifest.Classification
+            ?? throw new InvalidDataException(
+                $"Model classification is required in {manifestPath}.");
+        ModelPurposePath expected = purpose.Resolve(classification);
+        if (!string.Equals(segments[1], expected.DomainPath, StringComparison.Ordinal) ||
+            !string.Equals(segments[2], expected.RolePath, StringComparison.Ordinal) ||
+            !string.Equals(segments[3], expected.MorphologyPath, StringComparison.Ordinal))
+        {
+            throw new InvalidDataException(
+                $"Model purpose '{classification.Domain}/{classification.Role}/{classification.Morphology}' " +
+                $"does not match repository path '{segments[1]}/{segments[2]}/{segments[3]}' in {manifestPath}; " +
+                $"expected '{expected.DomainPath}/{expected.RolePath}/{expected.MorphologyPath}'.");
+        }
+
+        string modelName = segments[4];
         string expectedSourceBase = "./Source/" + modelName;
         string sourceBase = manifest.Source.Base.Replace('\\', '/');
         if (!string.Equals(sourceBase, expectedSourceBase, StringComparison.Ordinal))
@@ -485,8 +480,8 @@ public sealed class StoreEngine
         }
 
         string modelKey = CanonicalModelKey(modelName);
-        string expectedId = expectedKind + "." + modelKey;
-        string expectedUnitRef = "voxel-store/" + expectedKind + "/" + modelKey;
+        string expectedId = "model." + modelKey;
+        string expectedUnitRef = "voxel-store/model/" + modelKey;
         if (!string.Equals(manifest.Id, expectedId, StringComparison.Ordinal) ||
             !string.Equals(manifest.UnitRef, expectedUnitRef, StringComparison.Ordinal))
         {
@@ -727,45 +722,19 @@ public sealed class StoreEngine
         IEnumerable<(string Capability, string Side)>
             CandidateChildAnchors()
         {
-            if (candidate.Kind == "equipment" &&
-                candidate.Attachment != null)
-            {
-                yield return (
-                    candidate.Attachment.Capability,
-                    candidate.Attachment.Side);
-            }
-            if (candidate.Kind == "model" &&
-                candidate.Interfaces != null)
-            {
-                foreach (AssetInterface anchor in
-                         candidate.Interfaces.Anchors)
-                    yield return (
-                        anchor.Capability,
-                        anchor.Side);
-            }
+            if (candidate.Interfaces == null)
+                yield break;
+            foreach (AssetInterface anchor in candidate.Interfaces.Anchors)
+                yield return (anchor.Capability, anchor.Side);
         }
 
         IEnumerable<(string Capability, string Side)>
             CandidateParentSockets()
         {
-            if (candidate.Kind == "avatar")
-            {
-                foreach (AssetInterfaceProjection anchor in
-                         target.ChildAnchors)
-                    yield return (
-                        anchor.Capability,
-                        "Any");
+            if (candidate.Interfaces == null)
                 yield break;
-            }
-            if (candidate.Kind == "model" &&
-                candidate.Interfaces != null)
-            {
-                foreach (AssetInterface socket in
-                         candidate.Interfaces.Sockets)
-                    yield return (
-                        socket.Capability,
-                        socket.Side);
-            }
+            foreach (AssetInterface socket in candidate.Interfaces.Sockets)
+                yield return (socket.Capability, socket.Side);
         }
 
         bool targetAsParent =
@@ -823,6 +792,9 @@ public sealed class StoreEngine
         {
             AssetId = asset.Manifest.Id,
             Kind = asset.Manifest.Kind,
+            Domain = asset.Manifest.Classification?.Domain ?? string.Empty,
+            Role = asset.Manifest.Classification?.Role ?? string.Empty,
+            Morphology = asset.Manifest.Classification?.Morphology ?? string.Empty,
             Form = asset.Manifest.Kind == "model"
                 ? asset.Manifest.Classification?.Form
                 : asset.Manifest.Form,
@@ -1106,7 +1078,22 @@ public sealed class StoreEngine
         AssetHealth parent,
         AssetHealth child,
         IReadOnlySet<string> childSocketFrames) =>
-        HasCompatiblePreviewInterface(parent, child);
+        (from socket in parent.ParentSockets
+         from anchor in child.ChildAnchors
+         where string.Equals(
+                   socket.Capability,
+                   anchor.Capability,
+                   StringComparison.Ordinal) &&
+               ModelFoundation.InterfaceSidesCompatible(
+                   socket.Side,
+                   anchor.Side) &&
+               (socket.PartReferences == null ||
+                socket.PartReferences.All(
+                    reference =>
+                        childSocketFrames.Contains(
+                            reference.TargetSocket)))
+         select socket)
+        .Any();
 
     internal static PreviewPlan CreatePreviewPlan(
         string root,
@@ -1168,8 +1155,12 @@ public sealed class StoreEngine
                         candidateIds.Contains(x.Id) &&
                         !x.Published,
                         x.Presentation,
+                        x.Domain,
+                        x.Role,
                         x.Morphology,
                         x.Form,
+                        x.StyleProfile,
+                        x.InterfaceProfile,
                         x.Traits.ToArray(),
                         x.ParentSockets.ToArray(),
                         x.ChildAnchors.ToArray(),
@@ -1310,7 +1301,7 @@ public sealed class StoreEngine
         bool allowProvisional)
     {
         if (LoadStorePolicy().Version != 3 ||
-            !ModelFoundation.IsPoseAuthored(asset.Manifest))
+            !RequiresPoseAuthority(asset))
             return _provider.Compile(
                 asset,
                 writeGenerated);
@@ -1392,7 +1383,7 @@ public sealed class StoreEngine
     {
         AssetRecord asset = RequireAsset(assetId);
         if (LoadStorePolicy().Version == 3 &&
-            ModelFoundation.IsPoseAuthored(asset.Manifest))
+            RequiresPoseAuthority(asset))
         {
             PoseCompositionPlan plan =
                 ValidatePoseComposition(
@@ -1532,7 +1523,7 @@ public sealed class StoreEngine
             compiled);
 
         if (context.StorePolicy.Version == 3 &&
-            ModelFoundation.IsPoseAuthored(asset.Manifest))
+            RequiresPoseAuthority(asset))
         {
             PoseCompositionPlan plan =
                 context.PosePlan(
@@ -1594,7 +1585,7 @@ public sealed class StoreEngine
     {
         AssetRecord asset = RequireAsset(assetId);
         if (LoadStorePolicy().Version == 3 &&
-            ModelFoundation.IsPoseAuthored(asset.Manifest))
+            RequiresPoseAuthority(asset))
         {
             var policy = PoseProfilePolicy.Load(_root);
             PoseCompositionPlan plan =
@@ -1804,8 +1795,13 @@ public sealed class StoreEngine
     public ReferenceDensityEvidence SelectDensity(string assetId, bool write)
     {
         AssetRecord asset = RequireAsset(assetId);
-        if (!string.Equals(asset.Manifest.Kind, "equipment", StringComparison.Ordinal))
-            throw new InvalidOperationException("Reference-density selection applies only to equipment.");
+        if (!string.Equals(asset.Manifest.Kind, "model", StringComparison.Ordinal) ||
+            !string.Equals(
+                asset.Manifest.Classification?.Role,
+                "equipment",
+                StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "Reference-density selection applies only to equipment-role models.");
 
         StorePolicy policy = LoadStorePolicy();
         ValidateReference(asset);
@@ -1863,9 +1859,12 @@ public sealed class StoreEngine
         string? rulerSha256 = null;
         if (input.Version == 2)
         {
-            if (!string.Equals(input.AssetClass, asset.Manifest.Kind, StringComparison.Ordinal))
+            string densityClass = asset.Manifest.Kind == "model"
+                ? asset.Manifest.Classification?.Role ?? string.Empty
+                : asset.Manifest.Kind;
+            if (!string.Equals(input.AssetClass, densityClass, StringComparison.Ordinal))
                 throw new InvalidDataException(
-                    $"Density input assetClass '{input.AssetClass}' must match asset kind '{asset.Manifest.Kind}'.");
+                    $"Density input assetClass '{input.AssetClass}' must match reusable asset class '{densityClass}'.");
             rulerPath = Path.Combine(_root, "Store", "vpu-ruler.yaml");
             if (!File.Exists(rulerPath))
                 throw new InvalidDataException("Shared VPU ruler is missing.");
@@ -1966,17 +1965,18 @@ public sealed class StoreEngine
         PoseProfilePolicy poseProfiles = context.PoseProfiles;
         NormalizedModelClassification classification =
             ModelFoundation.NormalizeClassification(asset.Manifest);
-        bool poseAuthored = ModelFoundation.IsPoseAuthored(asset.Manifest);
+        bool poseAuthored = RequiresPoseAuthority(asset);
         var health = new AssetHealth
         {
             Id = asset.Manifest.Id,
             Kind = asset.Manifest.Kind,
             UnitRef = asset.Manifest.UnitRef,
             Form = classification.Form,
+            Domain = classification.Domain,
+            Role = classification.Role,
             Morphology = classification.Morphology,
-            AttachmentCapability = asset.Manifest.Attachment?.Capability,
-            AttachmentSide = asset.Manifest.Attachment?.Side,
-            AttachmentAnchor = asset.Manifest.Attachment?.Anchor,
+            StyleProfile = asset.Manifest.Style.Profile,
+            InterfaceProfile = asset.Manifest.Interfaces?.Profile,
             PoseProfile = asset.Manifest.PoseProfile,
             Presentation = poseAuthored ? "pose-authored" : "static"
         };
@@ -2000,20 +2000,15 @@ public sealed class StoreEngine
             compiled = context.Compile(
                 asset,
                 allowProvisional: true);
-            if (asset.Manifest.Kind == "avatar")
-                ValidateRigidBodyAvatar(compiled.Compilation);
-            else if (asset.Manifest.Kind == "equipment")
-                ValidateEquipmentCompositionFrame(
-                    compiled.Compilation,
-                    asset.Manifest.Attachment ?? throw new InvalidDataException("Equipment attachment metadata is missing."));
-            else
-            {
-                ModelFoundation.ValidateGeneralRoot(
-                    compiled.Compilation);
-                _ = ModelFoundation.ResolveInterfaces(
-                    asset.Manifest,
-                    compiled.Compilation);
-            }
+            ModelFoundation.ValidateGeneralRoot(
+                asset.Manifest,
+                compiled.Compilation);
+            _ = ModelFoundation.ResolveInterfaces(
+                asset.Manifest,
+                compiled.Compilation);
+            context.InterfaceProfiles.ValidateCompiledFrames(
+                asset.Manifest,
+                compiled.Compilation);
 
             PopulateInterfaceProjection(
                 health,
@@ -2079,10 +2074,11 @@ public sealed class StoreEngine
             ValidateHandEquipmentGripContract(
                 asset.Manifest,
                 compiled.Compilation);
-            return string.Equals(
-                asset.Manifest.Attachment?.Capability,
-                "Hand",
-                StringComparison.Ordinal)
+            return asset.Manifest.Interfaces?.Anchors.Any(anchor =>
+                       string.Equals(
+                           anchor.Capability,
+                           "Hand",
+                           StringComparison.Ordinal)) == true
                 ? "Grip.Primary"
                 : null;
         });
@@ -2275,11 +2271,16 @@ public sealed class StoreEngine
     {
         ArgumentNullException.ThrowIfNull(manifest);
         ArgumentNullException.ThrowIfNull(compilation);
-        if (!string.Equals(manifest.Kind, "equipment", StringComparison.Ordinal) ||
-            !string.Equals(
-                manifest.Attachment?.Capability,
+        bool handheld = manifest.Interfaces?.Anchors.Any(anchor =>
+            string.Equals(
+                anchor.Capability,
                 "Hand",
-                StringComparison.Ordinal))
+                StringComparison.Ordinal) &&
+            string.Equals(
+                anchor.Frame,
+                "Mount",
+                StringComparison.Ordinal)) == true;
+        if (!handheld)
         {
             return;
         }
@@ -2291,7 +2292,7 @@ public sealed class StoreEngine
                     StringComparison.Ordinal)))
         {
             throw new InvalidDataException(
-                $"Hand equipment '{manifest.Id}' must publish exact socket 'Grip.Primary'; " +
+                $"Handheld model '{manifest.Id}' must publish exact socket 'Grip.Primary'; " +
                 "Mount remains attachment authority and is not a grip fallback.");
         }
     }
@@ -2631,6 +2632,11 @@ public sealed class StoreEngine
         }
         return null;
     }
+
+    private static bool RequiresPoseAuthority(AssetRecord asset) =>
+        ModelFoundation.IsPoseAuthored(asset.Manifest) ||
+        File.Exists(asset.GeneratedAnimationPath) ||
+        File.Exists(PoseCompositionProvenance.PathFor(asset));
 
     private static string ValidateSource(AssetRecord asset)
     {
@@ -3035,6 +3041,10 @@ public sealed class StoreEngine
             PoseProfileDefinition profile = policy.Resolve(manifest);
             builder.Append("profile=").Append(manifest.PoseProfile).Append('\n');
             builder.Append("profileKind=").Append(profile.Kind).Append('\n');
+            builder.Append("profileDomain=").Append(profile.Domain).Append('\n');
+            builder.Append("profileRole=").Append(profile.Role).Append('\n');
+            foreach (string morphology in profile.Morphologies.OrderBy(x => x, StringComparer.Ordinal))
+                builder.Append("profileMorphology=").Append(morphology).Append('\n');
             foreach (string form in profile.Forms.OrderBy(x => x, StringComparer.Ordinal))
                 builder.Append("form=").Append(form).Append('\n');
             foreach (string family in profile.Required.OrderBy(x => x, StringComparer.Ordinal))
@@ -3138,278 +3148,14 @@ public sealed class StoreEngine
         string? onlyAssetId = null)
     {
         var result = new List<CompatibilityResult>();
-        PoseProfilePolicy poseProfiles = context.PoseProfiles;
-        HeroVoxelProvider.Resolution providerResolution =
-            context.ProviderResolution;
-        AssetRecord[] equipmentAssets = assets
-            .Where(x => x.Manifest.Kind == "equipment" && health[x.Manifest.Id].BasePublished)
-            .OrderBy(x => x.Manifest.Id, StringComparer.Ordinal)
-            .ToArray();
-        VoxelCompilation Compile(AssetRecord asset) =>
-            context.Compile(
-                    asset,
-                    allowProvisional: false)
-                .Compilation;
-        var validatedEquipmentIds =
-            new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (AssetRecord avatar in assets
-                     .Where(x => x.Manifest.Kind == "avatar" && health[x.Manifest.Id].BasePublished)
-                     .OrderBy(x => x.Manifest.Id, StringComparer.Ordinal))
-        {
-            VoxelCompilation avatarCompilation =
-                Compile(avatar);
-            ValidateRigidBodyAvatar(avatarCompilation);
-            poseProfiles.Resolve(avatar.Manifest);
-
-            foreach (AssetRecord equipment in equipmentAssets)
-            {
-                if (onlyAssetId is not null &&
-                    !string.Equals(
-                        avatar.Manifest.Id,
-                        onlyAssetId,
-                        StringComparison.Ordinal) &&
-                    !string.Equals(
-                        equipment.Manifest.Id,
-                        onlyAssetId,
-                        StringComparison.Ordinal))
-                    continue;
-
-                VoxelCompilation equipmentCompilation =
-                    Compile(equipment);
-                AssetAttachment attachment =
-                    equipment.Manifest.Attachment
-                    ?? throw new InvalidDataException("Equipment attachment metadata is missing.");
-                if (validatedEquipmentIds.Add(
-                        equipment.Manifest.Id))
-                {
-                    ValidateEquipmentCompositionFrame(
-                        equipmentCompilation,
-                        attachment);
-                    poseProfiles.Resolve(equipment.Manifest);
-                }
-                IReadOnlyList<CompatibilitySample> compatibilitySamples =
-                    BuildCompatibilitySamples(
-                        avatarCompilation,
-                        equipmentCompilation);
-                string evidencePath = Path.Combine(
-                    avatar.ProofDirectory,
-                    "Compatibility",
-                    Sanitize(equipment.Manifest.Id) + ".json");
-                string evidenceRef = NormalizeEvidence(evidencePath)!;
-                var samples = new List<object>();
-                SlotAddress[] compatibleSlots =
-                    GetCompatibleSlots(
-                        avatarCompilation,
-                        attachment)
-                    .ToArray();
-
-                if (compatibleSlots.Length == 0)
-                {
-                    string detail =
-                        $"Avatar does not expose a compatible '{attachment.Capability}' " +
-                        $"slot for side policy '{attachment.Side}'.";
-                    result.Add(new CompatibilityResult(
-                        avatar.Manifest.Id,
-                        equipment.Manifest.Id,
-                        attachment.Capability,
-                        string.Empty,
-                        string.Empty,
-                        string.Empty,
-                        0f,
-                        false,
-                        detail,
-                        evidenceRef));
-                    samples.Add(new
-                    {
-                        passed = false,
-                        detail
-                    });
-                }
-                else
-                {
-                    int mountSocketIndex =
-                        RequireSocketIndex(
-                            equipmentCompilation,
-                            attachment.Anchor);
-                    Matrix4x4 mountBind =
-                        VoxelCompiledPoseEvaluator.Evaluate(
-                                equipmentCompilation,
-                                null,
-                                0f)
-                            .GetSocketModelMatrix(mountSocketIndex);
-                    if (!Matrix4x4.Invert(
-                            mountBind,                            out Matrix4x4 inverseMountBind))
-                    {
-                        throw new InvalidDataException(
-                            "Equipment Mount bind frame is singular.");
-                    }
-
-                    foreach (SlotAddress slot in compatibleSlots)
-                    foreach (CompatibilitySample sample in compatibilitySamples)
-                    {
-                        CompiledAnimationClip bodyClip =
-                            RequireExactClip(
-                                avatarCompilation,
-                                sample.BodyClip);
-                        CompiledAnimationClip equipmentClip =
-                            RequireExactClip(
-                                equipmentCompilation,
-                                sample.EquipmentClip);
-
-                        int bodySocketIndex =
-                            RequireSocketIndex(
-                                avatarCompilation,
-                                slot.Socket.Name);
-                        CompatibilityPoseEvaluation pose =
-                            EvaluateCompatibilityPose(
-                                avatarCompilation,
-                                bodyClip,
-                                bodySocketIndex,
-                                equipmentCompilation,
-                                equipmentClip,
-                                mountSocketIndex,
-                                sample.BodyPhase,
-                                sample.EquipmentPhase,
-                                mountBind,
-                                inverseMountBind);
-
-                        result.Add(new CompatibilityResult(
-                            avatar.Manifest.Id,
-                            equipment.Manifest.Id,
-                            attachment.Capability,
-                            slot.Socket.Name,
-                            slot.Side,
-                            sample.Label,
-                            sample.EquipmentPhase,
-                            pose.Passed,
-                            pose.Detail,
-                            evidenceRef));
-                        samples.Add(new
-                        {
-                            capability = attachment.Capability,
-                            socket = slot.Socket.Name,
-                            side = slot.Side,
-                            caseName = sample.Label,
-                            bodyClip = sample.BodyClip,
-                            bodyPhase = sample.BodyPhase,
-                            equipmentClip = sample.EquipmentClip,
-                            equipmentPhase = sample.EquipmentPhase,
-                            referenceInfluence =
-                                SampleReferenceInfluence(
-                                    equipmentClip,
-                                    sample.EquipmentPhase),
-                            bodySocketOrigin = Vector(MatrixOrigin(pose.BodySocket)),
-                            attachmentReferenceOrigin =
-                                Vector(MatrixOrigin(pose.AttachmentReference)),
-                            evaluatedMountOrigin = Vector(MatrixOrigin(pose.EvaluatedMount)),
-                            referenceError = pose.ReferenceError,
-                            animatedMountDrift = pose.AnimatedMountDrift,
-                            passed = pose.Passed,
-                            detail = pose.Detail
-                        });
-                    }
-                }
-
-                string expectedEvidence =
-                    JsonSerializer.Serialize(new
-                    {
-                        convention = CompatibilityEvidenceConvention,
-                        provider = new
-                        {
-                            heroStudioRevision =
-                                providerResolution.Lock.HeroStudioRevision,
-                            workflowSha256 =
-                                providerResolution.Lock.WorkflowSha256
-                        },
-                        inputs = new
-                        {
-                            avatarSourceSha256 =
-                                context.HashFile(
-                                    avatar.SourceBase + ".voxel.yaml"),
-                            avatarPaletteSha256 =
-                                context.HashFile(
-                                    avatar.PalettePath),
-                            equipmentSourceSha256 =
-                                context.HashFile(
-                                    equipment.SourceBase + ".voxel.yaml"),
-                            equipmentPaletteSha256 =
-                                context.HashFile(
-                                    equipment.PalettePath),
-                            avatarManifestSha256 =
-                                context.HashFile(
-                                    avatar.ManifestPath),
-                            equipmentManifestSha256 =
-                                context.HashFile(
-                                    equipment.ManifestPath),
-                            avatarPoseAuthoritySha256 =
-                                BuildPoseAuthoritySha256(
-                                    poseProfiles,
-                                    avatar.Manifest),
-                            equipmentPoseAuthoritySha256 =
-                                BuildPoseAuthoritySha256(
-                                    poseProfiles,
-                                    equipment.Manifest)
-                        },
-                        profiles = new
-                        {
-                            avatar = avatar.Manifest.PoseProfile,
-                            equipment = equipment.Manifest.PoseProfile
-                        },
-                        avatar = avatar.Manifest.Id,
-                        equipment = equipment.Manifest.Id,
-                        attachment = new
-                        {
-                            capability = attachment.Capability,
-                            side = attachment.Side,
-                            anchor = attachment.Anchor
-                        },
-                        samples
-                    }, JsonOptions);
-
-                if (write)
-                {
-                    Directory.CreateDirectory(
-                        Path.GetDirectoryName(evidencePath)!);
-                    if (!EvidenceHash.TextFileEquals(
-                            evidencePath,
-                            expectedEvidence))
-                    {
-                        File.WriteAllText(
-                            evidencePath,
-                            expectedEvidence);
-                    }
-                }
-                else if (!EvidenceHash.TextFileEquals(
-                             evidencePath,
-                             expectedEvidence))
-                {
-                    string detail = File.Exists(evidencePath)
-                        ? "Tracked compatibility evidence is stale or uses an obsolete convention."
-                        : "Tracked compatibility evidence is missing.";
-                    result.Add(new CompatibilityResult(
-                        avatar.Manifest.Id,
-                        equipment.Manifest.Id,
-                        attachment.Capability,
-                        string.Empty,
-                        string.Empty,
-                        string.Empty,
-                        0f,
-                        false,
-                        detail,
-                        evidenceRef));
-                }            }
-        }
-
-        bool evaluateGeneralCompatibility =
+        bool evaluate =
             onlyAssetId is null ||
             assets.Any(asset =>
                 string.Equals(
                     asset.Manifest.Id,
                     onlyAssetId,
-                    StringComparison.Ordinal) &&
-                asset.Manifest.Kind == "model");
-        if (evaluateGeneralCompatibility)
+                    StringComparison.Ordinal));
+        if (evaluate)
         {
             EvaluateGeneralCompatibility(
                 assets,
@@ -3465,13 +3211,6 @@ public sealed class StoreEngine
                         onlyAssetId,
                         StringComparison.Ordinal))
                     continue;
-                if (parent.Manifest.Kind == "avatar" &&
-                    child.Manifest.Kind == "equipment")
-                    continue;
-                if (parent.Manifest.Kind != "model" &&
-                    child.Manifest.Kind != "model")
-                    continue;
-
                 VoxelCompilation childCompilation = Compile(child);
                 ModelPhysicalInterface[] childAnchors =
                     ModelFoundation.ResolveInterfaces(child.Manifest, childCompilation)
@@ -4062,22 +3801,6 @@ public sealed class StoreEngine
             coverage.Complete &&
             quality is { Complete: true };
 
-        if (health.Kind != "avatar")
-            return;
-
-        foreach (SlotAddress slot in compilation.Sockets
-                     .Select(ParseSlotAddress)
-                     .OrderBy(x => x.Capability, StringComparer.Ordinal)
-                     .ThenBy(x => SlotSideOrder(x.Side))
-                     .ThenBy(x => x.Instance))
-        {
-            health.SlotInstances.Add(slot.Socket.Name);
-            string key = slot.Capability + "." + slot.Side;
-            health.SlotCounts[key] =
-                health.SlotCounts.TryGetValue(key, out int count)
-                    ? count + 1
-                    : 1;
-        }
     }
 
     private static void PopulateInterfaceProjection(
@@ -4321,18 +4044,10 @@ public sealed class StoreEngine
         var statuses = new List<CoverageStatus>();
         foreach (CoverageRequirement requirement in coverage.Requirements)
         {
-            ModelSelector selector = coverage.Version == 2
-                ? requirement.Selector
-                  ?? throw new InvalidDataException(
-                      $"Collection requirement '{requirement.Id}' selector is required.")
-                : new ModelSelector
-                {
-                    Kind = requirement.Kind,
-                    Form = requirement.Form
-                };
-            int minimum = coverage.Version == 2
-                ? requirement.Minimum ?? 0
-                : 1;
+            ModelSelector selector = requirement.Selector
+                ?? throw new InvalidDataException(
+                    $"Collection requirement '{requirement.Id}' selector is required.");
+            int minimum = requirement.Minimum ?? 0;
             string[] matched = assets
                 .Where(asset =>
                     health[asset.Manifest.Id].Published &&
@@ -4348,7 +4063,7 @@ public sealed class StoreEngine
                 matched.Length,
                 minimum,
                 Math.Max(0, minimum - matched.Length),
-                coverage.Version == 2 ? selector : null,
+                selector,
                 matched));
         }
         return statuses;
@@ -4445,22 +4160,16 @@ public sealed class StoreEngine
                 x.Id,
                 x.Kind,
                 x.UnitRef,
+                x.Domain,
+                x.Role,
                 x.Morphology,
                 x.Form,
+                styleProfile = x.StyleProfile,
+                interfaceProfile = x.InterfaceProfile,
                 traits = x.Traits,
                 presentation = x.Presentation,
                 parentSockets = x.ParentSockets,
                 childAnchors = x.ChildAnchors,
-                attachment = x.Kind == "equipment"
-                    ? new
-                    {
-                        capability = x.AttachmentCapability,
-                        side = x.AttachmentSide,
-                        anchor = x.AttachmentAnchor
-                    }
-                    : null,
-                slotInstances = x.Kind == "avatar" ? x.SlotInstances : null,
-                slotCounts = x.Kind == "avatar" ? x.SlotCounts : null,
                 poseCoverage = x.PoseCoverage,
                 poseProfile = x.PoseProfile,
                 poseCoverageComplete = x.PoseCoverageComplete,
@@ -4484,8 +4193,12 @@ public sealed class StoreEngine
                     asset.Id,
                     asset.Kind,
                     asset.UnitRef,
+                    asset.Domain,
+                    asset.Role,
                     asset.Morphology,
                     asset.Form,
+                    styleProfile = asset.StyleProfile,
+                    interfaceProfile = asset.InterfaceProfile,
                     traits = asset.Traits,
                     presentation = asset.Presentation,
                     asset.Published,
@@ -4782,7 +4495,7 @@ public sealed class StoreEngine
 
         ReferenceStyleManifest manifest =
             ContractYaml.Load<ReferenceStyleManifest>(manifestPath);
-        if (manifest.Version != 4)
+        if (manifest.Version is not (4 or 5))
             return ResolveReferenceStyle(
                 styleId,
                 asset.Kind,
@@ -4799,6 +4512,14 @@ public sealed class StoreEngine
             throw new InvalidDataException(
                 $"Reference style manifest '{styleId}' requires unique non-empty selector scopes.");
         }
+        if (manifest.Version == 5 &&
+            (string.IsNullOrWhiteSpace(asset.Style.Profile) ||
+             manifest.Scopes.Any(scope =>
+                 string.IsNullOrWhiteSpace(scope.Profile))))
+        {
+            throw new InvalidDataException(
+                $"Reference style manifest '{styleId}' v5 and model '{asset.Id}' require explicit style profiles.");
+        }
         if (manifest.Traits.Any(string.IsNullOrWhiteSpace))
             throw new InvalidDataException(
                 "Reference style common traits must not contain empty values.");
@@ -4806,6 +4527,12 @@ public sealed class StoreEngine
         ReferenceStyleScope[] matching = manifest.Scopes
             .Where(scope =>
             {
+                if (manifest.Version == 5 &&
+                    !string.Equals(
+                        scope.Profile,
+                        asset.Style.Profile,
+                        StringComparison.Ordinal))
+                    return false;
                 ModelFoundation.ValidateSelector(
                     scope.Selector,
                     $"Reference style scope '{scope.Id}'");
@@ -4861,7 +4588,9 @@ public sealed class StoreEngine
 
         return new ReferenceStyleAuthority(
             manifest.Id,
-            asset.Kind,
+            manifest.Version == 5
+                ? asset.Style.Profile
+                : asset.Kind,
             manifestPath,
             common,
             scoped,
@@ -5043,53 +4772,21 @@ public sealed class StoreEngine
 
     internal static void ValidateManifestShape(AssetManifest m, string path)
     {
-        if (m.Version is not (3 or 4))
-            throw new InvalidDataException($"Active asset manifests must use version 3 or 4 in {path}.");
+        if (m.Version != 5)
+            throw new InvalidDataException(
+                $"Active asset manifests must use version 5 in {path}.");
         if (string.IsNullOrWhiteSpace(m.Id) || string.IsNullOrWhiteSpace(m.UnitRef))
             throw new InvalidDataException($"Asset id and UnitRef are required in {path}.");
         if (string.IsNullOrWhiteSpace(m.Source.Base) || string.IsNullOrWhiteSpace(m.Source.Palette))
             throw new InvalidDataException($"Asset source base/palette are required in {path}.");
         if (string.IsNullOrWhiteSpace(m.Style.Family))
             throw new InvalidDataException($"Asset style family is required in {path}.");
+        if (string.IsNullOrWhiteSpace(m.Style.Profile))
+            throw new InvalidDataException($"Asset style profile is required in {path}.");
         if (Path.IsPathRooted(m.Source.Base) || Path.IsPathRooted(m.Source.Palette))
             throw new InvalidDataException($"Asset source paths must be repository-portable relative paths in {path}.");
 
-        if (m.Version == 4)
-        {
-            ModelFoundation.ValidateGeneralManifest(m, path);
-            return;
-        }
-
-        if (m.Kind is not ("avatar" or "equipment"))
-            throw new InvalidDataException($"Unsupported asset kind '{m.Kind}' for version 3 in {path}.");
-
-        if (m.Kind == "avatar")
-        {
-            if (!string.IsNullOrWhiteSpace(m.Form) ||
-                !string.IsNullOrWhiteSpace(m.Density) ||
-                m.Attachment != null)
-            {
-                throw new InvalidDataException(
-                    $"Avatar manifest cannot declare equipment form/density/attachment metadata in {path}.");
-            }
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(m.Form))
-            throw new InvalidDataException($"Equipment must declare a reusable physical form in {path}.");
-        if (!string.IsNullOrWhiteSpace(m.Density) && !IsReferenceDrivenDensity(m))
-            throw new InvalidDataException($"Equipment density must be 'reference-driven' when declared in {path}.");
-        if (m.Attachment == null)
-            throw new InvalidDataException($"Equipment must declare attachment metadata in {path}.");
-        if (!AttachmentCapabilities.Contains(m.Attachment.Capability))
-            throw new InvalidDataException(
-                $"Equipment attachment capability '{m.Attachment.Capability}' is unsupported in {path}.");
-        if (!AttachmentSides.Contains(m.Attachment.Side))
-            throw new InvalidDataException(
-                $"Equipment attachment side '{m.Attachment.Side}' is unsupported in {path}.");
-        if (!string.Equals(m.Attachment.Anchor, "Mount", StringComparison.Ordinal))
-            throw new InvalidDataException(
-                $"Equipment attachment anchor must be 'Mount' in {path}.");
+        ModelFoundation.ValidateGeneralManifest(m, path);
     }
 
     private static void ValidatePolicy(StorePolicy policy)
@@ -5105,9 +4802,10 @@ public sealed class StoreEngine
 
     internal static void ValidateCollection(CollectionManifest collection)
     {
-        if (collection.Version is not (1 or 2) ||
+        if (collection.Version != 2 ||
             string.IsNullOrWhiteSpace(collection.Id))
-            throw new InvalidDataException("Active collection manifest must use version 1 or 2.");
+            throw new InvalidDataException(
+                "Active collection manifest must use version 2.");
         if (collection.Requirements.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != collection.Requirements.Count)
             throw new InvalidDataException("Collection requirement ids must be unique.");
 
@@ -5115,36 +4813,20 @@ public sealed class StoreEngine
         {
             if (string.IsNullOrWhiteSpace(requirement.Id))
                 throw new InvalidDataException("Collection requirement id is required.");
-            if (collection.Version == 2)
+            if (!string.IsNullOrWhiteSpace(requirement.Kind) ||
+                !string.IsNullOrWhiteSpace(requirement.Form))
             {
-                if (!string.IsNullOrWhiteSpace(requirement.Kind) ||
-                    !string.IsNullOrWhiteSpace(requirement.Form))
-                {
-                    throw new InvalidDataException(
-                        $"Collection v2 requirement '{requirement.Id}' must use selector instead of legacy kind/form fields.");
-                }
-                ModelFoundation.ValidateSelector(
-                    requirement.Selector
-                    ?? throw new InvalidDataException(
-                        $"Collection v2 requirement '{requirement.Id}' requires selector."),
-                    $"Collection requirement '{requirement.Id}'");
-                if (requirement.Minimum is null or <= 0)
-                    throw new InvalidDataException(
-                        $"Collection v2 requirement '{requirement.Id}' minimum must be positive.");
-                continue;
+                throw new InvalidDataException(
+                    $"Collection v2 requirement '{requirement.Id}' must use selector instead of legacy kind/form fields.");
             }
-
-            if (requirement.Kind is not ("avatar" or "equipment"))
-                throw new InvalidDataException($"Unsupported collection requirement kind '{requirement.Kind}'.");
-            if (requirement.Kind == "equipment")
-            {
-                if (string.IsNullOrWhiteSpace(requirement.Form))
-                    throw new InvalidDataException("Equipment collection requirements require a form.");
-            }
-            else if (!string.IsNullOrWhiteSpace(requirement.Form))
-            {
-                throw new InvalidDataException("Avatar collection requirements cannot declare equipment form.");
-            }
+            ModelFoundation.ValidateSelector(
+                requirement.Selector
+                ?? throw new InvalidDataException(
+                    $"Collection v2 requirement '{requirement.Id}' requires selector."),
+                $"Collection requirement '{requirement.Id}'");
+            if (requirement.Minimum is null or <= 0)
+                throw new InvalidDataException(
+                    $"Collection v2 requirement '{requirement.Id}' minimum must be positive.");
         }
     }
 

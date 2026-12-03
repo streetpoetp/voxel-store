@@ -14,8 +14,22 @@ internal static class PoseWorkflowIntegrationTests
             CopyDirectory(Path.Combine(repositoryRoot, "toolchain"), Path.Combine(temp, "toolchain"));
             CopyDirectory(Path.Combine(repositoryRoot, "Styles"), Path.Combine(temp, "Styles"));
             CopyDirectory(
-                Path.Combine(repositoryRoot, "Assets", "Avatars", "SkeletonGrunt01"),
-                Path.Combine(temp, "Assets", "Avatars", "SkeletonGrunt01"));
+                Path.Combine(
+                    repositoryRoot,
+                    "Assets",
+                    "Models",
+                    "Combat",
+                    "Actors",
+                    "Humanoids",
+                    "SkeletonGrunt01"),
+                Path.Combine(
+                    temp,
+                    "Assets",
+                    "Models",
+                    "Combat",
+                    "Actors",
+                    "Humanoids",
+                    "SkeletonGrunt01"));
 
             string policyPath = Path.Combine(temp, "Store", "policy.yaml");
             string policy = File.ReadAllText(policyPath);
@@ -48,7 +62,7 @@ internal static class PoseWorkflowIntegrationTests
             StoreSnapshot baseline = engine.Scan(false, false);
             AssetHealth healthy = baseline.Assets.Single();
             Require(healthy.Published,
-                "current pose-managed fixture asset must remain publishable under v3");
+                "current v5 pose-managed fixture model must remain publishable");
             string manifestEvidence = Gate(healthy, "manifest").Evidence ?? string.Empty;
             string referenceEvidence = Gate(healthy, "reference").Evidence ?? string.Empty;
 

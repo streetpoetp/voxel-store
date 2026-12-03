@@ -1,0 +1,41 @@
+version: 5
+id: model.bone-spearman-01
+kind: model
+poseProfile: model.humanoid-combat
+unitRef: voxel-store/model/bone-spearman-01
+classification:
+  domain: combat
+  role: actor
+  morphology: humanoid
+  traits:
+    - bone-exposed
+    - general-model-style
+    - grounded
+    - infantry
+    - light-armor
+interfaces:
+  profile: combat.handheld-holder.v1
+  sockets:
+    - capability: Hand
+      side: Left
+      frame: Equip.Hand.Left.0
+      partReferences:
+        - partAnchor: Hand.Left.Anchor
+          targetSocket: Grip.Primary
+        - partAnchor: Hand.Right.Anchor
+          targetSocket: Grip.Secondary
+    - capability: Hand
+      side: Right
+      frame: Equip.Hand.Right.0
+      partReferences:
+        - partAnchor: Hand.Right.Anchor
+          targetSocket: Grip.Primary
+        - partAnchor: Hand.Left.Anchor
+          targetSocket: Grip.Secondary
+  anchors: []
+source:
+  base: ./Source/BoneSpearman01
+  palette: ./Source/BoneSpearman01.palette.yaml
+style:
+  family: low-resolution-voxel.v1
+  profile: combat.dungeon.v1

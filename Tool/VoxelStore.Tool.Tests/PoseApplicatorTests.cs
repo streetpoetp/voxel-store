@@ -7,7 +7,20 @@ internal static class PoseApplicatorTests
     internal static void Run(string root)
     {
         var palette = new PaletteSpec { Version = 1, Colors = new() { ["stone"] = "#778899" } };
-        var asset = new AssetManifest { Id = "fixture.avatar", Kind = "avatar" };
+        var asset = new AssetManifest
+        {
+            Version = 5,
+            Id = "model.fixture-actor",
+            Kind = "model",
+            UnitRef = "voxel-store/model/fixture-actor",
+            Classification = new AssetClassification
+            {
+                Domain = "combat",
+                Role = "actor",
+                Morphology = "humanoid",
+                Traits = new()
+            }
+        };
         VoxelSpecDocument Fixture(int factor, int vpu, bool equipment = false) => new()
         {
             Name = "TemplateFixture",
@@ -73,6 +86,8 @@ internal static class PoseApplicatorTests
             Kind = "model",
             Classification = new()
             {
+                Domain = "combat",
+                Role = "actor",
                 Morphology = "humanoid"
             }
         };
@@ -321,7 +336,30 @@ internal static class PoseApplicatorTests
 
         var equipment = new AssetManifest
         {
-            Id = "fixture.equipment", Kind = "equipment", Attachment = new() { Anchor = "Mount" }
+            Version = 5,
+            Id = "model.fixture-equipment",
+            Kind = "model",
+            UnitRef = "voxel-store/model/fixture-equipment",
+            Classification = new AssetClassification
+            {
+                Domain = "combat",
+                Role = "equipment",
+                Morphology = "item",
+                Form = "sword",
+                Traits = new()
+            },
+            Interfaces = new AssetInterfaces
+            {
+                Anchors =
+                {
+                    new AssetInterface
+                    {
+                        Capability = "Hand",
+                        Side = "Any",
+                        Frame = "Mount"
+                    }
+                }
+            }
         };
         var equipmentSpec = Fixture(1, 8, equipment: true);
         var equipmentCompiled = VoxelSpecCompiler.Compile(equipmentSpec, palette);

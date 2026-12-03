@@ -1,0 +1,26 @@
+version: 5
+id: model.kukri-01
+kind: model
+poseProfile: equipment.blade
+unitRef: voxel-store/model/kukri-01
+classification:
+  domain: combat
+  role: equipment
+  morphology: item
+  form: kukri
+  traits:
+    - handheld
+interfaces:
+  profile: combat.handheld-item.v1
+  sockets: []
+  anchors:
+    - capability: Hand
+      side: Any
+      frame: Mount
+density: reference-driven
+source:
+  base: ./Source/Kukri01
+  palette: ./Source/Kukri01.palette.yaml
+style:
+  family: low-resolution-voxel.v1
+  profile: combat.dungeon.v1

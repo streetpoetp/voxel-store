@@ -1,21 +1,28 @@
 version: 2
 id: dungeon-city-foundation.v1
 requirements:
-  - id: legacy.avatar
+  - id: combat.rigid-holder
     selector:
-      kind: avatar
+      kind: model
+      domain: combat
+      role: actor
+      morphology: humanoid
+      traitsAll: [legacy-rigid-holder]
     minimum: 11
     required: true
-  - id: legacy.equipment
+  - id: combat.equipment
     selector:
-      kind: equipment
+      kind: model
+      domain: combat
+      role: equipment
+      morphology: item
     minimum: 14
     required: true
   - id: model.humanoid
     selector:
       kind: model
       morphology: humanoid
-    minimum: 88
+    minimum: 99
     required: true
   - id: model.creature
     selector:

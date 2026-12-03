@@ -254,6 +254,94 @@ internal static class ConsumerExportTests
         }
     }
 
+    internal static void RunIdentityMigration()
+    {
+        string root = NewTemp("identity-migration");
+        try
+        {
+            string consumerRoot = Path.Combine(root, "Consumer");
+            AssetRecord formerAvatar = CreateGeneratedAsset(
+                Path.Combine(root, "Avatar"),
+                "Wraith01",
+                "model.wraith-01",
+                "voxel-store/model/wraith-01",
+                new byte[] { 1, 3, 5 },
+                animation: "version: 1\nclips: []\n");
+            AssetRecord formerEquipment = CreateGeneratedAsset(
+                Path.Combine(root, "Equipment"),
+                "Rifle02",
+                "model.rifle-02",
+                "voxel-store/model/rifle-02",
+                new byte[] { 2, 4, 6 },
+                animation: "version: 1\nclips: []\n");
+
+            ConsumerExportResult holder =
+                StoreEngine.MaterializeConsumerExport(
+                    formerAvatar,
+                    consumerRoot);
+            ConsumerExportResult item =
+                StoreEngine.MaterializeConsumerExport(
+                    formerEquipment,
+                    consumerRoot);
+
+            Require(
+                File.ReadAllText(holder.UnitRefPath).Trim() ==
+                "voxel-store/model/wraith-01",
+                "former avatar export must emit only its migrated model UnitRef");
+            Require(
+                File.ReadAllText(item.UnitRefPath).Trim() ==
+                "voxel-store/model/rifle-02",
+                "former equipment export must emit only its migrated model UnitRef");
+
+            string allText = string.Join(
+                "\n",
+                Directory.GetFiles(
+                        consumerRoot,
+                        "*",
+                        SearchOption.TopDirectoryOnly)
+                    .Where(path =>
+                        path.EndsWith(
+                            ".unitref",
+                            StringComparison.OrdinalIgnoreCase))
+                    .Select(File.ReadAllText));
+            Require(
+                !allText.Contains(
+                    "voxel-store/avatar/",
+                    StringComparison.Ordinal) &&
+                !allText.Contains(
+                    "voxel-store/equipment/",
+                    StringComparison.Ordinal),
+                "consumer export must not emit retired avatar/equipment UnitRef aliases");
+            Require(
+                !Directory.GetDirectories(
+                        consumerRoot,
+                        "*",
+                        SearchOption.TopDirectoryOnly)
+                    .Any(),
+                "migrated consumer export must remain flat");
+
+            AssetRecord collision = CreateGeneratedAsset(
+                Path.Combine(root, "Collision"),
+                "Wraith01",
+                "model.other-wraith-01",
+                "voxel-store/model/other-wraith-01",
+                new byte[] { 9, 9, 9 },
+                animation: null);
+            ExpectFailure(
+                () => StoreEngine.MaterializeConsumerExport(
+                    collision,
+                    consumerRoot),
+                "collision");
+
+            Console.WriteLine(
+                "PASS: migrated holder/item export only new model UnitRefs with flat collision-safe layout");
+        }
+        finally
+        {
+            DeleteTree(root);
+        }
+    }
+
     internal static void RunRealStoreIntegration(string repositoryRoot)
     {
         string proofRoot = Path.Combine(
@@ -271,24 +359,24 @@ internal static class ConsumerExportTests
         (string Id, string ModelName, string UnitRef, bool Animated)[] cases =
         {
             (
+                "model.skeleton-grunt-01",
+                "SkeletonGrunt01",
+                "voxel-store/model/skeleton-grunt-01",
+                true),
+            (
+                "model.sword-02",
+                "Sword02",
+                "voxel-store/model/sword-02",
+                true),
+            (
                 "model.bone-archer-01",
                 "BoneArcher01",
                 "voxel-store/model/bone-archer-01",
                 true),
             (
-                "model.cave-bat-01",
-                "CaveBat01",
-                "voxel-store/model/cave-bat-01",
-                true),
-            (
                 "model.bakery-shop-01",
                 "BakeryShop01",
                 "voxel-store/model/bakery-shop-01",
-                false),
-            (
-                "model.market-cart-01",
-                "MarketCart01",
-                "voxel-store/model/market-cart-01",
                 false)
         };
 
@@ -334,8 +422,8 @@ internal static class ConsumerExportTests
             "*",
             SearchOption.TopDirectoryOnly);
         Require(
-            files.Length == 10,
-            "four-model consumer package must contain 4 VOX, 4 UnitRef and 2 animation files");
+            files.Length == 11,
+            "four-model consumer package must contain 4 VOX, 4 UnitRef and 3 animation files");
         Require(
             files.All(path =>
                 !Path.GetFileName(path).Contains(

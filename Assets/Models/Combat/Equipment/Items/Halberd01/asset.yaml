@@ -1,0 +1,26 @@
+version: 5
+id: model.halberd-01
+kind: model
+poseProfile: equipment.polearm
+unitRef: voxel-store/model/halberd-01
+classification:
+  domain: combat
+  role: equipment
+  morphology: item
+  form: halberd
+  traits:
+    - handheld
+interfaces:
+  profile: combat.handheld-item.v1
+  sockets: []
+  anchors:
+    - capability: Hand
+      side: Any
+      frame: Mount
+density: reference-driven
+source:
+  base: ./Source/Halberd01
+  palette: ./Source/Halberd01.palette.yaml
+style:
+  family: low-resolution-voxel.v1
+  profile: combat.dungeon.v1

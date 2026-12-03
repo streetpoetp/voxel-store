@@ -33,24 +33,24 @@ Published reusable assets SHALL be discovered from the repository's asset root i
 - **THEN** those assets retain their ids, UnitRefs, source/proof authority, and publication identity; only derived collection coverage changes
 
 ### Requirement: Store domain roots reflect current authority
-The active repository layout SHALL separate reusable Assets, Styles, Collections, Store policy/history, and derived Catalog outputs. Each spec-driven asset SHALL also separate authored Source, deterministic Generated output, Reference authority, and Proof evidence. Product discovery SHALL remain restricted to Assets, while morphology grouping remains organizational rather than identity or collection ownership.
+The active repository layout SHALL separate reusable Assets, Styles, Collections, Store policy/history, and derived Catalog outputs. Each spec-driven model SHALL separate Source, Generated, Reference, and Proof domains. Product discovery SHALL remain restricted to Assets, while domain/role/morphology grouping remains organizational and SHALL NOT become identity or Collection ownership.
 
 #### Scenario: Model-owned compatibility metadata changes
-- **WHEN** an avatar socket contract or equipment attachment metadata changes
-- **THEN** compatibility and health derive the physical result from current model-owned inputs independently of collection policy
+- **WHEN** a model socket/anchor contract or interface-profile assignment changes
+- **THEN** compatibility and health derive the physical result from current model-owned inputs independently of Collection policy
 
 #### Scenario: Animation profile policy changes
-- **WHEN** an applicable motion family, profile form scope, or coverage rule changes
-- **THEN** Tool derives new validation and proof requirements from current policy and each asset's selected profile without treating derived catalog, copied model curves, or Unity as policy authority
+- **WHEN** an applicable pose family, profile form scope, or coverage rule changes
+- **THEN** Tool derives new validation and proof requirements from current policy and each model's selected profile without treating derived Catalog, copied curves, or Unity as policy authority
 
 #### Scenario: General model changes morphology
-- **WHEN** a `model.*` asset intentionally changes authoritative morphology
-- **THEN** maintenance requires its repository grouping to converge to the corresponding canonical morphology group while preserving identity when ModelName and kind are unchanged
+- **WHEN** a `model.*` asset intentionally changes authoritative domain, role, or morphology
+- **THEN** maintenance requires repository grouping to converge to the corresponding canonical domain/role/morphology path while preserving identity when ModelName remains unchanged
 
 #### Scenario: Generated artifacts are rebuilt
-- **WHEN** maintenance regenerates a spec-driven asset from unchanged authoritative inputs
-- **THEN** only its deterministic `Generated/` outputs and downstream stale evidence are refreshed
-- **AND** authored `Source/` is not rewritten merely to preserve the former sibling layout
+- **WHEN** maintenance regenerates a spec-driven model from unchanged authoritative inputs
+- **THEN** only deterministic `Generated/` outputs and downstream stale evidence are refreshed
+- **AND** authored `Source/` is not rewritten merely because repository classification changed
 
 ### Requirement: New production models are target-first and template-independent
 New production asset authoring SHALL begin from the selected collection requirement or explicit user-requested form, current reusable style authority, applicable model-owned compatibility contract, and a new asset-specific design intent. It SHALL acquire and accept a new Product Target before construction, density, VoxelSpec, proof, compatibility, or publication, and SHALL NOT depend on another asset as visual/model authority.
@@ -79,27 +79,27 @@ The maintenance workflow SHALL rank unhealthy or regressed published reusable as
 - **THEN** the next maintenance selection targets the failed published asset before generating a new asset for the optional slot
 
 ### Requirement: Selected collection drives autonomous expansion
-The selected Collection SHALL declare desired reusable model coverage independently from generated Catalog state using gameplay-neutral selectors and minimum counts. A maintenance scan SHALL derive each requirement's matching healthy population and exact deficit from every discriminator declared by the active Collection schema, while preserving legacy form-based requirements during migration.
+The selected Collection SHALL declare desired reusable model coverage independently from generated Catalog state using selectors and minimum counts. The active Collection schema SHALL support `domain`, `role`, `morphology`, `form`, and `traitsAll` discriminators, and maintenance SHALL derive matching healthy population plus exact deficit from every declared discriminator.
 
 #### Scenario: Required equipment coverage is missing
-- **WHEN** a legacy selected collection requires an equipment physical form and no healthy published equipment asset matches that declared form
-- **THEN** the scan reports that exact coverage gap as eligible for autonomous asset design after higher-priority repairs are resolved
+- **WHEN** a selected Collection requires models matching `domain: combat`, equipment role, and one physical form but no healthy published model matches all discriminators
+- **THEN** the scan reports that exact purpose/form gap as eligible for autonomous asset design after higher-priority repairs
 
 #### Scenario: Different form does not satisfy requirement
-- **WHEN** a healthy published equipment asset declares a different physical form than a legacy form-specific requirement
-- **THEN** that asset does not satisfy the form-specific coverage requirement
+- **WHEN** a healthy model matches domain and morphology but not the required role
+- **THEN** it does not satisfy that Collection requirement
 
 #### Scenario: Selector-based population is below minimum
-- **WHEN** a selected collection requires at least 36 models matching `morphology: structure` and only 21 healthy published models match
-- **THEN** the scan reports that requirement as 21 of 36 satisfied with a deficit of 15 eligible model slots after higher-priority repairs
+- **WHEN** a selected Collection requires at least 36 models matching city domain plus building role and only 21 healthy published models match
+- **THEN** the scan reports 21 of 36 satisfied with a deficit of 15 eligible model slots after higher-priority repairs
 
 #### Scenario: Classification outside selector does not satisfy requirement
-- **WHEN** a healthy published model does not satisfy every discriminator declared by one selector-based requirement
-- **THEN** that model does not count toward that requirement even when it belongs to a nearby visual category
+- **WHEN** a healthy published model does not satisfy every discriminator declared by a selector-based requirement
+- **THEN** that model does not count toward the requirement even when it belongs to a nearby visual category
 
 #### Scenario: Static and animated models can satisfy the same physical selector
-- **WHEN** a collection selector declares only physical/visual classification and does not require pose authority
-- **THEN** both static and pose-authored healthy models count when their classification matches
+- **WHEN** a Collection selector declares purpose/physical classification and does not require pose authority
+- **THEN** both static and pose-authored healthy models count when all declared classification matches
 
 ### Requirement: One maintenance run owns one bounded asset job
 An autonomous maintenance invocation SHALL select at most one asset-scoped design or repair job and delegate that same job into the shared asset-authoring pipeline at its authoritative current stage. Establishing reusable profile or template authority required by that selected asset MAY mutate shared Store policy/evidence, but SHALL remain owned by the same asset job and SHALL NOT start unrelated asset work.
@@ -174,23 +174,23 @@ Running maintenance against unchanged authoritative inputs with all required cov
 - **THEN** the maintenance workflow reports the store as healthy, regenerates derived outputs only when needed, and performs no asset design or repair mutation
 
 ### Requirement: Derived outputs explain health and next work
-Generated health and catalog outputs SHALL identify each model's current publication state and failed gate when unhealthy, summarize applicable compatibility health, and expose each selected-collection requirement with selector identity, matched count, minimum count, deficit, and deterministic next eligible maintenance target without embedding generated state as authority.
+Generated health and Catalog outputs SHALL identify each model's purpose classification/profile projection, publication state, failed gate when unhealthy, and applicable compatibility health. They SHALL expose each Collection requirement with selector identity, matched count, minimum count, deficit, and deterministic next eligible maintenance target without becoming authority.
 
 #### Scenario: Asset compatibility gate fails
 - **WHEN** a scan detects a required physical-interface compatibility failure for a model
 - **THEN** generated health data identifies the affected model/pair and compatibility gate as the reason the model is unhealthy
 
 #### Scenario: Physical-form coverage is missing
-- **WHEN** a legacy coverage requirement is unmet because its required physical form has no healthy published match
-- **THEN** generated health data identifies that form without inventing retired discriminators not present in the Collection contract
+- **WHEN** a Collection requirement is unmet because no healthy model matches its domain/role/form selector
+- **THEN** generated health identifies the exact declared selector gap without inventing retired avatar/equipment ownership classes
 
 #### Scenario: Quantitative collection coverage is incomplete
 - **WHEN** a selector-based requirement has fewer matching healthy models than its declared minimum
-- **THEN** generated health data reports matched count, minimum count, exact deficit, and requirement id without expanding detailed per-pair proof into the collection summary
+- **THEN** generated health reports matched count, minimum count, exact deficit, and requirement id without expanding detailed pair proof into the Collection summary
 
 #### Scenario: Large catalog is otherwise healthy
-- **WHEN** hundreds of models are healthy but one collection requirement still has a positive deficit
-- **THEN** store health reports the collection deficit and one deterministic next bounded model job rather than enumerating unrelated healthy models as maintenance work
+- **WHEN** hundreds of models are healthy but one Collection requirement still has a positive deficit
+- **THEN** Store health reports the deficit and one deterministic next bounded model job rather than enumerating unrelated healthy models as maintenance work
 
 ### Requirement: Tool dependency resolution is explicit and portable
 Maintenance SHALL resolve the Hero.Voxel authoring/tool contract from the repository-owned `Dependencies/hero-studio` directory and validate it against `toolchain/hero-voxel.lock.yaml` using declared files and fingerprints. Production maintenance SHALL NOT require Git, version-control metadata, a developer-local Hero Studio checkout, or `HERO_STUDIO_ROOT`.
@@ -259,15 +259,15 @@ Before reference generation/repair, maintenance SHALL resolve the applicable sty
 - **THEN** maintenance repairs downstream density/source/proof to match visual authority rather than simplifying the Product Target or construction sheets to preserve the existing model
 
 ### Requirement: Intentional collection baseline replacement updates current authority atomically
-An approved collection-baseline migration SHALL update collection requirements and active asset inventory as one coherent authority change so retired requirements do not remain as autonomous repair targets.
+An approved Collection-baseline migration SHALL update Collection selectors and active model inventory/identity as one coherent authority change so retired requirements do not remain autonomous repair targets.
 
 #### Scenario: General reusable equipment baseline replaces side-specific coverage
-- **WHEN** an approved migration retires side-specific equipment identity/coverage and introduces a general reusable form set
-- **THEN** maintenance evaluates coverage only against the new collection requirement set and does not plan recreation of retired side-specific identities or slots
+- **WHEN** the approved unified-model migration replaces `kind: avatar` / `kind: equipment` coverage with combat domain/role selectors
+- **THEN** maintenance evaluates coverage only against the new model-purpose requirements and does not plan recreation of retired avatar/equipment kinds
 
 #### Scenario: Retired equipment files are removed before collection authority changes
-- **WHEN** the selected collection still requires a removed equipment form
-- **THEN** the store reports a required coverage gap until the approved migration updates the collection authority
+- **WHEN** a selected Collection still requires a retired avatar/equipment kind after those active identities have migrated
+- **THEN** Store health reports a required coverage gap until the same approved migration updates Collection authority
 
 ### Requirement: Baseline replacement converges to a healthy no-op state
 After an intentional baseline migration, maintenance SHALL converge when replacement assets satisfy the selected collection and all publication/compatibility gates pass.

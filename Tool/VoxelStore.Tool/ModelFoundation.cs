@@ -4,6 +4,8 @@ namespace VoxelStore.Tool;
 
 internal sealed record NormalizedModelClassification(
     string Kind,
+    string? Domain,
+    string? Role,
     string? Morphology,
     string? Form,
     IReadOnlyList<string> Traits);
@@ -36,6 +38,8 @@ internal static class ModelFoundation
                     $"General model '{manifest.Id}' requires classification metadata.");
             return new NormalizedModelClassification(
                 manifest.Kind,
+                classification.Domain.Trim(),
+                classification.Role.Trim(),
                 classification.Morphology.Trim(),
                 NormalizeOptional(classification.Form),
                 NormalizeTraits(classification.Traits));
@@ -43,6 +47,8 @@ internal static class ModelFoundation
 
         return new NormalizedModelClassification(
             manifest.Kind,
+            null,
+            null,
             null,
             NormalizeOptional(manifest.Form),
             Array.Empty<string>());
@@ -58,6 +64,18 @@ internal static class ModelFoundation
             !string.Equals(
                 selector.Kind.Trim(),
                 classification.Kind,
+                StringComparison.Ordinal))
+            return false;
+        if (!string.IsNullOrWhiteSpace(selector.Domain) &&
+            !string.Equals(
+                selector.Domain.Trim(),
+                classification.Domain,
+                StringComparison.Ordinal))
+            return false;
+        if (!string.IsNullOrWhiteSpace(selector.Role) &&
+            !string.Equals(
+                selector.Role.Trim(),
+                classification.Role,
                 StringComparison.Ordinal))
             return false;
         if (!string.IsNullOrWhiteSpace(selector.Morphology) &&
@@ -87,11 +105,15 @@ internal static class ModelFoundation
         if (selector == null)
             throw new InvalidDataException($"{label} selector is required.");
         string? kind = NormalizeOptional(selector.Kind);
+        string? domain = NormalizeOptional(selector.Domain);
+        string? role = NormalizeOptional(selector.Role);
         string? morphology = NormalizeOptional(selector.Morphology);
         string? form = NormalizeOptional(selector.Form);
         string[] traits = NormalizeTraits(selector.TraitsAll);
         if (requireDiscriminator &&
             kind == null &&
+            domain == null &&
+            role == null &&
             morphology == null &&
             form == null &&
             traits.Length == 0)
@@ -112,13 +134,18 @@ internal static class ModelFoundation
     {
         if (manifest.Kind != "model")
             throw new InvalidDataException(
-                $"Version 4 asset manifest kind must be 'model' in {path}.");
+                $"Unified asset manifest kind must be 'model' in {path}.");
         if (manifest.Classification == null ||
+            string.IsNullOrWhiteSpace(manifest.Classification.Domain) ||
+            string.IsNullOrWhiteSpace(manifest.Classification.Role) ||
             string.IsNullOrWhiteSpace(manifest.Classification.Morphology))
         {
             throw new InvalidDataException(
-                $"General model classification.morphology is required in {path}.");
+                $"Model classification.domain/role/morphology are required in {path}.");
         }
+        if (string.IsNullOrWhiteSpace(manifest.Style.Profile))
+            throw new InvalidDataException(
+                $"Model style.profile is required in {path}.");
         if (manifest.Classification.Form != null &&
             string.IsNullOrWhiteSpace(manifest.Classification.Form))
         {
@@ -143,8 +170,13 @@ internal static class ModelFoundation
             manifest.Attachment != null)
         {
             throw new InvalidDataException(
-                $"General model v4 uses classification/interfaces instead of legacy form/attachment metadata in {path}.");
+                $"Unified model v5 uses classification/interfaces instead of legacy form/attachment metadata in {path}.");
         }
+
+        if (manifest.Interfaces?.Profile != null &&
+            string.IsNullOrWhiteSpace(manifest.Interfaces.Profile))
+            throw new InvalidDataException(
+                $"Model interfaces.profile cannot be blank in {path}.");
         if (!string.IsNullOrWhiteSpace(manifest.Density) &&
             !string.Equals(
                 manifest.Density,
@@ -162,41 +194,6 @@ internal static class ModelFoundation
         AssetManifest manifest,
         VoxelCompilation compilation)
     {
-        if (manifest.Kind == "avatar")
-        {
-            return compilation.Sockets
-                .Select(ParseLegacyAvatarSocket)
-                .Select(x => new ModelPhysicalInterface(
-                    x.Capability,
-                    x.Side,
-                    x.Socket.Name,
-                    true,
-                    x.Socket,
-                    Array.Empty<ModelOwnedPartReference>()))
-                .ToArray();
-        }
-
-        if (manifest.Kind == "equipment")
-        {
-            AssetAttachment attachment = manifest.Attachment
-                ?? throw new InvalidDataException(
-                    $"Equipment '{manifest.Id}' requires attachment metadata.");
-            CompiledSocket socket = RequireSocket(
-                compilation,
-                attachment.Anchor,
-                manifest.Id);
-            return new[]
-            {
-                new ModelPhysicalInterface(
-                    attachment.Capability,
-                    attachment.Side,
-                    attachment.Anchor,
-                    false,
-                    socket,
-                    Array.Empty<ModelOwnedPartReference>())
-            };
-        }
-
         AssetInterfaces interfaces = manifest.Interfaces ?? new AssetInterfaces();
         var result = new List<ModelPhysicalInterface>();
         foreach (AssetInterface declared in interfaces.Sockets)
@@ -266,11 +263,13 @@ internal static class ModelFoundation
         string.Equals(parentSide, childSide, StringComparison.Ordinal);
 
     internal static bool IsPoseAuthored(AssetManifest manifest) =>
-        manifest.Version != 4 ||
-        manifest.Kind != "model" ||
+        manifest.Version == 5 &&
+        manifest.Kind == "model" &&
         !string.IsNullOrWhiteSpace(manifest.PoseProfile);
 
-    internal static void ValidateGeneralRoot(VoxelCompilation compilation)
+    internal static void ValidateGeneralRoot(
+        AssetManifest manifest,
+        VoxelCompilation compilation)
     {
         if (compilation.VoxelsPerUnit <= 0)
             throw new InvalidDataException(
@@ -314,6 +313,14 @@ internal static class ModelFoundation
             throw new InvalidDataException(
                 "General model assemblyOrigin root part must contain voxel geometry.");
 
+        bool equipmentRole = string.Equals(
+            manifest.Classification?.Domain,
+            "combat",
+            StringComparison.Ordinal) &&
+            string.Equals(
+                manifest.Classification?.Role,
+                "equipment",
+                StringComparison.Ordinal);
         VoxelCompiledPoseEvaluation bind =
             VoxelCompiledPoseEvaluator.Evaluate(compilation, null, 0f);
         var occupied = PoseGeometry.OccupiedBounds(compilation, bind);
@@ -321,7 +328,7 @@ internal static class ModelFoundation
             root.Pivot.X + (occupied.Min.X + occupied.Max.X) / 2f,
             root.Pivot.Y + (occupied.Min.Y + occupied.Max.Y) / 2f,
             root.Pivot.Z + occupied.Min.Z);
-        if (!NearlyEqual(root.Pivot, expectedPivot))
+        if (!equipmentRole && !NearlyEqual(root.Pivot, expectedPivot))
         {
             throw new InvalidDataException(
                 $"General model root pivot must be canonical bottom-center " +
@@ -331,6 +338,7 @@ internal static class ModelFoundation
         }
 
         if (compilation.Parts.Count == 1 &&
+            !equipmentRole &&
             !string.Equals(root.Name, "Body", StringComparison.Ordinal))
         {
             throw new InvalidDataException(
@@ -504,23 +512,6 @@ internal static class ModelFoundation
                 StringComparison.Ordinal))
         ?? throw new InvalidDataException(
             $"Model '{assetId}' declares interface frame '{frame}' but compiled source does not expose that socket.");
-
-    private static (string Capability, string Side, CompiledSocket Socket)
-        ParseLegacyAvatarSocket(CompiledSocket socket)
-    {
-        string[] parts = socket.Name.Split('.');
-        if (parts.Length != 4 ||
-            parts[0] != "Equip" ||
-            string.IsNullOrWhiteSpace(parts[1]) ||
-            parts[2] is not ("Left" or "Right" or "Center") ||
-            !int.TryParse(parts[3], out int instance) ||
-            instance < 0)
-        {
-            throw new InvalidDataException(
-                $"Equipment slot '{socket.Name}' must match Equip.<Capability>.<Side>.<Instance>.");
-        }
-        return (parts[1], parts[2], socket);
-    }
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value)

@@ -6,6 +6,9 @@ public sealed class PoseProfileIntent
 {
     public string? AssetId { get; set; }
     public string Kind { get; set; } = string.Empty;
+    public string Domain { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public string Morphology { get; set; } = string.Empty;
     public string? Form { get; set; }
     public List<string> Required { get; set; } = new();
     public List<string> Optional { get; set; } = new();
@@ -47,6 +50,9 @@ public sealed class PoseProfileCreateRequest
 {
     public string Profile { get; set; } = string.Empty;
     public string Kind { get; set; } = string.Empty;
+    public string Domain { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public List<string> Morphologies { get; set; } = new();
     public List<string> Forms { get; set; } = new();
     public List<string> Required { get; set; } = new();
     public List<string> Optional { get; set; } = new();
@@ -76,15 +82,24 @@ internal sealed class PoseProfileResolver
     {
         intent ??= new PoseProfileIntent();
         string kind = intent.Kind?.Trim() ?? string.Empty;
+        string domain = intent.Domain?.Trim() ?? string.Empty;
+        string role = intent.Role?.Trim() ?? string.Empty;
+        string morphology = intent.Morphology?.Trim() ?? string.Empty;
         string? form = string.IsNullOrWhiteSpace(intent.Form)
             ? null
             : intent.Form.Trim();
         string[] required = Normalize(intent.Required);
         string[] optional = Normalize(intent.Optional);
         var missing = new List<string>();
-        if (kind is not ("avatar" or "equipment" or "model"))
+        if (kind != "model")
             missing.Add("kind");
-        if (kind == "equipment" && string.IsNullOrWhiteSpace(form))
+        if (string.IsNullOrWhiteSpace(domain))
+            missing.Add("domain");
+        if (string.IsNullOrWhiteSpace(role))
+            missing.Add("role");
+        if (string.IsNullOrWhiteSpace(morphology))
+            missing.Add("morphology");
+        if (role == "equipment" && string.IsNullOrWhiteSpace(form))
             missing.Add("form");
         if (required.Length == 0)
             missing.Add("requiredFamilies");
@@ -132,6 +147,15 @@ internal sealed class PoseProfileResolver
                 exclusions.Add(new(id, $"kind '{profile.Kind}' does not match '{kind}'"));
                 continue;
             }
+            if (!string.Equals(profile.Domain, domain, StringComparison.Ordinal) ||
+                !string.Equals(profile.Role, role, StringComparison.Ordinal) ||
+                !profile.Morphologies.Contains(morphology, StringComparer.Ordinal))
+            {
+                exclusions.Add(new(
+                    id,
+                    $"purpose '{profile.Domain}/{profile.Role}/{string.Join(',', profile.Morphologies)}' does not match '{domain}/{role}/{morphology}'"));
+                continue;
+            }
             if (!SameSet(profile.Required, required))
             {
                 exclusions.Add(new(id, "required semantic family set differs"));
@@ -145,8 +169,7 @@ internal sealed class PoseProfileResolver
 
             string outcome;
             string reason;
-            if ((kind == "equipment" ||
-                 (kind == "model" && profile.Forms.Count != 0)) &&
+            if (profile.Forms.Count != 0 &&
                 !string.IsNullOrWhiteSpace(form) &&
                 !profile.Forms.Contains(form!, StringComparer.Ordinal))
             {
@@ -156,7 +179,7 @@ internal sealed class PoseProfileResolver
             else
             {
                 outcome = "reuse";
-                reason = "kind/form and semantic family structure are compatible";
+                reason = "purpose/form and semantic family structure are compatible";
             }
             candidates.Add(new(
                 id,
@@ -249,9 +272,8 @@ internal sealed class PoseProfileResolver
 
     internal static void ValidateProfileId(string id, string kind)
     {
-        if (kind is not ("avatar" or "equipment" or "model") ||
+        if (kind != "model" ||
             string.IsNullOrWhiteSpace(id) ||
-            !id.StartsWith(kind + ".", StringComparison.Ordinal) ||
             !Regex.IsMatch(id, "^[a-z]+\\.[a-z][a-z0-9-]*$"))
             throw new InvalidDataException(
                 $"Invalid proposed pose profile '{id}' for kind '{kind}'.");

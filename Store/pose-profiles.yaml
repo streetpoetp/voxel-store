@@ -17,80 +17,134 @@ families:
   Cast: { loop: false }
 profiles:
   avatar.grounded:
-    kind: avatar
+    kind: model
+    domain: combat
+    role: actor
+    morphologies: [humanoid]
     required: [Idle, WalkForward, Commit, Recoil, Collapse]
     brief: Compact weight shifts, readable grounded hop, directional recoil and collapse.
   avatar.heavy:
-    kind: avatar
+    kind: model
+    domain: combat
+    role: actor
+    morphologies: [humanoid]
     required: [Idle, WalkForward, Commit, Recoil, Collapse]
     brief: Weighted breathing, slow anticipation, heavy impact and grounded collapse.
   avatar.agile:
-    kind: avatar
+    kind: model
+    domain: combat
+    role: actor
+    morphologies: [humanoid]
     required: [Idle, WalkForward, Commit, Recoil, Collapse]
     brief: Quick irregular hops, lunges, sharp stagger and collapse.
   avatar.floating:
-    kind: avatar
+    kind: model
+    domain: combat
+    role: actor
+    morphologies: [humanoid]
     required: [Idle, Glide, Commit, Recoil, Fade]
     brief: Hover, glide, spectral recoil and finite contraction or ascent.
   avatar.winged:
-    kind: avatar
+    kind: model
+    domain: combat
+    role: actor
+    morphologies: [humanoid]
     required: [Idle, Fly, Commit, Recoil, Collapse]
     brief: Lift, banking, dive, aerial recoil and fall with rigid silhouette.
   avatar.caster:
-    kind: avatar
+    kind: model
+    domain: combat
+    role: actor
+    morphologies: [humanoid]
     required: [Idle, WalkForward, Cast, Recoil, Collapse]
     brief: Ritual sway, controlled movement, casting gesture and collapse.
   equipment.blade:
-    kind: equipment
+    kind: model
+    domain: combat
+    role: equipment
+    morphologies: [item]
     forms: [sword, dagger, kukri]
     required: [Idle, Strike, Drop]
     brief: Grip-relative sway, slash, thrust, rising cut and release/settle.
   equipment.heavy:
-    kind: equipment
+    kind: model
+    domain: combat
+    role: equipment
+    morphologies: [item]
     forms: [axe, hammer, mace, war-pick]
     required: [Idle, Swing, Drop]
     brief: Weighty anticipation, chop, smash, sweep, release and settle.
   equipment.polearm:
-    kind: equipment
+    kind: model
+    domain: combat
+    role: equipment
+    morphologies: [item]
     forms: [spear, halberd, scythe]
     required: [Idle, Strike, Drop]
     brief: Long reach, thrust, sweeping arc and tip-aware drop.
   equipment.ranged:
-    kind: equipment
+    kind: model
+    domain: combat
+    role: equipment
+    morphologies: [item]
     forms: [bow, crossbow, rifle]
     required: [Idle, Release, Drop]
     optional: [Aim, Reload]
     brief: Form-specific aim/release/recoil and shape-aware drop; optional motions only if visually expressible.
   equipment.magical:
-    kind: equipment
+    kind: model
+    domain: combat
+    role: equipment
+    morphologies: [item]
     forms: [staff]
     required: [Idle, Cast, Drop]
     brief: Ritual sway, cast arcs, release and settle.
   model.humanoid-combat:
     kind: model
+    domain: combat
+    role: actor
+    morphologies: [humanoid]
     required: [Idle, WalkForward, Commit, Recoil, Collapse]
     brief: Grounded combat humanoid presentation with locomotion, committed motion, impact response and finite collapse.
   model.humanoid-civilian:
     kind: model
+    domain: city
+    role: citizen
+    morphologies: [humanoid]
     required: [Idle, WalkForward]
     brief: Grounded civilian presentation with readable idle variation and ordinary locomotion only.
   model.creature-grounded-combat:
     kind: model
+    domain: combat
+    role: actor
+    morphologies: [creature]
     required: [Idle, WalkForward, Commit, Recoil, Collapse]
     brief: Grounded combat creature presentation with locomotion, committed motion, impact response and finite collapse.
   model.creature-flying-combat:
     kind: model
+    domain: combat
+    role: actor
+    morphologies: [creature]
     required: [Idle, Fly, Commit, Recoil, Collapse]
     brief: Flying combat creature presentation with aerial locomotion, committed motion, impact response and finite fall or collapse.
   model.creature-floating-combat:
     kind: model
+    domain: combat
+    role: actor
+    morphologies: [creature]
     required: [Idle, Glide, Commit, Recoil, Fade]
     brief: Floating combat creature presentation with hover locomotion, committed motion, spectral recoil and finite fade.
   model.creature-grounded-ambient:
     kind: model
+    domain: city
+    role: ambient
+    morphologies: [creature]
     required: [Idle, WalkForward]
     brief: Grounded ambient creature presentation with idle variation and ordinary locomotion only.
   model.creature-flying-ambient:
     kind: model
+    domain: city
+    role: ambient
+    morphologies: [creature]
     required: [Idle, Fly]
     brief: Flying ambient creature presentation with idle variation and ordinary aerial locomotion only.

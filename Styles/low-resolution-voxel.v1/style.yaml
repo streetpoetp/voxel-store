@@ -1,4 +1,4 @@
-version: 4
+version: 5
 id: low-resolution-voxel.v1
 commonReferences: []
 commonTargetReferences:
@@ -12,74 +12,131 @@ traits:
   - high silhouette readability
   - no realistic textures or painterly non-voxel forms
 scopes:
-  - id: avatar
+  - id: combat-rigid-holder
+    profile: combat.dungeon.v1
     selector:
-      kind: avatar
-    references:
-      - reference-01.png
-      - reference-02.png
-      - reference-03.png
-    targetReferences:
-      - reference-01.png
-      - reference-03.png
+      kind: model
+      domain: combat
+      role: actor
+      morphology: humanoid
+      traitsAll: [legacy-rigid-holder]
+    references: [reference-01.png, reference-02.png, reference-03.png]
+    targetReferences: [reference-01.png, reference-03.png]
     traits: []
-  - id: equipment
+  - id: combat-handheld-item
+    profile: combat.dungeon.v1
     selector:
-      kind: equipment
-    references:
-      - equipment-bow-source.png
-      - equipment-general-reference.png
-    targetReferences:
-      - equipment-bow-source.png
-      - equipment-general-reference.png
+      kind: model
+      domain: combat
+      role: equipment
+      morphology: item
+    references: [equipment-bow-source.png, equipment-general-reference.png]
+    targetReferences: [equipment-bow-source.png, equipment-general-reference.png]
     traits:
       - purposeful secondary construction detail
       - restrained tertiary accents only where they clarify form
       - readable taper, thickness variation, structural transitions, and grip regions
-  - id: model-humanoid
+  - id: combat-model-humanoid
+    profile: combat.dungeon.v1
     selector:
       kind: model
+      domain: combat
+      role: actor
       morphology: humanoid
-    references:
-      - model-humanoid-reference.png
-    targetReferences:
-      - model-humanoid-reference.png
+      traitsAll: [general-model-style]
+    references: [model-humanoid-reference.png]
+    targetReferences: [model-humanoid-reference.png]
     traits:
       - readable articulated humanoid massing
       - clear head torso and limb separation at low resolution
       - compact grounded proportions with readable carried-space silhouette
-  - id: model-creature
+  - id: city-citizen
+    profile: city.simulation.v1
     selector:
       kind: model
+      domain: city
+      role: citizen
+      morphology: humanoid
+    references: [model-humanoid-reference.png]
+    targetReferences: [model-humanoid-reference.png]
+    traits:
+      - readable articulated humanoid massing
+      - clear head torso and limb separation at low resolution
+      - compact grounded proportions with readable carried-space silhouette
+  - id: combat-creature
+    profile: combat.dungeon.v1
+    selector:
+      kind: model
+      domain: combat
+      role: actor
       morphology: creature
-    references:
-      - model-creature-reference.png
-    targetReferences:
-      - model-creature-reference.png
+    references: [model-creature-reference.png]
+    targetReferences: [model-creature-reference.png]
     traits:
       - strong creature silhouette through body and limb massing
       - readable locomotion and ground-contact structure
       - species distinction through large-form proportion before surface detail
-  - id: model-structure
+  - id: city-ambient-creature
+    profile: city.simulation.v1
     selector:
       kind: model
+      domain: city
+      role: ambient
+      morphology: creature
+    references: [model-creature-reference.png]
+    targetReferences: [model-creature-reference.png]
+    traits:
+      - strong creature silhouette through body and limb massing
+      - readable locomotion and ground-contact structure
+      - species distinction through large-form proportion before surface detail
+  - id: combat-environment-structure
+    profile: combat.dungeon.v1
+    selector:
+      kind: model
+      domain: combat
+      role: environment
       morphology: structure
-    references:
-      - model-structure-reference.png
-    targetReferences:
-      - model-structure-reference.png
+    references: [model-structure-reference.png]
+    targetReferences: [model-structure-reference.png]
     traits:
       - modular architectural massing with readable openings and supports
       - strong roofline doorway and support silhouettes
       - construction detail subordinate to primary building mass
-  - id: model-prop
+  - id: city-building
+    profile: city.simulation.v1
     selector:
       kind: model
+      domain: city
+      role: building
+      morphology: structure
+    references: [model-structure-reference.png]
+    targetReferences: [model-structure-reference.png]
+    traits:
+      - modular architectural massing with readable openings and supports
+      - strong roofline doorway and support silhouettes
+      - construction detail subordinate to primary building mass
+  - id: combat-environment-prop
+    profile: combat.dungeon.v1
+    selector:
+      kind: model
+      domain: combat
+      role: environment
       morphology: prop
-    references:
-      - model-prop-reference.png
-    targetReferences:
-      - model-prop-reference.png
+    references: [model-prop-reference.png]
+    targetReferences: [model-prop-reference.png]
+    traits:
+      - compact single-purpose object construction
+      - function readable from silhouette before tertiary detail
+      - stable grounded footprint with restrained accents
+  - id: city-object
+    profile: city.simulation.v1
+    selector:
+      kind: model
+      domain: city
+      role: object
+      morphology: prop
+    references: [model-prop-reference.png]
+    targetReferences: [model-prop-reference.png]
     traits:
       - compact single-purpose object construction
       - function readable from silhouette before tertiary detail

@@ -35,22 +35,25 @@ internal sealed class PoseProfilePolicy
         foreach (var (id, profile) in Profiles)
         {
             if (profile == null ||
-                profile.Kind is not ("avatar" or "equipment" or "model") ||
-                !id.StartsWith(profile.Kind + ".", StringComparison.Ordinal) ||
+                profile.Kind != "model" ||
                 !System.Text.RegularExpressions.Regex.IsMatch(
                     id,
                     @"^[a-z]+\.[a-z][a-z0-9-]*$") ||
+                string.IsNullOrWhiteSpace(profile.Domain) ||
+                string.IsNullOrWhiteSpace(profile.Role) ||
+                profile.Morphologies.Count == 0 ||
                 string.IsNullOrWhiteSpace(profile.Brief))
             {
                 throw new InvalidDataException(
                     $"Invalid pose profile '{id}'.");
             }
 
-            if ((profile.Kind == "equipment" && profile.Forms.Count == 0) ||
-                (profile.Kind == "avatar" && profile.Forms.Count != 0) ||
-                profile.Forms.Any(string.IsNullOrWhiteSpace) ||
+            if (profile.Forms.Any(string.IsNullOrWhiteSpace) ||
                 profile.Forms.Distinct(StringComparer.Ordinal).Count() !=
-                profile.Forms.Count)
+                    profile.Forms.Count ||
+                profile.Morphologies.Any(string.IsNullOrWhiteSpace) ||
+                profile.Morphologies.Distinct(StringComparer.Ordinal).Count() !=
+                    profile.Morphologies.Count)
             {
                 throw new InvalidDataException(
                     $"Invalid pose profile forms for '{id}'.");
@@ -85,18 +88,23 @@ internal sealed class PoseProfilePolicy
         string? assetForm = asset.Kind == "model"
             ? asset.Classification?.Form
             : asset.Form;
-        if (!string.Equals(
-                profile.Kind,
-                asset.Kind,
-                StringComparison.Ordinal) ||
-            ((profile.Kind == "equipment" ||
-              (profile.Kind == "model" && profile.Forms.Count != 0)) &&
+        AssetClassification classification = asset.Classification
+            ?? throw new InvalidDataException(
+                $"Asset '{asset.Id}' requires classification for pose-profile resolution.");
+        if (!string.Equals(profile.Kind, asset.Kind, StringComparison.Ordinal) ||
+            !string.Equals(profile.Domain, classification.Domain, StringComparison.Ordinal) ||
+            !string.Equals(profile.Role, classification.Role, StringComparison.Ordinal) ||
+            !profile.Morphologies.Contains(
+                classification.Morphology,
+                StringComparer.Ordinal) ||
+            (profile.Forms.Count != 0 &&
              !profile.Forms.Contains(
                   assetForm ?? "",
                   StringComparer.Ordinal)))
         {
             throw new InvalidDataException(
-                $"Pose profile '{asset.PoseProfile}' is incompatible with kind/form '{asset.Kind}/{assetForm}'.");
+                $"Pose profile '{asset.PoseProfile}' is incompatible with " +
+                $"'{asset.Kind}/{classification.Domain}/{classification.Role}/{classification.Morphology}/{assetForm}'.");
         }
 
         return profile;
@@ -119,6 +127,10 @@ internal sealed class PoseProfilePolicy
         builder.Append("kind=")
             .Append(profile.Kind)
             .Append('\n');
+        builder.Append("domain=").Append(profile.Domain).Append('\n');
+        builder.Append("role=").Append(profile.Role).Append('\n');
+        foreach (string morphology in profile.Morphologies)
+            builder.Append("morphology=").Append(morphology).Append('\n');
         foreach (string form in profile.Forms)
             builder.Append("form=").Append(form).Append('\n');
         foreach (string family in profile.Required)
@@ -155,6 +167,9 @@ internal sealed class PoseFamilyPolicy
 internal sealed class PoseProfileDefinition
 {
     public string Kind { get; set; } = string.Empty;
+    public string Domain { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public List<string> Morphologies { get; set; } = new();
     public List<string> Forms { get; set; } = new();
     public List<string> Required { get; set; } = new();
     public List<string> Optional { get; set; } = new();

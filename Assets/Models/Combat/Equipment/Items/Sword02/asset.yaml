@@ -1,0 +1,26 @@
+version: 5
+id: model.sword-02
+kind: model
+poseProfile: equipment.blade
+unitRef: voxel-store/model/sword-02
+classification:
+  domain: combat
+  role: equipment
+  morphology: item
+  form: sword
+  traits:
+    - handheld
+interfaces:
+  profile: combat.handheld-item.v1
+  sockets: []
+  anchors:
+    - capability: Hand
+      side: Any
+      frame: Mount
+density: reference-driven
+source:
+  base: ./Source/Sword02
+  palette: ./Source/Sword02.palette.yaml
+style:
+  family: low-resolution-voxel.v1
+  profile: combat.dungeon.v1

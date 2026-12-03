@@ -2,20 +2,21 @@
 
 Styles own reusable visual grammar and concrete repository-owned visual reference authority. Classification scopes do not own model identity.
 
-## Versions
+## Active schema
 
-Style v3 remains valid and is still used by `low-resolution-voxel.v1` for current published avatar/equipment content.
-
-Style v4 adds selector-scoped authority for general models without changing the meaning of common references:
+Style v5 keeps common family authority and adds explicit reusable `style.profile` plus selector-scoped authority:
 
 ```yaml
-version: 4
+version: 5
 id: example-style.v1
 commonReferences:
   - common.png
 scopes:
-  - id: structure
+  - id: city-building
+    profile: city.simulation.v1
     selector:
+      domain: city
+      role: building
       morphology: structure
     references:
       - structure.png
@@ -25,8 +26,8 @@ scopes:
       - architectural
 ```
 
-Applicable authority is common references plus every matching scope in declaration order, with deterministic duplicate-path removal. The same gameplay-neutral selector semantics used by Collection v2 apply here: optional `kind`, `morphology`, `form`, and all-of `traitsAll`.
+Applicable authority is common references plus every scope whose `profile` equals the model's `style.profile` and whose selector matches, in declaration order with deterministic duplicate-path removal. The same selector semantics used by Collection v2 apply here: optional `kind`, `domain`, `role`, `morphology`, `form`, and all-of `traitsAll`.
 
-Style evidence provenance includes only references that actually apply to the model. Changing an unrelated selector scope does not stale that model's accepted visual evidence.
+Style family is the shared voxel-art grammar; style profile is the reusable game-purpose visual language beneath that family. Profiles use reusable names such as `combat.dungeon.v1` and `city.simulation.v1`, never consuming-project names. Style evidence provenance includes only references that actually apply to the model. Changing an unrelated profile/scope does not stale that model's accepted visual evidence.
 
-Do not create empty selector scopes as placeholder authority. The current `Styles/low-resolution-voxel.v1/style.yaml` intentionally stays v3 in the catalog-foundation change; real citizen/building/creature scopes belong to the later population change when their visual references exist.
+Do not create empty profile/scopes as placeholder authority. Defense/shared style profiles are introduced only when concrete accepted visual authority exists.

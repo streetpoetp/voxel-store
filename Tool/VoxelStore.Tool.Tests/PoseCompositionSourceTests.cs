@@ -64,8 +64,17 @@ internal static class PoseCompositionSourceTests
             var asset = new AssetRecord(
                 new AssetManifest
                 {
-                    Id = "fixture.avatar",
-                    Kind = "avatar",
+                    Version = 5,
+                    Id = "model.fixture-actor",
+                    Kind = "model",
+                    UnitRef = "voxel-store/model/fixture-actor",
+                    Classification = new AssetClassification
+                    {
+                        Domain = "combat",
+                        Role = "actor",
+                        Morphology = "humanoid",
+                        Traits = new()
+                    },
                     PoseProfile = "avatar.grounded"
                 },
                 manifestPath,

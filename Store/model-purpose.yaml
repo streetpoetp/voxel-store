@@ -1,0 +1,44 @@
+version: 1
+domains:
+  combat:
+    path: Combat
+    roles:
+      actor:
+        path: Actors
+        morphologies:
+          humanoid: Humanoids
+          creature: Creatures
+      equipment:
+        path: Equipment
+        morphologies:
+          item: Items
+      environment:
+        path: Environment
+        morphologies:
+          structure: Structures
+          prop: Props
+  city:
+    path: City
+    roles:
+      citizen:
+        path: Citizens
+        morphologies:
+          humanoid: Humanoids
+      ambient:
+        path: Ambient
+        morphologies:
+          creature: Creatures
+      building:
+        path: Buildings
+        morphologies:
+          structure: Structures
+      object:
+        path: Objects
+        morphologies:
+          prop: Props
+  defense:
+    path: Defense
+    roles: {}
+  shared:
+    path: Shared
+    roles: {}

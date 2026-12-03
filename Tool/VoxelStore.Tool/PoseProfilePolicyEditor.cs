@@ -21,9 +21,9 @@ internal sealed class PoseProfilePolicyEditor
         PoseProfilePolicy policy = CloneCurrent();
         if (!policy.Profiles.TryGetValue(profileId, out PoseProfileDefinition? profile))
             throw new InvalidDataException($"Unknown pose profile '{profileId}'.");
-        if (profile.Kind != "equipment")
+        if (profile.Kind != "model" || profile.Role != "equipment")
             throw new InvalidDataException(
-                $"Pose profile '{profileId}' is not equipment and cannot extend forms.");
+                $"Pose profile '{profileId}' is not an equipment-role model and cannot extend forms.");
 
         string normalizedForm = form.Trim();
         if (profile.Forms.Contains(normalizedForm, StringComparer.Ordinal))
@@ -58,6 +58,14 @@ internal sealed class PoseProfilePolicyEditor
         string profileId = request.Profile?.Trim() ?? string.Empty;
         string kind = request.Kind?.Trim() ?? string.Empty;
         PoseProfileResolver.ValidateProfileId(profileId, kind);
+        string domain = request.Domain?.Trim() ?? string.Empty;
+        string role = request.Role?.Trim() ?? string.Empty;
+        string[] morphologies = Normalize(request.Morphologies);
+        if (string.IsNullOrWhiteSpace(domain) ||
+            string.IsNullOrWhiteSpace(role) ||
+            morphologies.Length == 0)
+            throw new InvalidDataException(
+                "Pose profile creation requires domain, role, and morphology applicability.");
 
         PoseProfilePolicy policy = CloneCurrent();
         if (policy.Profiles.ContainsKey(profileId))
@@ -84,12 +92,9 @@ internal sealed class PoseProfilePolicyEditor
             throw new InvalidDataException(
                 $"New global pose family required: {string.Join(", ", unknown)}.");
 
-        if (kind == "avatar" && forms.Length != 0)
+        if (role == "equipment" && forms.Length == 0)
             throw new InvalidDataException(
-                "Avatar pose profiles cannot declare forms.");
-        if (kind == "equipment" && forms.Length == 0)
-            throw new InvalidDataException(
-                "Equipment pose profiles require at least one form.");
+                "Equipment-role pose profiles require at least one form.");
         if (string.IsNullOrWhiteSpace(request.Brief))
             throw new InvalidDataException("Pose profile brief is required.");
 
@@ -98,6 +103,9 @@ internal sealed class PoseProfilePolicyEditor
             new PoseProfileDefinition
             {
                 Kind = kind,
+                Domain = domain,
+                Role = role,
+                Morphologies = morphologies.ToList(),
                 Forms = forms.ToList(),
                 Required = required.ToList(),
                 Optional = optional.ToList(),

@@ -11,18 +11,18 @@ internal static class FocusedMaintenanceTests
             engine.DiscoverAssets().Count;
         AssetStatusSnapshot status =
             engine.AssetStatus(
-                "equipment.sword-02");
+                "model.sword-02");
 
         Require(
             status.Asset.Id ==
-            "equipment.sword-02",
+            "model.sword-02",
             "focused status must return the requested asset");
         Require(
             status.Asset.Published,
             "focused status must preserve canonical publication health");
         Require(
             status.EvaluatedAssetIds.Contains(
-                "equipment.sword-02",
+                "model.sword-02",
                 StringComparer.Ordinal),
             "focused status must report its evaluated target");
         Require(
@@ -32,9 +32,9 @@ internal static class FocusedMaintenanceTests
         Require(
             status.Compatibility.All(row =>
                 row.Avatar ==
-                    "equipment.sword-02" ||
+                    "model.sword-02" ||
                 row.Equipment ==
-                    "equipment.sword-02"),
+                    "model.sword-02"),
             "focused compatibility must contain only relationships involving the target");
         Require(
             status.CoverageRequirementIds.Contains(
