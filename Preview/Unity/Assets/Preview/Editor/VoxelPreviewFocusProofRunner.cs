@@ -43,6 +43,8 @@ namespace VoxelStore.Preview.Editor
             "VoxelStore.Preview.FocusProof.Run";
         private const string StartedKey =
             "VoxelStore.Preview.FocusProof.Started";
+        private const string ReadyFrameKey =
+            "VoxelStore.Preview.FocusProof.ReadyFrame";
         private const string ResultKey =
             "VoxelStore.Preview.FocusProof.Result";
         private const string ErrorKey =
@@ -71,6 +73,7 @@ namespace VoxelStore.Preview.Editor
 
                 SessionState.SetBool(RunKey, true);
                 SessionState.SetBool(StartedKey, false);
+                SessionState.SetInt(ReadyFrameKey, -1);
                 SessionState.SetString(ResultKey, string.Empty);
                 SessionState.SetString(ErrorKey, string.Empty);
                 EditorApplication.isPlaying = true;
@@ -92,6 +95,17 @@ namespace VoxelStore.Preview.Editor
             {
                 if (!SessionState.GetBool(StartedKey, false))
                 {
+                    int readyFrame =
+                        SessionState.GetInt(ReadyFrameKey, -1);
+                    if (readyFrame < 0)
+                    {
+                        SessionState.SetInt(
+                            ReadyFrameKey,
+                            Time.frameCount + 2);
+                        return;
+                    }
+                    if (Time.frameCount < readyFrame)
+                        return;
                     SessionState.SetBool(StartedKey, true);
                     EditorApplication.delayCall +=
                         RunProofInPlayMode;
@@ -480,20 +494,20 @@ namespace VoxelStore.Preview.Editor
                     controller.Session.InspectedModel);
 
             if (rootPoseRow == null ||
-                (rootPoseRow.resolvedStyle.display == DisplayStyle.Flex) !=
-                expectRootPose ||
+                rootPoseRow.resolvedStyle.display != DisplayStyle.Flex ||
+                rootPoseRow.enabledSelf != expectRootPose ||
                 socketRow == null ||
-                (socketRow.resolvedStyle.display == DisplayStyle.Flex) !=
-                expectSocket ||
+                socketRow.resolvedStyle.display != DisplayStyle.Flex ||
+                socketRow.enabledSelf != expectSocket ||
                 contentRow == null ||
-                (contentRow.resolvedStyle.display == DisplayStyle.Flex) !=
-                expectContent ||
+                contentRow.resolvedStyle.display != DisplayStyle.Flex ||
+                contentRow.enabledSelf != expectContent ||
                 childPoseRow == null ||
-                (childPoseRow.resolvedStyle.display == DisplayStyle.Flex) !=
-                expectChildPose)
+                childPoseRow.resolvedStyle.display != DisplayStyle.Flex ||
+                childPoseRow.enabledSelf != expectChildPose)
             {
                 throw new InvalidOperationException(
-                    "Voxel Preview Focus selection-row visibility does not match the active review state.");
+                    "Voxel Preview Focus rows must stay visible while enabled state matches applicability.");
             }
 
             if (controller.ModelActiveVisualCellCount <= 0 ||
@@ -630,11 +644,16 @@ namespace VoxelStore.Preview.Editor
                 minimumToolWidth = Mathf.Min(minimumToolWidth, width);
                 maximumToolWidth = Mathf.Max(maximumToolWidth, width);
             }
-            if (maximumToolWidth <= 1f ||
+            if (maximumToolWidth > 1f &&
                 maximumToolWidth - minimumToolWidth > 1f)
             {
                 throw new InvalidOperationException(
-                    "Focus tools bar actions do not share equal-width touch regions.");
+                    "Focus tools bar actions do not share equal-width touch regions: " +
+                    string.Join(
+                        ", ",
+                        toolButtons.Select(button =>
+                            button.name + "=" +
+                            button.resolvedStyle.width.ToString("0.###"))));
             }
 
             if (controller.SocketSelectorChoiceCount !=
@@ -1385,19 +1404,22 @@ namespace VoxelStore.Preview.Editor
                     false,
                     controller.Session.Model);
             if (rootPoseRow == null ||
-                (rootPoseRow.resolvedStyle.display == DisplayStyle.Flex) !=
-                    expectRootPose ||
+                rootPoseRow.resolvedStyle.display != DisplayStyle.Flex ||
+                rootPoseRow.enabledSelf != expectRootPose ||
                 socketRow == null ||
                 socketRow.resolvedStyle.display != DisplayStyle.Flex ||
+                !socketRow.enabledSelf ||
                 controller.SocketSelectorChoiceCount != 1 ||
                 !string.Equals(
                     controller.CurrentSocketName,
                     "Root",
                     StringComparison.Ordinal) ||
                 contentRow == null ||
-                contentRow.resolvedStyle.display != DisplayStyle.None ||
+                contentRow.resolvedStyle.display != DisplayStyle.Flex ||
+                contentRow.enabledSelf ||
                 childPoseRow == null ||
-                childPoseRow.resolvedStyle.display != DisplayStyle.None ||
+                childPoseRow.resolvedStyle.display != DisplayStyle.Flex ||
+                childPoseRow.enabledSelf ||
                 controller.SocketBeaconCount != 0)
             {
                 throw new InvalidOperationException(
@@ -1445,21 +1467,27 @@ namespace VoxelStore.Preview.Editor
 
             VisualElement root =
                 document.rootVisualElement;
+            VisualElement deck =
+                root.Q<VisualElement>("bottom-interaction-deck");
             VisualElement rootPoseRow =
                 root.Q<VisualElement>("root-pose-row");
             VisualElement socketStrip =
                 root.Q<VisualElement>("socket-strip");
             VisualElement contentStrip =
                 root.Q<VisualElement>("content-strip");
+            VisualElement contentRow =
+                root.Q<VisualElement>("content-row");
             VisualElement childPoseRow =
                 root.Q<VisualElement>("child-pose-row");
             VisualElement beaconOverlay =
                 root.Q<VisualElement>("socket-beacon-overlay");
             VisualElement status =
                 root.Q<VisualElement>("viewport-status");
-            if (rootPoseRow == null ||
+            if (deck == null ||
+                rootPoseRow == null ||
                 socketStrip == null ||
                 contentStrip == null ||
+                contentRow == null ||
                 childPoseRow == null ||
                 beaconOverlay == null ||
                 status == null)
@@ -1476,8 +1504,28 @@ namespace VoxelStore.Preview.Editor
                 CameraState.Capture(controller.CameraControl);
             int bindingCount = controller.Session.BindingCount;
 
+            controller.SelectSocketTarget(0);
+            controller.Tick(0f);
+            float rootDeckHeight = deck.resolvedStyle.height;
+            if (contentRow.resolvedStyle.display != DisplayStyle.Flex ||
+                contentRow.enabledSelf ||
+                childPoseRow.resolvedStyle.display != DisplayStyle.Flex ||
+                childPoseRow.enabledSelf)
+            {
+                throw new InvalidOperationException(
+                    "Root target must preserve fixed Content/Child-Pose row geometry while disabling unavailable controls.");
+            }
+
             controller.SelectSocketTarget(socketIndex + 1);
             controller.Tick(0f);
+            float socketDeckHeight = deck.resolvedStyle.height;
+            if (float.IsFinite(rootDeckHeight) &&
+                float.IsFinite(socketDeckHeight) &&
+                Mathf.Abs(socketDeckHeight - rootDeckHeight) > 0.5f)
+            {
+                throw new InvalidOperationException(
+                    "Focus deck height changed when switching from Root to an authored socket.");
+            }
             if (!string.Equals(
                     controller.CurrentSocketName,
                     target.Frame,
@@ -1611,11 +1659,11 @@ namespace VoxelStore.Preview.Editor
 
             bool childHasPoses =
                 controller.ChildPoseSelectorChoiceCount > 0;
-            if ((childPoseRow.resolvedStyle.display == DisplayStyle.Flex) !=
-                childHasPoses)
+            if (childPoseRow.resolvedStyle.display != DisplayStyle.Flex ||
+                childPoseRow.enabledSelf != childHasPoses)
             {
                 throw new InvalidOperationException(
-                    "Contextual child Pose row visibility does not match the assigned child.");
+                    "Child Pose row must remain visible while enabled state matches the assigned child.");
             }
             if (childHasPoses)
             {
@@ -1669,17 +1717,17 @@ namespace VoxelStore.Preview.Editor
                     "-",
                     StringComparison.Ordinal) ||
                 controller.Session.BindingCount != bindingCount ||
-                childPoseRow.resolvedStyle.display != DisplayStyle.None ||
+                childPoseRow.resolvedStyle.display != DisplayStyle.Flex ||
+                childPoseRow.enabledSelf ||
                 !string.Equals(
                     controller.CurrentPoseName,
                     rootPose,
                     StringComparison.Ordinal) ||
-                rootPoseRow.resolvedStyle.display !=
-                    (VoxelPreviewController.IsPoseRowApplicable(
+                rootPoseRow.resolvedStyle.display != DisplayStyle.Flex ||
+                rootPoseRow.enabledSelf !=
+                    VoxelPreviewController.IsPoseRowApplicable(
                         false,
-                        controller.Session.Model)
-                        ? DisplayStyle.Flex
-                        : DisplayStyle.None))
+                        controller.Session.Model))
             {
                 throw new InvalidOperationException(
                     "Clearing socket content did not remove only child state while preserving root Pose.");
@@ -2289,6 +2337,7 @@ namespace VoxelStore.Preview.Editor
         {
             SessionState.EraseBool(RunKey);
             SessionState.EraseBool(StartedKey);
+            SessionState.EraseInt(ReadyFrameKey);
             SessionState.EraseString(ResultKey);
             SessionState.EraseString(ErrorKey);
         }

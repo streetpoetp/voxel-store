@@ -130,7 +130,7 @@ The reviewer SHALL use direct horizontal scroll-table selection for Model, root 
 - **THEN** root Pose is unavailable for that root instance, no synthetic pose is introduced, and applicable Attachment review remains available
 
 ### Requirement: Pose autoplay and model auto-advance are independent
-The reviewer SHALL expose fixed A/M state controls for applicable Model, root Pose, Socket, Content, and child Pose rows. Automatic review SHALL coordinate a stable Subject lane and Attachment lane: root Pose is the Subject inner cycle; child Pose, Content, and Socket form the Attachment inner-to-outer cycle; Model is the outer advance after enabled review lanes complete.
+The reviewer SHALL expose fixed A/M state controls for applicable Model, root Pose, Socket, Content, and child Pose rows. Automatic review SHALL preserve deterministic progression independent from deck geometry: root Pose completes first when enabled, child Pose progresses inside Content, Content progresses inside Socket, and Model remains the outer advance after enabled review cycles complete.
 
 #### Scenario: Root Pose row is Auto
 - **WHEN** root Pose is Auto and the current root pose completes its review interval
@@ -150,10 +150,10 @@ The reviewer SHALL expose fixed A/M state controls for applicable Model, root Po
 
 #### Scenario: Subject and Attachment rows are Auto
 - **WHEN** root Pose plus applicable attachment rows are Auto for the current root model
-- **THEN** the reviewer completes the enabled Subject pose cycle before the enabled Attachment cycle and preserves a deterministic review order
+- **THEN** the reviewer completes the enabled root Pose cycle before the enabled child-Pose-then-Content-then-Socket cycle and preserves a deterministic review order
 
 #### Scenario: All applicable rows are Auto
-- **WHEN** Model, root Pose, Socket, Content, and applicable child Pose are Auto and the current root model's enabled Subject and Attachment cycles complete
+- **WHEN** Model, root Pose, Socket, Content, and applicable child Pose are Auto and the current root model's enabled root and attachment cycles complete
 - **THEN** the reviewer advances to the next root model and begins that model's deterministic baseline
 
 #### Scenario: User manually navigates an Auto row
@@ -169,12 +169,12 @@ The reviewer SHALL expose fixed A/M state controls for applicable Model, root Po
 - **THEN** the reviewer plays the pose once, holds its terminal state for approximately 0.4 seconds, then advances that pose table
 
 #### Scenario: Root Pose sequence reaches its end
-- **WHEN** root Pose is Auto and reaches the final root pose while an enabled Attachment auto cycle exists
-- **THEN** automatic review proceeds into the enabled Attachment cycle without hiding or reinterpreting the root Pose row
+- **WHEN** root Pose is Auto and reaches the final root pose while an enabled attachment Auto cycle exists
+- **THEN** automatic review proceeds into the enabled attachment cycle without hiding or reinterpreting the root Pose row
 
 #### Scenario: Child Pose sequence reaches its end
 - **WHEN** child Pose is Auto and reaches the final pose for the selected assigned child
-- **THEN** progression carries to the next enabled outer Attachment row in Content-then-Socket order, or wraps the child pose cycle when no outer Attachment row is enabled
+- **THEN** progression carries to the next enabled outer attachment row in Content-then-Socket order, or wraps the child pose cycle when no outer attachment row is enabled
 
 #### Scenario: User manipulates the camera during autoplay
 - **WHEN** the user orbits, pans, zooms, fits, or changes projection while any row is Auto
@@ -194,11 +194,11 @@ The reviewer SHALL expose fixed A/M state controls for applicable Model, root Po
 
 #### Scenario: Model navigation changes the root subject
 - **WHEN** the user navigates Model manually
-- **THEN** the selected root model changes using existing model-load/fit behavior and the new model begins from its deterministic Subject and Attachment baseline
+- **THEN** the selected root model changes using existing model-load/fit behavior and the new model begins from its deterministic root/attachment review baseline
 
 #### Scenario: Pose row is Auto
 - **WHEN** an applicable root Pose or child Pose row is Auto and its current pose completes the review interval
-- **THEN** that explicit pose row advances according to its Subject or Attachment lane without changing unrelated pose state
+- **THEN** that explicit pose row advances according to its deterministic cycle position without changing unrelated pose state
 
 #### Scenario: Content and Pose rows are Auto
 - **WHEN** Content and child Pose are Auto for an authored socket with assigned content and the final child pose completes
@@ -210,11 +210,11 @@ The reviewer SHALL expose fixed A/M state controls for applicable Model, root Po
 
 #### Scenario: Pose sequence reaches its end
 - **WHEN** an Auto pose row reaches its final pose
-- **THEN** root Pose carries into the enabled Attachment lane when applicable, while child Pose carries through Content then Socket, and either row wraps when no enabled outer row applies
+- **THEN** root Pose carries into the enabled attachment cycle when applicable, while child Pose carries through Content then Socket, and either row wraps when no enabled outer row applies
 
 #### Scenario: Weapon and Pose rows are Auto
 - **WHEN** a legacy compact-reviewer workflow would have enabled Weapon and Pose Auto together
-- **THEN** the redesigned reviewer expresses that behavior as Content and child Pose Auto on the selected socket, with child Pose as the inner Attachment cycle
+- **THEN** the redesigned reviewer expresses that behavior as Content and child Pose Auto on the selected socket, with child Pose as the inner attachment cycle
 
 #### Scenario: Model, Weapon, and Pose rows are Auto
 - **WHEN** a legacy compact-reviewer workflow would have enabled Model, Weapon, and Pose Auto together
@@ -366,11 +366,11 @@ The runtime reviewer SHALL present Focus mode on the same always-on game-preview
 - **THEN** the preview ground, lighting helpers, and reference overlay remain excluded from the focused subject fit envelope
 
 ### Requirement: Reviewer concentrates actionable controls in the bottom interaction deck
-The runtime reviewer SHALL keep Focus actions in one flat responsive bottom deck organized as a stable Subject group and contextual Attachment group. Model and Content SHALL use visual horizontal tables; root Pose, Socket, and child Pose SHALL use compact horizontal identity tables. Focus rows SHALL NOT use previous/next arrow buttons, popovers, dialogs, nested windows, or secondary reviewer screens.
+The runtime reviewer SHALL present Focus selection as one vertical stack of uniform full-width rows using `KEY | fixed-width horizontal choice list | A/M`, followed by a structurally separate bottom tools bar. Model and Content SHALL use rendered-model visual cells; root Pose, Socket, and child Pose SHALL use compact identity cells. Focus SHALL NOT use arrow transport, separate value fields, popovers, dialogs, nested windows, or secondary reviewer screens.
 
 #### Scenario: Reviewer UI is presented
 - **WHEN** Focus mode is active
-- **THEN** the upper HUD contains compact passive telemetry while Subject controls, Attachment controls, and reviewer tools remain in one bottom deck
+- **THEN** the upper HUD contains compact passive telemetry while selection rows and the separate tool bar remain in the bottom interaction deck
 
 #### Scenario: User reviews the Subject group
 - **WHEN** a root model is focused
@@ -378,67 +378,75 @@ The runtime reviewer SHALL keep Focus actions in one flat responsive bottom deck
 
 #### Scenario: User navigates models
 - **WHEN** the user uses the Model row
-- **THEN** the row presents a horizontally scrollable visual model table and a fixed A/M state control without previous/next arrow buttons
+- **THEN** the row presents `M`, a horizontally swipeable fixed-width rendered-model choice list with the selected model highlighted inside that list, and one fixed A/M state control
 
 #### Scenario: User navigates root poses
 - **WHEN** the root model has authored poses
-- **THEN** the Subject group presents exact root pose identities in a horizontal table with a fixed A/M control and no arrow transport
+- **THEN** the reviewer presents `P`, exact root pose identities in a fixed-width horizontal choice list, and one fixed A/M control
 
 #### Scenario: User navigates structural targets
 - **WHEN** the user reviews structural targets for the current root model
-- **THEN** the Attachment group presents Root followed by every authored root socket in a horizontal Socket table with a fixed A/M control and no arrow transport
+- **THEN** the reviewer presents `S`, Root followed by every authored root socket in a fixed-width horizontal Socket choice list, and one fixed A/M control
 
 #### Scenario: User navigates socket content
 - **WHEN** an authored root socket is selected
-- **THEN** Content presents Empty plus every compatible child model/anchor choice as a horizontal visual table with a fixed A/M control
+- **THEN** the reviewer presents `C`, Empty plus every compatible child model/anchor choice in a fixed-width horizontal visual choice list, and one fixed A/M control
 
 #### Scenario: User navigates child poses
 - **WHEN** the selected socket contains an assigned child with authored poses
-- **THEN** the Attachment group presents a child Pose row beneath Content without replacing or hiding the root Pose row
+- **THEN** the reviewer presents `CP`, that child's exact pose identities in a fixed-width horizontal choice list, and one fixed A/M control without replacing or hiding root Pose
 
 #### Scenario: User navigates weapons
 - **WHEN** legacy avatar/equipment content is reviewed after migration
-- **THEN** the reviewer presents the same physical attachment possibilities through Socket and Content tables and does not expose a separate Weapon row
+- **THEN** the reviewer presents the same physical attachment possibilities through Socket and Content rows and does not expose a separate Weapon row
 
 #### Scenario: User changes reviewer options
 - **WHEN** the user changes Grid, projection, Reference, or Fit
-- **THEN** those actions remain directly visible in the same bottom deck and do not open another persistent UI layer
+- **THEN** those actions remain directly visible in the separate bottom tools bar and do not open another persistent UI layer
 
 #### Scenario: User manipulates the viewport
 - **WHEN** the user drags, pans, pinches, wheels, or double-taps the viewport outside an intentional socket-beacon tap
-- **THEN** Hero Camera retains ownership of the corresponding camera interaction without deck or beacon controls stealing drag gestures
+- **THEN** Hero Camera retains ownership of the corresponding camera interaction without selection rows or beacons stealing drag gestures
 
 #### Scenario: Reviewer runs on desktop
 - **WHEN** the reviewer is used with keyboard and mouse
-- **THEN** existing keyboard stepping remains available while horizontal tables support click, wheel, direct cell activation, and scrolling
+- **THEN** existing keyboard stepping remains available while each horizontal choice list exposes a separate themed Unity native horizontal `Scroller` below its clipped content viewport for direct desktop scrolling and click selection
 
 #### Scenario: Mobile safe area reserves bottom space
 - **WHEN** the runtime reports a bottom safe-area inset
-- **THEN** Subject, Attachment, and tool controls remain inside that safe area instead of being placed under system UI
+- **THEN** selection rows and the tools bar remain inside that safe area instead of being placed under system UI
 
 #### Scenario: Gesture guidance is not persistently needed
 - **WHEN** the normal reviewer HUD is shown
 - **THEN** the viewport is not permanently occupied by gesture-help text and the deck remains focused on current controls and state
 
 #### Scenario: User scrolls a choice table
-- **WHEN** the user drags, swipes, wheels, or otherwise scrolls a horizontal choice table
-- **THEN** the table scrolls without changing selection until the user intentionally activates a cell
+- **WHEN** the user uses the separate native horizontal `Scroller` or native viewport panning to browse a horizontal choice list
+- **THEN** the list scrolls without changing selection until the user intentionally activates a cell
 
 #### Scenario: Selected choice changes automatically
-- **WHEN** Auto progression changes a table selection
-- **THEN** the corresponding table keeps the selected cell visible without opening another surface or resetting unrelated Subject or Attachment state
+- **WHEN** Auto progression changes a row selection
+- **THEN** the selected state changes without moving that list's current horizontal scroll position
+
+#### Scenario: Selected choice changes manually
+- **WHEN** keyboard navigation, direct cell selection, or synchronized viewport interaction changes a row selection
+- **THEN** the corresponding list keeps the selected cell visible without opening another surface or resetting unrelated review state
 
 #### Scenario: Compact screen is used
 - **WHEN** available width is constrained
-- **THEN** tables remain horizontal, visual rows reduce visible neighbor count before becoming unreadable, fixed A/M controls preserve table width, and the deck preserves the 3D viewport instead of stacking a second-level interface
+- **THEN** choice-cell widths remain fixed, fewer neighboring cells are visible, horizontal swiping remains available, and fixed row-key plus A/M reservations preserve the 3D viewport
 
 #### Scenario: User navigates poses
 - **WHEN** the user reviews authored poses in Focus
-- **THEN** root poses remain in the Subject P table and assigned-child poses appear in contextual CP, each with direct horizontal selection and fixed A/M state
+- **THEN** root poses remain in `P` and assigned-child poses appear in contextual `CP`, each with direct horizontal selection and fixed A/M state
 
 #### Scenario: User scrolls a choice strip
-- **WHEN** the user drags, swipes, wheels, or otherwise scrolls any Focus choice table
-- **THEN** the table scrolls without changing selection until the user intentionally activates a cell
+- **WHEN** the user browses any Focus choice list through its separate Unity native `Scroller` or native viewport panning
+- **THEN** the list scrolls without changing selection until the user intentionally activates a cell
+
+#### Scenario: Native scrollbar is presented
+- **WHEN** a Focus choice row is visible
+- **THEN** its horizontal `Scroller` occupies a dedicated vertical slot below the content viewport, remains visually compact at approximately 10 logical pixels high, and does not overlap labels or rendered thumbnails
 
 ### Requirement: Reviewer UI scale is resolution-relative and DPI-independent
 The runtime reviewer SHALL derive UI scale from the available screen resolution rather than physical device DPI so the same screen geometry produces comparable logical control sizes across desktop and mobile displays.
@@ -456,27 +464,39 @@ The runtime reviewer SHALL derive UI scale from the available screen resolution 
 - **THEN** the reviewer preserves equivalent UI density and reflows controls without switching to a separate interaction model
 
 ### Requirement: Reviewer interaction deck remains bounded inside the usable screen
-The reviewer SHALL keep its interaction deck inside the runtime safe area, preserve the primary screen area for the 3D subject, keep all visible rows single-line, and use stable Subject/Attachment grouping plus compact fixed A/M controls before allowing text or controls to expand the deck vertically.
+The reviewer SHALL keep its interaction deck positioned inside the runtime safe area, keep every applicable selection row on one horizontal line, preserve fixed choice-cell widths plus fixed row-key/A/M reservations, reserve at least 70 logical pixels of rendered-model height for both Model and Content visual cells, and SHALL NOT hide applicable rows by applying a deck max-height cap.
 
 #### Scenario: Portrait controls would wrap
 - **WHEN** the available portrait width would otherwise force Focus controls to wrap
-- **THEN** visible Subject rows, applicable Attachment rows, and tools remain single-line, table cells compact appropriately, and the deck does not exceed 25 percent of the usable panel height
+- **THEN** applicable selection rows remain single-line, fewer fixed-width choice cells are visible, native horizontal scrolling remains available, and the deck grows to the natural height of its visible rows rather than clipping them
+
+#### Scenario: Model choice is reviewed in Focus
+- **WHEN** the Model row is visible
+- **THEN** each rendered-model thumbnail has at least 70 logical pixels of vertical presentation space without changing fixed horizontal cell pitch
+
+#### Scenario: Content choice is reviewed in Focus
+- **WHEN** the Content row contains non-empty equipment or weapon choices
+- **THEN** each rendered child-model thumbnail has at least 70 logical pixels of vertical presentation space so the attachment is visually recognizable before selection
+
+#### Scenario: Thin or elongated equipment is previewed
+- **WHEN** a weapon or equipment model is rendered in a visual choice thumbnail
+- **THEN** thumbnail camera framing uses the model's projected orthographic extents rather than a bounding-sphere radius so the rendered object fills the available 70px preview without being clipped
 
 #### Scenario: Long review identity is presented
-- **WHEN** a model, socket, content, root pose, or child pose identity exceeds its available table-cell width
-- **THEN** defined label compaction and single-line ellipsis are used without increasing deck height or reducing fixed A/M control space
+- **WHEN** a model, socket, content, root pose, or child pose identity exceeds its fixed table-cell width
+- **THEN** defined label compaction and single-line ellipsis are used without changing cell width, increasing deck height, or reducing fixed A/M control space
 
 #### Scenario: Empty socket is selected
 - **WHEN** an authored Socket is selected with Empty Content
-- **THEN** child Pose is omitted while Model, root Pose, Socket, and Content remain stable and the deck does not repurpose another row
+- **THEN** child Pose is omitted while Model, root Pose, Socket, and Content retain their row meaning and state and the deck does not repurpose another row
 
 #### Scenario: Assigned child has no poses
 - **WHEN** an authored Socket contains static assigned Content
-- **THEN** child Pose is omitted while the rest of Subject and Attachment layout remains stable
+- **THEN** child Pose is omitted while every other applicable selection row retains its meaning and state
 
 #### Scenario: Landscape controls fit more densely
 - **WHEN** the same reviewer rotates to a supported landscape screen
-- **THEN** tables expose more neighboring choices while preserving the same one-layer Subject/Attachment interaction model
+- **THEN** each horizontal choice list exposes more neighboring fixed-width cells while preserving the same selection-row interaction model
 
 #### Scenario: Device reserves edge insets
 - **WHEN** the runtime safe area reserves space on any screen edge
@@ -484,15 +504,19 @@ The reviewer SHALL keep its interaction deck inside the runtime safe area, prese
 
 #### Scenario: Device orientation changes at runtime
 - **WHEN** screen dimensions or safe-area geometry change while the reviewer is active
-- **THEN** the reviewer recomputes table windows, status fitting, and deck geometry without requiring scene recreation or resetting review state
+- **THEN** the reviewer recomputes choice-list windows, status fitting, and deck geometry without requiring scene recreation, changing choice-cell widths, or resetting review state
 
 #### Scenario: Portrait controls wrap
 - **WHEN** portrait width would otherwise force Focus controls to wrap
-- **THEN** the two-lane Subject/Attachment deck keeps applicable rows single-line, compacts table visibility rather than stacking another level, and remains within the existing usable-height budget
+- **THEN** the stacked selection-row deck keeps applicable rows single-line, reduces visible neighbor count instead of changing cell width or adding another interface level, and does not hide an applicable row to satisfy an arbitrary deck-height budget
 
 #### Scenario: Non-applicable row is encountered
 - **WHEN** Content has no selected authored socket, root Pose has no authored root poses, or child Pose has no assigned pose-authored child
-- **THEN** only the non-applicable row is omitted while all unrelated Subject and Attachment rows retain their meaning and state
+- **THEN** all five Focus rows remain visible in their fixed positions, the non-applicable row is disabled, and deck height does not change
+
+#### Scenario: Socket applicability changes
+- **WHEN** the user switches between Root and an authored socket that enables Content and child Pose
+- **THEN** the Focus deck keeps the same resolved height and row order while only enabled state/content changes
 
 ### Requirement: Reviewer treats static general models as first-class subjects
 A published general model with no pose profile SHALL remain fully selectable and inspectable in Focus mode using its baked assembly, measurements, camera, stage, lighting, shadow, and spatial reference. The reviewer SHALL not require or invent animation state for that subject.
@@ -601,47 +625,47 @@ The reviewer SHALL manipulate sockets declared on the selected root model only. 
 - **THEN** the reviewer derives a new structural target set only from that new root model's declared parent sockets
 
 ### Requirement: Reviewer control labels adapt to measured available width
-The reviewer SHALL choose table-label density from actual resolved width while reserving fixed space for row keys and one-character A/M state controls. Model, Socket, Content, root Pose, and child Pose labels MAY compact, but Auto/Manual SHALL always render as `A`/`M`; tools SHALL use the most descriptive labels that fit without wrapping or reducing required table/tap space.
+The reviewer SHALL reserve stable compact row keys `M`, `P`, `S`, `C`, and `CP` plus one-character A/M state controls independent from screen width. Tool labels MAY adapt to resolved width, but row keys, A/M controls, and fixed choice-cell widths SHALL NOT expand or contract as label density changes.
 
 #### Scenario: Full row labels fit
-- **WHEN** the resolved deck can contain descriptive row keys without reducing useful table space
-- **THEN** row keys MAY use words such as Model, Socket, Content, and Pose while A/M controls remain single-character
+- **WHEN** a selection row has more width than required by its visible choices
+- **THEN** its key remains the same compact token and the surplus width exposes additional fixed-width neighboring choice cells instead of expanding the row label
 
 #### Scenario: Compact row labels are needed
-- **WHEN** descriptive row keys reduce useful table width
-- **THEN** the reviewer uses stable abbreviations such as M, P, S, C, and CP while preserving the same controls and selections
+- **WHEN** available width decreases
+- **THEN** M/P/S/C/CP and A/M reservations remain stable while fewer fixed-width choice cells are visible
 
 #### Scenario: Tool labels fit
-- **WHEN** the tool strip has sufficient resolved width
+- **WHEN** the bottom tools bar has sufficient resolved width
 - **THEN** tools use the most descriptive fitting labels such as Grid, Orthographic/Perspective, Reference, and Fit
 
 #### Scenario: Tool labels require compaction
 - **WHEN** descriptive tool labels do not fit
-- **THEN** the reviewer compacts only tool labels toward G, O/P, R, and F without changing A/M controls or shrinking choice tables unnecessarily
+- **THEN** the reviewer compacts only tool labels toward G, O/P, R, and F without changing row keys, A/M controls, or choice-cell widths
 
 #### Scenario: Stateful label width is evaluated
 - **WHEN** a tool can display multiple state labels such as Orthographic/Perspective
-- **THEN** density selection reserves width for the widest label in that density so changing state does not unexpectedly change layout density
+- **THEN** density selection reserves width for the widest label in that density so changing state does not unexpectedly change tool-bar density
 
 #### Scenario: Width increases again
-- **WHEN** available width grows after previously requiring compact labels
-- **THEN** the reviewer upgrades row/tool labels to the most descriptive density that fits while retaining A/M controls and current selections
+- **WHEN** available width grows after previously requiring compact tool labels
+- **THEN** the reviewer upgrades tool labels to the most descriptive density that fits while row keys, A/M controls, cell widths, and current selections remain unchanged
 
 #### Scenario: Ordinary frame updates occur
 - **WHEN** resolved geometry, visible controls, language/font inputs, and relevant display state are unchanged
-- **THEN** the reviewer does not remeasure or recompute responsive label density during ordinary per-frame review updates
+- **THEN** the reviewer does not remeasure or recompute responsive tool-label density during ordinary per-frame review updates
 
 #### Scenario: Full labels fit
-- **WHEN** descriptive row/tool labels fit without reducing required table or tap space
-- **THEN** the reviewer may use the most descriptive row and tool labels while every Auto/Manual state control remains fixed as A/M
+- **WHEN** descriptive tool labels fit without reducing required tap space
+- **THEN** the reviewer may use the most descriptive tool labels while selection-row keys remain M/P/S/C/CP and every Auto/Manual state control remains fixed as A/M
 
 #### Scenario: Compact labels fit but full labels do not
-- **WHEN** descriptive labels do not fit but compact labels do
-- **THEN** the reviewer compacts row keys and tools while keeping A/M fixed and preserving the same tables and selections
+- **WHEN** descriptive tool labels do not fit but compact labels do
+- **THEN** the reviewer compacts only the tools while preserving the same selection rows and selections
 
 #### Scenario: Only tight labels fit
-- **WHEN** only the tightest label set fits the measured deck width
-- **THEN** the reviewer uses M/P/S/C/CP and compact G/O-or-P/R/F tool labels while A/M remains unchanged and controls do not wrap
+- **WHEN** only the tightest tool-label set fits the measured tools-bar width
+- **THEN** the reviewer uses compact G/O-or-P/R/F tool labels while row keys, A/M controls, and selection-row geometry remain unchanged
 
 ### Requirement: Socket and Content selectors preserve authoritative identity
 Socket and Content tables SHALL expose the complete reachable choice set while allowing compact display labels. Socket table labels and viewport beacons MAY shorten authored frames for readability, but table selection, beacon selection, assignment state, and exact child-model/child-anchor pairing SHALL remain keyed by authoritative identities.
@@ -695,8 +719,8 @@ Socket and Content tables SHALL expose the complete reachable choice set while a
 - **THEN** the reviewer remains in the same flat deck because navigation uses persistent horizontal tables and no popover, dialog, or nested surface is opened
 
 #### Scenario: Selector contains many choices
-- **WHEN** Socket or Content exposes more choices than fit in its lane width
-- **THEN** the table remains bounded to that lane and provides horizontal scrolling without expanding deck height
+- **WHEN** Socket or Content exposes more choices than fit in its row width
+- **THEN** the table remains bounded to that row and provides horizontal scrolling without expanding deck height
 
 ### Requirement: Reviewer applies resolved owned-part references for selected socket content
 When a root-socket content assignment includes validated owned-part references, the reviewer SHALL apply those references through the same provider Composite that owns the attachment and SHALL not create separate visual-model identities for the referenced parts.
@@ -812,3 +836,30 @@ The Focus status panel SHALL use a layout-determined width that is independent f
 #### Scenario: Ordinary frame updates occur
 - **WHEN** status values and resolved slot geometry are unchanged
 - **THEN** the reviewer does not repeat status text measurement or alter status-panel width solely because another frame elapsed
+
+### Requirement: Fixed-width selection cells prioritize recognition over metadata density
+Focus SHALL keep each choice presentation at a stable logical width for its row type. Visual Model and Content cells SHALL use the existing rendered-model preview path rather than external image assets, while compact text rows SHALL prioritize the selectable identity over secondary metadata.
+
+#### Scenario: Model choice is shown
+- **WHEN** a Model cell is visible
+- **THEN** it prioritizes a clearly readable rendered model preview and compact model identity without crowding the cell with pose/socket-count metadata
+
+#### Scenario: Content choice is shown
+- **WHEN** a non-empty Content cell is visible
+- **THEN** it shows the rendered child-model preview, a compact child identity, and sufficient child-anchor context to understand the selectable pairing without changing the fixed cell width
+
+#### Scenario: Pose choice is shown
+- **WHEN** a root Pose or child Pose cell is visible
+- **THEN** it presents the exact pose identity as a single-line compact chip without a secondary metadata line
+
+#### Scenario: Socket choice is shown
+- **WHEN** an authored Socket cell is visible
+- **THEN** it presents a compact frame identity as a single-line chip while authoritative selection remains keyed by the exact frame
+
+#### Scenario: Selected choice is shown
+- **WHEN** any choice cell is selected
+- **THEN** its selected state is visually stronger than neighboring cells without changing cell geometry or scroll pitch
+
+#### Scenario: Fixed-width cell content is too long
+- **WHEN** the cell's truthful textual context cannot fit its fixed geometry
+- **THEN** the reviewer compacts or ellipsizes presentation text without changing authoritative identity, selection, or cell width

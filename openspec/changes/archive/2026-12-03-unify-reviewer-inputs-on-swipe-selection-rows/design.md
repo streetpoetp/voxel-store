@@ -120,7 +120,7 @@ Alternative rejected: refactor Auto coordination while redesigning the deck. It 
 
 The screenshot review showed two failures in the capped layout: Model thumbnails remained too small, and Content/weapon thumbnails were effectively icons. Model and Content therefore share the same visual-list geometry: `108px` row, `106px` strip shell, `94px` clipped content viewport, `92px` visual cell, `70px` rendered-model thumbnail, and a separate themed `10px` native `Scroller` below the viewport with a `2px` gap. Text rows use a `34px` row, `32px` strip shell, `20px` content viewport/chip, and the same `10px` scroller.
 
-The deck no longer receives a runtime `maxHeight`. Safe-area code positions the root/deck but does not truncate it. Contextual rows still disappear only when semantically non-applicable; an applicable row is never hidden because the sum of row heights exceeds a percentage-based budget. When width is constrained, the reviewer changes only visible horizontal neighbor count.
+The deck no longer receives a runtime `maxHeight`. Safe-area code positions the root/deck but does not truncate it. Focus always reserves the full five-row stack (`M/P/S/C/CP`); semantic applicability changes only enabled state, never row visibility. This makes Root-to-authored-socket transitions height-stable while keeping unavailable controls visibly disabled. When width is constrained, the reviewer changes only visible horizontal neighbor count.
 
 Alternative rejected: keep any percentage/minimum deck-height cap. The screenshots demonstrate that clipping an applicable list is worse than allowing the deck to consume the height required by its review controls.
 
@@ -134,7 +134,7 @@ The old thumbnail camera used `bounds.extents.magnitude`, effectively a bounding
 
 ## Risks / Trade-offs
 
-- **[Two 70px visual rows consume more viewport]** → Accept the cost because Model and equipment recognition are core reviewer functions; contextual C/CP rows still disappear when non-applicable.
+- **[Two 70px visual rows consume more viewport]** → Accept the cost because Model/equipment recognition and stable deck geometry are core reviewer functions; non-applicable C/CP rows remain visible but disabled.
 - **[Native panning can accidentally select a card]** → Keep the existing per-cell 8px tap tolerance so movement suppresses cell activation without duplicating viewport scrolling logic.
 - **[Scrollbar steals content height]** → Keep the Unity `Scroller` outside the clipped viewport in its own fixed 10px slot; never rely on the `ScrollView`'s overlaid internal scroller geometry.
 - **[Thin weapons still look tiny inside a 70px Image]** → Frame from projected orthographic extents rather than bounding-sphere radius.
@@ -152,9 +152,9 @@ The old thumbnail camera used `bounds.extents.magnitude`, effectively a bounding
 3. Update USS for fixed visual/text cell pitches, compact stacked-row heights, selected styling, and equal-share tool buttons.
 4. Simplify controller responsive allocation from half-lane width to full-row width; make M/P/S/C/CP stable and keep only tool-label density adaptive.
 5. Prioritize Model/Content thumbnail recognition, keep Pose/Socket/child-Pose cells single-line, and reserve secondary text for Content anchor context while preserving thumbnail rendering/recycling.
-6. Update `Preview/README.md` so the documented reviewer controls match the new row order, selection grammar, contextual visibility, and Auto progression.
+6. Update `Preview/README.md` so the documented reviewer controls match the fixed five-row order, enabled/disabled applicability grammar, and Auto progression.
 7. Update Editor tests that currently assert two-lane classes and add structure/geometry assertions for the universal row pattern and separate tools bar.
-8. Update the graphics-enabled Focus proof for fixed cell widths, separate themed native horizontal scrollers, 70px Model/Content previews, selected-cell reveal, bounded 336-model resources, contextual row removal, tool-bar separation, and safe-area positioning without deck clipping.
+8. Update the graphics-enabled Focus proof for fixed cell widths, separate themed native horizontal scrollers, 70px Model/Content previews, selected-cell reveal, bounded 336-model resources, fixed deck height across Root/socket transitions, tool-bar separation, and safe-area positioning without deck clipping.
 9. Add native-scroller structure/theme checks, assert custom strip-level drag scrolling remains removed, and validate projected thumbnail framing through the graphics proof.
 10. Run affected runtime/editor suites, graphics proof, strict OpenSpec validation, and intended-diff hygiene. Do not build an APK.
 

@@ -1713,22 +1713,18 @@ namespace VoxelStore.Preview.Runtime
                     false,
                     CurrentInspectedModel);
 
-            _rootPoseRow.style.display =
-                hasRootPoseRow
-                    ? DisplayStyle.Flex
-                    : DisplayStyle.None;
-            _socketRow.style.display =
-                hasSocketRow
-                    ? DisplayStyle.Flex
-                    : DisplayStyle.None;
-            _contentRow.style.display =
-                hasContentRow
-                    ? DisplayStyle.Flex
-                    : DisplayStyle.None;
-            _childPoseRow.style.display =
-                hasChildPoseRow
-                    ? DisplayStyle.Flex
-                    : DisplayStyle.None;
+            DisplayStyle focusRowDisplay =
+                grid
+                    ? DisplayStyle.None
+                    : DisplayStyle.Flex;
+            _rootPoseRow.style.display = focusRowDisplay;
+            _socketRow.style.display = focusRowDisplay;
+            _contentRow.style.display = focusRowDisplay;
+            _childPoseRow.style.display = focusRowDisplay;
+            _rootPoseRow.SetEnabled(hasRootPoseRow);
+            _socketRow.SetEnabled(hasSocketRow);
+            _contentRow.SetEnabled(hasContentRow);
+            _childPoseRow.SetEnabled(hasChildPoseRow);
             _socketBeaconHost.style.display =
                 grid
                     ? DisplayStyle.None
@@ -1920,6 +1916,7 @@ namespace VoxelStore.Preview.Runtime
                             VoxelPreviewLabelDensity.Tight),
                         _toolLabelDensity);
 
+                ApplyEqualToolButtonWidths(toolWidth);
                 UpdateResponsiveControlText();
                 RefreshChoiceStripLayout();
             }
@@ -1927,6 +1924,33 @@ namespace VoxelStore.Preview.Runtime
             {
                 _responsiveLayoutApplying = false;
             }
+        }
+
+        private void ApplyEqualToolButtonWidths(float toolWidth)
+        {
+            const float HorizontalMarginPerButton = 4f;
+            const int ToolCount = 4;
+            float width = Mathf.Max(
+                0f,
+                (toolWidth - HorizontalMarginPerButton * ToolCount) /
+                ToolCount);
+            SetToolButtonWidth(_gridButton, width);
+            SetToolButtonWidth(_projectionButton, width);
+            SetToolButtonWidth(_referenceButton, width);
+            SetToolButtonWidth(_fitButton, width);
+        }
+
+        private static void SetToolButtonWidth(
+            Button button,
+            float width)
+        {
+            if (button == null)
+                return;
+            button.style.flexGrow = 0f;
+            button.style.flexShrink = 0f;
+            button.style.width = width;
+            button.style.minWidth = width;
+            button.style.maxWidth = width;
         }
 
         private int ResponsiveVisibilityMask()

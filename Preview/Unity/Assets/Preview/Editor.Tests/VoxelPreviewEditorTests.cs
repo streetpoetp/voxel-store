@@ -862,7 +862,7 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.Contains(".selection-row", uss);
             StringAssert.Contains(".reviewer-tools-bar > .compact-tool-button", uss);
             StringAssert.Contains("flex-basis: 0;", uss);
-            StringAssert.Contains("width: auto;", uss);
+            StringAssert.Contains("width: 0;", uss);
             StringAssert.Contains("min-width: 0;", uss);
             StringAssert.Contains("height: 108px;", uss);
             StringAssert.Contains("height: 106px;", uss);
@@ -923,6 +923,18 @@ namespace VoxelStore.Preview.Editor.Tests
                 controller);
             StringAssert.Contains(
                 "revealChangedSelection && contentChanged",
+                controller);
+            StringAssert.Contains(
+                "_contentRow.style.display = focusRowDisplay;",
+                controller);
+            StringAssert.Contains(
+                "_childPoseRow.style.display = focusRowDisplay;",
+                controller);
+            StringAssert.Contains(
+                "_contentRow.SetEnabled(hasContentRow);",
+                controller);
+            StringAssert.Contains(
+                "_childPoseRow.SetEnabled(hasChildPoseRow);",
                 controller);
         }
 

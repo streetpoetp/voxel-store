@@ -225,7 +225,11 @@ The reviewer SHALL keep its interaction deck positioned inside the runtime safe 
 
 #### Scenario: Non-applicable row is encountered
 - **WHEN** Content has no selected authored socket, root Pose has no authored root poses, or child Pose has no assigned pose-authored child
-- **THEN** only the non-applicable row is omitted while all unrelated selection rows retain their meaning and state
+- **THEN** all five Focus rows remain visible in their fixed positions, the non-applicable row is disabled, and deck height does not change
+
+#### Scenario: Socket applicability changes
+- **WHEN** the user switches between Root and an authored socket that enables Content and child Pose
+- **THEN** the Focus deck keeps the same resolved height and row order while only enabled state/content changes
 
 ### Requirement: Reviewer control labels adapt to measured available width
 The reviewer SHALL reserve stable compact row keys `M`, `P`, `S`, `C`, and `CP` plus one-character A/M state controls independent from screen width. Tool labels MAY adapt to resolved width, but row keys, A/M controls, and fixed choice-cell widths SHALL NOT expand or contract as label density changes.
