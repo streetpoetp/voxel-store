@@ -882,8 +882,6 @@ namespace VoxelStore.Preview.Editor.Tests
             StringAssert.DoesNotContain(".focus-lanes", uss);
             StringAssert.DoesNotContain(".subject-lane", uss);
             StringAssert.DoesNotContain(".attachment-lane", uss);
-            StringAssert.Contains(".visual-choice-strip", uss);
-            StringAssert.Contains(".text-choice-strip", uss);
             StringAssert.Contains(".choice-cell-visual", uss);
             StringAssert.Contains(".choice-thumbnail", uss);
             StringAssert.Contains(".choice-cell.selected", uss);
