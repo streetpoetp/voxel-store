@@ -60,10 +60,9 @@ internal static class PoseLibraryTests
         var specialized = Set(policy, "equipment.heavy", "heavy.form");
         specialized.Forms.Add("axe");
         specialized.Families.Remove("Idle");
-        specialized.Families.Remove("Drop");
         var library = new PoseLibrary(policy, new[] { shared, specialized });
         resolved = library.ResolveCandidate(equipment, equipment.Id, Array.Empty<string>());
-        Require(resolved.Count == 12 && resolved.Where(t => t.Family == "Swing").All(t => t.Id == specialized.Id),
+        Require(resolved.Count == 8 && resolved.Where(t => t.Family == "Swing").All(t => t.Id == specialized.Id),
             "exact form specialization wins");
         Require(resolved.Where(t => t.Family != "Swing").All(t => t.Id == shared.Id),
             "other families use applicable shared motion");
@@ -86,12 +85,27 @@ internal static class PoseLibraryTests
         bad = Set(policy, "avatar.grounded", "grounded.invalid");
         bad.Families["Idle"][0].Position!.Keys[1].Value = new() { 1, 2 };
         ExpectFailure(() => new PoseLibrary(policy, new[] { bad }), "Invalid vector key");
-        bad = Set(policy, "avatar.grounded", "grounded.influence");
-        bad.Families["Idle"][0].ReferenceInfluence = Influence(1);
-        _ = new PoseLibrary(policy, new[] { bad });
-        Require(
-            bad.Families["Idle"][0].ReferenceInfluence != null,
-            "reusable pose reference influence is not equipment-kind-owned");
+        ExpectYamlFailure(
+            () => ContractYaml.Parse<PoseSet>("""
+                version: 1
+                id: stale.influence
+                revision: 1
+                poseProfile: avatar.grounded
+                families:
+                  Idle:
+                    - name: Idle.Forward
+                      duration: 1
+                      choreography: stale scalar fixture
+                      referenceInfluence:
+                        keys:
+                          - { time: 0, value: 1 }
+                          - { time: 1, value: 0 }
+                      position:
+                        keys:
+                          - { time: 0, value: [0, 0, 0] }
+                          - { time: 1, value: [0, 0, 0] }
+                """),
+            "referenceInfluence");
         var optional = Set(policy, "equipment.ranged", "ranged.fixture");
         var bow = new AssetManifest
         {
@@ -111,9 +125,9 @@ internal static class PoseLibraryTests
         };
         ExpectFailure(() => new PoseLibrary(policy, new[] { optional }).ResolveCandidate(bow, bow.Id, new[] { "Aim" }),
             "Missing reusable pose");
-        optional.Families["Aim"] = Takes("Aim", false);
-        Require(new PoseLibrary(policy, new[] { optional }).ResolveCandidate(bow, bow.Id, new[] { "Aim" }).Count == 16,
-            "declared optional family resolves complete takes");
+        optional.Families["Aim"] = Takes("Aim");
+        Require(new PoseLibrary(policy, new[] { optional }).ResolveCandidate(bow, bow.Id, new[] { "Aim" }).Count == 12,
+            "declared optional family resolves complete takes after retiring attached Drop");
 
         // Synthetic proof records exercise the gate; no production approval is created.
         Require(
@@ -153,7 +167,7 @@ internal static class PoseLibraryTests
                 Outcome = "PASS", ReviewedPoses = group.Select(t => t.Take.Name).ToList()
             };
         }).ToArray();
-        Require(library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals).Count == 12,
+        Require(library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals).Count == 8,
             "current fixture review resolves production takes");
         var swingReview = approvals.Single(a => a.Family == "Swing");
         swingReview.Outcome = "FAIL";
@@ -183,18 +197,18 @@ internal static class PoseLibraryTests
         ExpectFailure(() => library.ResolveForProduction(equipment, Array.Empty<string>(), context, approvals),
             "Missing or ambiguous");
         equipment.Classification.Form = "axe";
-        Console.WriteLine("PASS: reusable pose library resolution, channel validation and approval authority");
+        Console.WriteLine("PASS: reusable pose library resolution, transform validation and approval authority");
     }
 
     private static PoseSet Set(PoseProfilePolicy policy, string profile, string id)
     {
         var result = new PoseSet { Version = 1, Revision = 1, Id = id, PoseProfile = profile };
         foreach (string family in policy.Profiles[profile].Required)
-            result.Families.Add(family, Takes(family, family == "Drop"));
+            result.Families.Add(family, Takes(family));
         return result;
     }
 
-    private static List<PoseTake> Takes(string family, bool drop) =>
+    private static List<PoseTake> Takes(string family) =>
         Enumerable.Range(0, 4).Select(index => new PoseTake
         {
             Name = index switch
@@ -206,7 +220,7 @@ internal static class PoseLibraryTests
             },
             Duration = 1,
             Choreography = "mechanical fixture only",
-            TerminalIntent = drop ? "relative-settle" : family == "Collapse" ? "grounded-rest" : null,
+            TerminalIntent = family == "Collapse" ? "grounded-rest" : null,
             Position = new PoseVectorChannel
             {
                 Keys = new()
@@ -215,18 +229,17 @@ internal static class PoseLibraryTests
                     new() { Time = 0.5f, Value = new() { 0, 0.1f * (index + 1), 0 } },
                     new() { Time = 1, Value = new() { 0, 0, 0 } }
                 }
-            },
-            ReferenceInfluence = drop ? Influence(0) : null
+            }
         }).ToList();
 
-    private static PoseScalarChannel Influence(float terminal) => new()
+    private static void ExpectYamlFailure(Action operation, string message)
     {
-        Keys = new()
-        {
-            new() { Time = 0, Value = 1 },
-            new() { Time = 1, Value = terminal }
-        }
-    };
+        try { operation(); }
+        catch (Exception ex) when (
+            ex.GetType().FullName?.StartsWith("YamlDotNet.", StringComparison.Ordinal) == true &&
+            ex.Message.Contains(message, StringComparison.Ordinal)) { return; }
+        throw new InvalidOperationException($"Expected YAML validation failure: {message}");
+    }
 
     private static void Require(bool condition, string message)
     {

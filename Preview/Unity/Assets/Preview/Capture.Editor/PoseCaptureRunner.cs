@@ -306,10 +306,9 @@ namespace VoxelStore.Preview.Capture.Editor
                     }
                     if (!posePlanProofCaptured &&
                         subject is EquipmentSubject equipmentProof &&
-                        equipmentProof.TryFindReferenceReturnPose(
+                        equipmentProof.TrySelectHeldPose(
                             unit.RequiredPoses,
-                            out string equipmentPose))
-                    {
+                            out string equipmentPose))                    {
                         equipmentProof.BeginPose(
                             equipmentPose);
                         equipmentProof.Sample(
@@ -1097,30 +1096,25 @@ namespace VoxelStore.Preview.Capture.Editor
                 _holder.Refresh();
             }
 
-            public bool TryFindReferenceReturnPose(
+            public bool TrySelectHeldPose(
                 IEnumerable<PreviewPoseContract> poses,
                 out string poseName)
             {
-                string selectedPose = null;
-                return PreviewReferenceReturnPoseSelector.TrySelect(
-                    poses,
-                    (candidatePose, phase) =>
-                    {
-                        if (!string.Equals(
-                                selectedPose,
-                                candidatePose,
-                                StringComparison.Ordinal))
-                        {
-                            BeginPose(candidatePose);
-                            selectedPose = candidatePose;
-                        }
+                if (poses == null)
+                    throw new ArgumentNullException(nameof(poses));
 
-                        _attachedTrack.SampleNormalized(phase);
-                        return _attachedTrack.ReferenceInfluence;
-                    },
-                    out poseName);
+                PreviewPoseContract[] ordered = poses
+                    .Where(pose =>
+                        pose != null &&
+                        !string.IsNullOrWhiteSpace(pose.Name))
+                    .OrderBy(pose => pose.Loop)
+                    .ThenBy(pose => pose.Name, StringComparer.Ordinal)
+                    .ToArray();
+                poseName = ordered.Length == 0
+                    ? null
+                    : ordered[0].Name;
+                return poseName != null;
             }
-
             public void BeginCoordinatedPoses(
                 string bodyPose,
                 string equipmentPose)
@@ -1180,23 +1174,18 @@ namespace VoxelStore.Preview.Capture.Editor
             private void ApplyReferencePosition(
                 float phase)
             {
-                float influence =
-                    _attachedTrack.ReferenceInfluence;
-                Vector3 reference = HolderPosition;
-                if (influence < 0.9999f)
-                {
-                    reference += new Vector3(
+                Vector3 reference =
+                    HolderPosition +
+                    new Vector3(
                         phase * 1.8f,
                         0f,
                         -phase * 0.9f);
-                }
 
                 _holder.SetWorldTransform(
                     reference,
                     Quaternion.identity,
                     Vector3.one);
             }
-
             public override Bounds GetWorldBounds()
             {
                 Bounds result =
@@ -1229,13 +1218,6 @@ namespace VoxelStore.Preview.Capture.Editor
                         clipName +
                         "@" +
                         phase);
-                float influence =
-                    _attachedTrack.ReferenceInfluence;
-                if (!float.IsFinite(influence) ||
-                    influence < 0f ||
-                    influence > 1f)
-                    throw new InvalidOperationException(
-                        "Attached-model pose proof reference influence is invalid.");
             }
 
             public override void Dispose()

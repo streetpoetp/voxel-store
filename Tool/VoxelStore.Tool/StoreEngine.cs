@@ -219,10 +219,8 @@ public sealed class StoreEngine
     private readonly string _root;
     private readonly HeroVoxelProvider _provider;
     internal int LastEvaluationCompileCount { get; private set; }
-    private const string CompatibilityEvidenceConvention =
-        "profile-independent-motion-pairs.v5";
     private const string GeneralCompatibilityEvidenceConvention =
-        "generic-interface-pairs.v2";
+        "generic-interface-pairs.v3";
 
     public StoreEngine(string root, string? providerRoot = null)
     {
@@ -1021,13 +1019,6 @@ public sealed class StoreEngine
                      StringComparer.Ordinal))
         {
             AssetHealth child = healthById[id];
-            VoxelCompilation childCompilation = context.Compile(
-                    byId[id],
-                    allowProvisional: true)
-                .Compilation;
-            HashSet<string> childSocketFrames = childCompilation.Sockets
-                .Select(socket => socket.Name)
-                .ToHashSet(StringComparer.Ordinal);
             if (child.ChildAnchors.Count == 0 ||
                 healthById.Values.Any(parent =>
                     !string.Equals(
@@ -1036,9 +1027,10 @@ public sealed class StoreEngine
                         StringComparison.Ordinal) &&
                     HasCompatiblePreviewInterface(
                         parent,
-                        child,
-                        childSocketFrames)))
+                        child)))
+            {
                 continue;
+            }
 
             bool resolved = false;
             foreach (AssetRecord peer in assets
@@ -1058,9 +1050,7 @@ public sealed class StoreEngine
                 if (!peerHealth.BasePublished ||
                     !HasCompatiblePreviewInterface(
                         peerHealth,
-                        child,
-                        childSocketFrames))
-                    continue;
+                        child))                    continue;
 
                 peerHealth.Published = true;
                 healthById.Add(
@@ -1148,26 +1138,6 @@ public sealed class StoreEngine
          select socket)
         .Any();
 
-    internal static bool HasCompatiblePreviewInterface(
-        AssetHealth parent,
-        AssetHealth child,
-        IReadOnlySet<string> childSocketFrames) =>
-        (from socket in parent.ParentSockets
-         from anchor in child.ChildAnchors
-         where string.Equals(
-                   socket.Capability,
-                   anchor.Capability,
-                   StringComparison.Ordinal) &&
-               ModelFoundation.InterfaceSidesCompatible(
-                   socket.Side,
-                   anchor.Side) &&
-               (socket.PartReferences == null ||
-                socket.PartReferences.All(
-                    reference =>
-                        childSocketFrames.Contains(
-                            reference.TargetSocket)))
-         select socket)
-        .Any();
 
     internal static PreviewPlan CreatePreviewPlan(
         string root,
@@ -3018,24 +2988,17 @@ public sealed class StoreEngine
                 .FirstOrDefault();
         if (movingReference != null)
         {
-            foreach (CompiledAnimationClip releasedPose in
+            foreach (CompiledAnimationClip heldPose in
                      equipment.Animations
-                         .Where(clip =>
-                             clip.ReferenceInfluence != null &&
-                             clip.ReferenceInfluence.Keys.Any(
-                                 key => key.Value < 0.9999f))
-                         .OrderBy(
-                             clip => clip.Name,
-                             StringComparer.Ordinal))
+                         .OrderBy(clip => clip.Name, StringComparer.Ordinal))
             {
-                foreach (float phase in
-                         new[] { 0.25f, 0.5f, 0.75f })
+                foreach (float phase in new[] { 0.25f, 0.5f, 0.75f })
                 {
                     Add(
-                        "moving-reference:" + releasedPose.Name,
+                        "exact-mounted:" + heldPose.Name,
                         movingReference.Name,
                         phase,
-                        releasedPose.Name,
+                        heldPose.Name,
                         phase);
                 }
             }
@@ -3447,6 +3410,10 @@ public sealed class StoreEngine
                 if (write)
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(evidencePath)!);
+                    DeleteLegacyCompatibilityEvidence(
+                        parent,
+                        child,
+                        evidencePath);
                     if (!EvidenceHash.TextFileEquals(evidencePath, expectedEvidence))
                         File.WriteAllText(evidencePath, expectedEvidence);
                 }
@@ -3469,6 +3436,40 @@ public sealed class StoreEngine
                 }
             }
         }
+    }
+
+    private static void DeleteLegacyCompatibilityEvidence(
+        AssetRecord parent,
+        AssetRecord child,
+        string currentEvidencePath)
+    {
+        if (!string.Equals(
+                child.Manifest.Classification?.Role,
+                "equipment",
+                StringComparison.Ordinal) ||
+            !child.Manifest.Id.StartsWith(
+                "model.",
+                StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        string legacyChildId =
+            "equipment." + child.Manifest.Id["model.".Length..];
+        string legacyEvidencePath = Path.Combine(
+            parent.ProofDirectory,
+            "Compatibility",
+            Sanitize(legacyChildId) + ".json");
+        if (string.Equals(
+                legacyEvidencePath,
+                currentEvidencePath,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (File.Exists(legacyEvidencePath))
+            File.Delete(legacyEvidencePath);
     }
 
     private static CompatibilityPoseEvaluation EvaluateGenericCompatibilityPose(
@@ -3527,62 +3528,6 @@ public sealed class StoreEngine
                 : passed
                     ? "PASS"
                     : "Child bind anchor did not resolve to the current parent socket reference.");
-    }
-
-    internal static float SampleReferenceInfluence(
-        CompiledAnimationClip clip,
-        float phase)
-    {
-        ArgumentNullException.ThrowIfNull(clip);
-        CompiledAnimationScalarChannel? channel =
-            clip.ReferenceInfluence;
-        if (channel == null)
-            return 1f;
-
-        IReadOnlyList<CompiledAnimationScalarKey> keys =
-            channel.Keys;
-        if (keys.Count == 0)
-            return 1f;
-
-        float time = Math.Clamp(phase, 0f, 1f);
-        if (keys.Count == 1 ||
-            time <= keys[0].Time)
-        {
-            return keys[0].Value;
-        }
-
-        if (time >= keys[^1].Time)
-            return keys[^1].Value;
-
-        int upper = 1;
-        while (upper < keys.Count &&
-               keys[upper].Time < time)
-        {
-            upper++;
-        }
-
-        CompiledAnimationScalarKey a =
-            keys[upper - 1];
-        CompiledAnimationScalarKey b =
-            keys[upper];
-        if (time == b.Time)
-            return b.Value;
-
-        float t =
-            (time - a.Time) /
-            (b.Time - a.Time);
-        t = channel.Interpolation switch
-        {
-            CompiledAnimationInterpolation.Step => 0f,
-            CompiledAnimationInterpolation.Linear => t,
-            CompiledAnimationInterpolation.SmoothStep =>
-                t * t * (3f - 2f * t),
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(channel.Interpolation))
-        };
-
-        return a.Value +
-               ((b.Value - a.Value) * t);
     }
 
     internal static void ValidateRigidBodyAvatar(VoxelCompilation compilation)

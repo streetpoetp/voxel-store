@@ -49,13 +49,6 @@ internal static class PoseCompositionSource
         PoseGeometry geometry =
             PoseGeometry.Resolve(asset.Manifest, geometryCompilation);
         var ordered = poses.OrderBy(t => t.Take.Name, StringComparer.Ordinal).ToArray();
-        bool attachable = asset.Manifest.Interfaces?.Anchors.Any(anchor =>
-            !string.IsNullOrWhiteSpace(anchor.Capability) &&
-            !string.IsNullOrWhiteSpace(anchor.Frame)) == true;
-        if (ordered.Any(pose => pose.Take.ReferenceInfluence != null) &&
-            !attachable)
-            throw new InvalidDataException(
-                $"Pose reference influence requires an attachable model contract for '{asset.Manifest.Id}'.");
         if (ordered.Select(t => t.Take.Name).Distinct(StringComparer.Ordinal).Count() != ordered.Length)
             throw new InvalidDataException($"Duplicate selected poses for '{asset.Manifest.Id}'.");
         var overrides = PoseOverrides.Load(asset, geometry, ordered);

@@ -5,145 +5,97 @@
   "Families": [
     {
       "Family": "Idle",
-      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Scythe idle variants remain distinct in the rendered holder/standalone comparison: sway, side hold, scan, and readiness lift.",
+      "Summary": "Fresh provider-attested capture under Hero Studio f2854246 confirms the current Idle takes remain individually readable and pairwise distinct. Scythe idle variants remain distinct in the rendered holder/standalone comparison: sway, side hold, scan, and readiness lift.",
       "Individual": {
-        "Idle.Sway": "PASS",
-        "Idle.SideShift": "PASS",
+        "Idle.ReadyLift": "PASS",
         "Idle.Scan": "PASS",
-        "Idle.ReadyLift": "PASS"
+        "Idle.SideShift": "PASS",
+        "Idle.Sway": "PASS"
       },
       "Pairwise": [
         {
-          "Left": "Idle.Sway",
+          "Left": "Idle.ReadyLift",
+          "Right": "Idle.Scan",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms slow yaw/aim scan versus brief readiness lift; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+        },
+        {
+          "Left": "Idle.ReadyLift",
           "Right": "Idle.SideShift",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. small socket-relative sway versus held side lean; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+          "Note": "Fresh provider-attested comparison confirms held side lean versus brief readiness lift; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
         },
         {
-          "Left": "Idle.Sway",
-          "Right": "Idle.Scan",
+          "Left": "Idle.ReadyLift",
+          "Right": "Idle.Sway",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. small socket-relative sway versus slow yaw/aim scan; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
-        },
-        {
-          "Left": "Idle.Sway",
-          "Right": "Idle.ReadyLift",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. small socket-relative sway versus brief readiness lift; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
-        },
-        {
-          "Left": "Idle.SideShift",
-          "Right": "Idle.Scan",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. held side lean versus slow yaw/aim scan; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
-        },
-        {
-          "Left": "Idle.SideShift",
-          "Right": "Idle.ReadyLift",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. held side lean versus brief readiness lift; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+          "Note": "Fresh provider-attested comparison confirms small socket-relative sway versus brief readiness lift; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
         },
         {
           "Left": "Idle.Scan",
-          "Right": "Idle.ReadyLift",
+          "Right": "Idle.SideShift",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. slow yaw/aim scan versus brief readiness lift; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+          "Note": "Fresh provider-attested comparison confirms held side lean versus slow yaw/aim scan; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+        },
+        {
+          "Left": "Idle.Scan",
+          "Right": "Idle.Sway",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms small socket-relative sway versus slow yaw/aim scan; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+        },
+        {
+          "Left": "Idle.SideShift",
+          "Right": "Idle.Sway",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms small socket-relative sway versus held side lean; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
         }
       ]
     },
     {
       "Family": "Strike",
-      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Scythe attack variants remain clearly different across the rendered checkpoints and preserve attachment/composition readability.",
+      "Summary": "Fresh provider-attested capture under Hero Studio f2854246 confirms the current Strike takes remain individually readable and pairwise distinct. Scythe attack variants remain clearly different across the rendered checkpoints and preserve attachment/composition readability.",
       "Individual": {
-        "Thrust.Forward": "PASS",
-        "Sweep.Wide": "PASS",
         "Cut.Downward": "PASS",
-        "Spin.Defensive": "PASS"
+        "Spin.Defensive": "PASS",
+        "Sweep.Wide": "PASS",
+        "Thrust.Forward": "PASS"
       },
       "Pairwise": [
-        {
-          "Left": "Thrust.Forward",
-          "Right": "Sweep.Wide",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. long straight thrust versus wide long-lever sweep; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
-        },
-        {
-          "Left": "Thrust.Forward",
-          "Right": "Cut.Downward",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. long straight thrust versus high-tip downward cut; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
-        },
-        {
-          "Left": "Thrust.Forward",
-          "Right": "Spin.Defensive",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. long straight thrust versus full rotational spin followed by short thrust; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
-        },
-        {
-          "Left": "Sweep.Wide",
-          "Right": "Cut.Downward",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. wide long-lever sweep versus high-tip downward cut; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
-        },
-        {
-          "Left": "Sweep.Wide",
-          "Right": "Spin.Defensive",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. wide long-lever sweep versus full rotational spin followed by short thrust; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
-        },
         {
           "Left": "Cut.Downward",
           "Right": "Spin.Defensive",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. high-tip downward cut versus full rotational spin followed by short thrust; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
-        }
-      ]
-    },
-    {
-      "Family": "Drop",
-      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Scythe Drop variants visibly separate forward tip, side tumble, fast flat settle, and slow end-over-end settle.",
-      "Individual": {
-        "Drop.ForwardTip": "PASS",
-        "Drop.SideTumble": "PASS",
-        "Drop.FlatSettle": "PASS",
-        "Drop.EndOverEnd": "PASS"
-      },
-      "Pairwise": [
-        {
-          "Left": "Drop.ForwardTip",
-          "Right": "Drop.SideTumble",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. forward tip and settle versus sideways tumble and settle; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+          "Note": "Fresh provider-attested comparison confirms high-tip downward cut versus full rotational spin followed by short thrust; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
         },
         {
-          "Left": "Drop.ForwardTip",
-          "Right": "Drop.FlatSettle",
+          "Left": "Cut.Downward",
+          "Right": "Sweep.Wide",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. forward tip and settle versus fast vertical release to a flat settle; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+          "Note": "Fresh provider-attested comparison confirms wide long-lever sweep versus high-tip downward cut; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
         },
         {
-          "Left": "Drop.ForwardTip",
-          "Right": "Drop.EndOverEnd",
+          "Left": "Cut.Downward",
+          "Right": "Thrust.Forward",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. forward tip and settle versus slow end-over-end spin before settle; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+          "Note": "Fresh provider-attested comparison confirms long straight thrust versus high-tip downward cut; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
         },
         {
-          "Left": "Drop.SideTumble",
-          "Right": "Drop.FlatSettle",
+          "Left": "Spin.Defensive",
+          "Right": "Sweep.Wide",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. sideways tumble and settle versus fast vertical release to a flat settle; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+          "Note": "Fresh provider-attested comparison confirms wide long-lever sweep versus full rotational spin followed by short thrust; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
         },
         {
-          "Left": "Drop.SideTumble",
-          "Right": "Drop.EndOverEnd",
+          "Left": "Spin.Defensive",
+          "Right": "Thrust.Forward",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. sideways tumble and settle versus slow end-over-end spin before settle; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+          "Note": "Fresh provider-attested comparison confirms long straight thrust versus full rotational spin followed by short thrust; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
         },
         {
-          "Left": "Drop.FlatSettle",
-          "Right": "Drop.EndOverEnd",
+          "Left": "Sweep.Wide",
+          "Right": "Thrust.Forward",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. fast vertical release to a flat settle versus slow end-over-end spin before settle; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
+          "Note": "Fresh provider-attested comparison confirms long straight thrust versus wide long-lever sweep; the rendered three-phase comparison keeps the poses/trajectory visibly distinct on this asset."
         }
       ]
     }

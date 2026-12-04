@@ -4,242 +4,242 @@
   "Outcome": "PASS",
   "Families": [
     {
-      "Family": "Idle",
-      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Wraith idle variants show distinct hover pulse, side drift, orbit scan, and upward flare.",
-      "Individual": {
-        "Idle.Sway": "PASS",
-        "Idle.SideShift": "PASS",
-        "Idle.Scan": "PASS",
-        "Idle.ReadyLift": "PASS"
-      },
-      "Pairwise": [
-        {
-          "Left": "Idle.Sway",
-          "Right": "Idle.SideShift",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. centered breathing/hover pulse versus held lateral weight shift or bank; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Idle.Sway",
-          "Right": "Idle.Scan",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. centered breathing/hover pulse versus yaw/scan arc; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Idle.Sway",
-          "Right": "Idle.ReadyLift",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. centered breathing/hover pulse versus brief alert lift/flare; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Idle.SideShift",
-          "Right": "Idle.Scan",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. held lateral weight shift or bank versus yaw/scan arc; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Idle.SideShift",
-          "Right": "Idle.ReadyLift",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. held lateral weight shift or bank versus brief alert lift/flare; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Idle.Scan",
-          "Right": "Idle.ReadyLift",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. yaw/scan arc versus brief alert lift/flare; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        }
-      ]
-    },
-    {
-      "Family": "Glide",
-      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Glide variants visibly separate smooth hover cadence, rising glide, zig-zag drift, and low cautious pauses.",
-      "Individual": {
-        "Glide.Steady": "PASS",
-        "Glide.Long": "PASS",
-        "Glide.Zigzag": "PASS",
-        "Glide.Cautious": "PASS"
-      },
-      "Pairwise": [
-        {
-          "Left": "Glide.Steady",
-          "Right": "Glide.Long",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. smooth alternating hover drift versus long rising glide; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Glide.Steady",
-          "Right": "Glide.Zigzag",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. smooth alternating hover drift versus quick zig-zag glide; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Glide.Steady",
-          "Right": "Glide.Cautious",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. smooth alternating hover drift versus cautious low drift with pauses; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Glide.Long",
-          "Right": "Glide.Zigzag",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. long rising glide versus quick zig-zag glide; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Glide.Long",
-          "Right": "Glide.Cautious",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. long rising glide versus cautious low drift with pauses; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Glide.Zigzag",
-          "Right": "Glide.Cautious",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. quick zig-zag glide versus cautious low drift with pauses; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        }
-      ]
-    },
-    {
       "Family": "Commit",
-      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Spectral attacks separate straight surge, lateral sweep, vertical rise/drop, and offset phase-back diagonal return.",
+      "Summary": "Fresh provider-attested capture under Hero Studio f2854246 confirms the current Commit takes remain individually readable and pairwise distinct. Spectral attacks separate straight surge, lateral sweep, vertical rise/drop, and offset phase-back diagonal return.",
       "Individual": {
-        "Commit.Surge": "PASS",
+        "Commit.PhaseLunge": "PASS",
         "Commit.SideSweep": "PASS",
-        "Commit.Vertical": "PASS",
-        "Commit.PhaseLunge": "PASS"
+        "Commit.Surge": "PASS",
+        "Commit.Vertical": "PASS"
       },
       "Pairwise": [
         {
-          "Left": "Commit.Surge",
+          "Left": "Commit.PhaseLunge",
           "Right": "Commit.SideSweep",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. direct committed forward strike versus broad lateral sweep; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Fresh provider-attested comparison confirms broad lateral sweep versus multi-stage feint/spiral second commitment; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Commit.Surge",
+          "Left": "Commit.PhaseLunge",
+          "Right": "Commit.Surge",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms direct committed forward strike versus multi-stage feint/spiral second commitment; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Commit.PhaseLunge",
           "Right": "Commit.Vertical",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. direct committed forward strike versus vertical lift/drop strike; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Fresh provider-attested comparison confirms vertical lift/drop strike versus multi-stage feint/spiral second commitment; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Commit.Surge",
-          "Right": "Commit.PhaseLunge",
+          "Left": "Commit.SideSweep",
+          "Right": "Commit.Surge",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. direct committed forward strike versus multi-stage feint/spiral second commitment; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Fresh provider-attested comparison confirms direct committed forward strike versus broad lateral sweep; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
           "Left": "Commit.SideSweep",
           "Right": "Commit.Vertical",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. broad lateral sweep versus vertical lift/drop strike; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Fresh provider-attested comparison confirms broad lateral sweep versus vertical lift/drop strike; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
-          "Left": "Commit.SideSweep",
-          "Right": "Commit.PhaseLunge",
+          "Left": "Commit.Surge",
+          "Right": "Commit.Vertical",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. broad lateral sweep versus multi-stage feint/spiral second commitment; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Commit.Vertical",
-          "Right": "Commit.PhaseLunge",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. vertical lift/drop strike versus multi-stage feint/spiral second commitment; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        }
-      ]
-    },
-    {
-      "Family": "Recoil",
-      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Wraith reactions separate back/up recoil, side displacement, down/up rebound, and spiral twist recovery.",
-      "Individual": {
-        "Recoil.Backward": "PASS",
-        "Recoil.Side": "PASS",
-        "Recoil.Compress": "PASS",
-        "Recoil.Twist": "PASS"
-      },
-      "Pairwise": [
-        {
-          "Left": "Recoil.Backward",
-          "Right": "Recoil.Side",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. rearward recoil versus lateral knock/stagger; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Recoil.Backward",
-          "Right": "Recoil.Compress",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. rearward recoil versus vertical duck/drop and rebound; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Recoil.Backward",
-          "Right": "Recoil.Twist",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. rearward recoil versus twisting delayed recovery; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Recoil.Side",
-          "Right": "Recoil.Compress",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. lateral knock/stagger versus vertical duck/drop and rebound; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Recoil.Side",
-          "Right": "Recoil.Twist",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. lateral knock/stagger versus twisting delayed recovery; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Recoil.Compress",
-          "Right": "Recoil.Twist",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. vertical duck/drop and rebound versus twisting delayed recovery; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Fresh provider-attested comparison confirms direct committed forward strike versus vertical lift/drop strike; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         }
       ]
     },
     {
       "Family": "Fade",
-      "Summary": "Rename-only migration under provider c7eeb1d7; motion channels are source-equivalent to the previously reviewed family. Spectral deaths remain non-grounded and visibly separate downward fade, upward fade, side spiral, and stuttering ascending contraction.",
+      "Summary": "Fresh provider-attested capture under Hero Studio f2854246 confirms the current Fade takes remain individually readable and pairwise distinct. Spectral deaths remain non-grounded and visibly separate downward fade, upward fade, side spiral, and stuttering ascending contraction.",
       "Individual": {
-        "Fade.Descend": "PASS",
         "Fade.Ascend": "PASS",
+        "Fade.Descend": "PASS",
         "Fade.Spiral": "PASS",
         "Fade.Stutter": "PASS"
       },
       "Pairwise": [
         {
-          "Left": "Fade.Descend",
-          "Right": "Fade.Ascend",
+          "Left": "Fade.Ascend",
+          "Right": "Fade.Descend",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. downward spectral fade versus rising backward fade; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Fade.Descend",
-          "Right": "Fade.Spiral",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. downward spectral fade versus lateral spiral contraction; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
-        },
-        {
-          "Left": "Fade.Descend",
-          "Right": "Fade.Stutter",
-          "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. downward spectral fade versus offset stutter into ascending inward collapse; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Fresh provider-attested comparison confirms downward spectral fade versus rising backward fade; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
           "Left": "Fade.Ascend",
           "Right": "Fade.Spiral",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. rising backward fade versus lateral spiral contraction; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Fresh provider-attested comparison confirms rising backward fade versus lateral spiral contraction; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
           "Left": "Fade.Ascend",
           "Right": "Fade.Stutter",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. rising backward fade versus offset stutter into ascending inward collapse; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Fresh provider-attested comparison confirms rising backward fade versus offset stutter into ascending inward collapse; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Fade.Descend",
+          "Right": "Fade.Spiral",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms downward spectral fade versus lateral spiral contraction; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Fade.Descend",
+          "Right": "Fade.Stutter",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms downward spectral fade versus offset stutter into ascending inward collapse; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         },
         {
           "Left": "Fade.Spiral",
           "Right": "Fade.Stutter",
           "Outcome": "PASS",
-          "Note": "Rename-only migration; current rendered comparison retains the prior reviewed distinction. lateral spiral contraction versus offset stutter into ascending inward collapse; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+          "Note": "Fresh provider-attested comparison confirms lateral spiral contraction versus offset stutter into ascending inward collapse; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        }
+      ]
+    },
+    {
+      "Family": "Glide",
+      "Summary": "Fresh provider-attested capture under Hero Studio f2854246 confirms the current Glide takes remain individually readable and pairwise distinct. Glide variants visibly separate smooth hover cadence, rising glide, zig-zag drift, and low cautious pauses.",
+      "Individual": {
+        "Glide.Cautious": "PASS",
+        "Glide.Long": "PASS",
+        "Glide.Steady": "PASS",
+        "Glide.Zigzag": "PASS"
+      },
+      "Pairwise": [
+        {
+          "Left": "Glide.Cautious",
+          "Right": "Glide.Long",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms long rising glide versus cautious low drift with pauses; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Glide.Cautious",
+          "Right": "Glide.Steady",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms smooth alternating hover drift versus cautious low drift with pauses; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Glide.Cautious",
+          "Right": "Glide.Zigzag",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms quick zig-zag glide versus cautious low drift with pauses; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Glide.Long",
+          "Right": "Glide.Steady",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms smooth alternating hover drift versus long rising glide; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Glide.Long",
+          "Right": "Glide.Zigzag",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms long rising glide versus quick zig-zag glide; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Glide.Steady",
+          "Right": "Glide.Zigzag",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms smooth alternating hover drift versus quick zig-zag glide; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        }
+      ]
+    },
+    {
+      "Family": "Idle",
+      "Summary": "Fresh provider-attested capture under Hero Studio f2854246 confirms the current Idle takes remain individually readable and pairwise distinct. Wraith idle variants show distinct hover pulse, side drift, orbit scan, and upward flare.",
+      "Individual": {
+        "Idle.ReadyLift": "PASS",
+        "Idle.Scan": "PASS",
+        "Idle.SideShift": "PASS",
+        "Idle.Sway": "PASS"
+      },
+      "Pairwise": [
+        {
+          "Left": "Idle.ReadyLift",
+          "Right": "Idle.Scan",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms yaw/scan arc versus brief alert lift/flare; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Idle.ReadyLift",
+          "Right": "Idle.SideShift",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms held lateral weight shift or bank versus brief alert lift/flare; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Idle.ReadyLift",
+          "Right": "Idle.Sway",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms centered breathing/hover pulse versus brief alert lift/flare; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Idle.Scan",
+          "Right": "Idle.SideShift",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms held lateral weight shift or bank versus yaw/scan arc; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Idle.Scan",
+          "Right": "Idle.Sway",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms centered breathing/hover pulse versus yaw/scan arc; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Idle.SideShift",
+          "Right": "Idle.Sway",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms centered breathing/hover pulse versus held lateral weight shift or bank; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        }
+      ]
+    },
+    {
+      "Family": "Recoil",
+      "Summary": "Fresh provider-attested capture under Hero Studio f2854246 confirms the current Recoil takes remain individually readable and pairwise distinct. Wraith reactions separate back/up recoil, side displacement, down/up rebound, and spiral twist recovery.",
+      "Individual": {
+        "Recoil.Backward": "PASS",
+        "Recoil.Compress": "PASS",
+        "Recoil.Side": "PASS",
+        "Recoil.Twist": "PASS"
+      },
+      "Pairwise": [
+        {
+          "Left": "Recoil.Backward",
+          "Right": "Recoil.Compress",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms rearward recoil versus vertical duck/drop and rebound; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Recoil.Backward",
+          "Right": "Recoil.Side",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms rearward recoil versus lateral knock/stagger; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Recoil.Backward",
+          "Right": "Recoil.Twist",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms rearward recoil versus twisting delayed recovery; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Recoil.Compress",
+          "Right": "Recoil.Side",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms lateral knock/stagger versus vertical duck/drop and rebound; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Recoil.Compress",
+          "Right": "Recoil.Twist",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms vertical duck/drop and rebound versus twisting delayed recovery; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
+        },
+        {
+          "Left": "Recoil.Side",
+          "Right": "Recoil.Twist",
+          "Outcome": "PASS",
+          "Note": "Fresh provider-attested comparison confirms lateral knock/stagger versus twisting delayed recovery; the rendered comparison checkpoints keep these trajectories/silhouettes visibly distinct."
         }
       ]
     }

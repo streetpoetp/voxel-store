@@ -403,25 +403,6 @@ Reference and proof evidence SHALL preserve content identity across Git checkout
 - **WHEN** any byte in a sealed binary input changes
 - **THEN** audit verification reports stale evidence without applying text normalization
 
-### Requirement: Attached-model pose may author attachment-reference influence
-A pose for a model used as an attachment MAY author finite attachment-reference influence in [0,1] with supported interpolation. Omission SHALL mean influence 1. The channel SHALL describe only presentation contribution from the current attachment reference and SHALL NOT depend on the model being a weapon, equipment class, combat item, or other gameplay role.
-
-#### Scenario: Attached model omits reference influence
-- **WHEN** an attached model pose contains no reference-influence channel
-- **THEN** publication accepts the pose with default influence 1
-
-#### Scenario: Attached model releases and returns
-- **WHEN** an attached model pose authors reference influence from 1 toward 0 and later back toward 1
-- **THEN** publication accepts the channel when its values, timing, interpolation, and ordinary provider animation data are valid
-
-#### Scenario: Non-weapon attachment authors reference influence
-- **WHEN** an attachable model is used as a tool, prop, shield, carried object, or other non-weapon presentation and authors valid reference influence
-- **THEN** publication evaluates the channel by the same attachment-presentation rules without requiring weapon semantics
-
-#### Scenario: Reference influence attempts gameplay ownership
-- **WHEN** authored content attempts to use reference influence as damage, target selection, attack result, inventory state, AI state, or another gameplay signal
-- **THEN** publication rejects that ownership
-
 ### Requirement: Compatibility evidence must be current for publication
 Repository-tracked compatibility evidence SHALL match the current compatibility convention and current authoritative inputs. Store verification SHALL fail when required compatibility evidence is missing, stale, or encoded under an obsolete convention even if an in-memory compatibility recomputation passes.
 
@@ -430,7 +411,7 @@ Repository-tracked compatibility evidence SHALL match the current compatibility 
 - **THEN** verification accepts that evidence when its recorded compatibility samples also pass
 
 #### Scenario: Evidence uses the retired socket-lock convention
-- **WHEN** tracked compatibility evidence still declares an obsolete convention after the repository has adopted attachment-reference influence
+- **WHEN** tracked compatibility evidence declares an older socket-lock, attachment-reference-influence, or attached-Drop convention after the repository has adopted exact-mounted attachment composition
 - **THEN** verification reports stale compatibility proof and the affected published assets are not healthy
 
 #### Scenario: Authoritative animation input changes
@@ -519,7 +500,7 @@ When an active published asset moves onto the unified model identity convention,
 Publication SHALL reject duplicate or no-op choreography, including duration-only differences. Every authored take SHALL pass current visual acceptance for its profile, form, supported transforms and coherent trajectory.
 
 #### Scenario: Duration changes but normalized pose trajectory does not
-- **WHEN** two takes differ only in duration or redundant key encoding and have equivalent sampled normalized transforms and reference influence
+- **WHEN** two takes differ only in duration or redundant key encoding and have equivalent sampled normalized model-local transforms
 - **THEN** validation rejects duplicate choreography
 
 #### Scenario: Variant changes meaningful trajectory
@@ -597,7 +578,7 @@ A Store terminology or evidence-path migration SHALL NOT require new artistic ac
 - **THEN** existing artistic PASS judgments remain reusable and the migration refreshes only schema-bound deterministic evidence
 
 #### Scenario: Effective provider animation changes during migration
-- **WHEN** the migration changes any compiled pose trajectory, duration, loop behavior, reference influence, or other effective provider animation data
+- **WHEN** the migration changes compiled pose trajectory, duration, loop behavior, pose-family membership, supported provider animation channels, or other effective provider animation data
 - **THEN** prior visual acceptance is stale and the affected pose requires current capture and review
 
 ### Requirement: General models declare gameplay-neutral classification and interfaces
@@ -728,7 +709,7 @@ Equipment whose attachment capability is `Hand` SHALL publish an exact `Grip.Pri
 - **THEN** publication does not synthesize or infer `Grip.Secondary`
 
 ### Requirement: Published owned-hand references are binary
-Production humanoid owned-hand presentation SHALL use exact set/clear references only. Published source and generated animation evidence SHALL NOT depend on per-target or per-hand scalar influence channels; attachment-level `referenceInfluence` remains a separate valid attached-model pose channel.
+Production humanoid owned-hand presentation SHALL use exact set/clear references only. Published source and generated animation evidence SHALL NOT depend on attachment, per-target, or per-hand scalar influence channels.
 
 #### Scenario: Humanoid and equipment use exact hand reference
 - **WHEN** a production humanoid hand reference targets an authored `Grip.Primary` or `Grip.Secondary`
@@ -738,18 +719,17 @@ Production humanoid owned-hand presentation SHALL use exact set/clear references
 #### Scenario: Pose authors per-target hand influence
 - **WHEN** production source or composed pose content contains a per-target owned-part influence such as `partReferenceInfluence` or `partReferenceInfluences`
 - **THEN** publication rejects that content under the pure-hand convention
-- **AND** the author SHALL express hand release/re-grip through owned-reference lifetime instead of scalar weighting
+- **AND** the author SHALL express reference lifetime through explicit set/clear topology rather than scalar weighting
 
 #### Scenario: Attached model authors attachment reference influence
-- **WHEN** an attached model pose authors valid clip-level `referenceInfluence`
-- **THEN** publication continues to evaluate that channel under the existing attachment-reference-influence requirement
-- **AND** that channel controls attachment-vs-parent presentation only
-- **AND** it does not become a hand-to-grip weight
+- **WHEN** an attached model pose authors clip-level `referenceInfluence`
+- **THEN** publication rejects the pose as stale provider-incompatible animation authority
+- **AND** the channel is not preserved as a separate attachment-vs-parent weight
 
 #### Scenario: Rifle secondary grip retains exact target without weighting
 - **WHEN** Rifle02 or another two-hand attachment exposes exact `Grip.Primary` and `Grip.Secondary`
 - **THEN** publication may accept both exact grip targets
-- **AND** no per-target influence channel is required to keep or release either hand
+- **AND** no scalar influence channel is required to keep or clear either hand reference
 
 ### Requirement: General model grouping matches declared morphology
 Each active `model.*` asset SHALL live under the canonical one-level morphology group corresponding to its authoritative `classification.morphology`.
@@ -780,3 +760,19 @@ An active Store asset SHALL keep authored source, deterministic generated output
 #### Scenario: Transient review input exists
 - **WHEN** a review-input file is used only to drive a review interaction and accepted review evidence is recorded separately
 - **THEN** publication does not require that transient input to remain as durable authority
+
+### Requirement: Published attached pose authority excludes detached-object lifecycle
+Published reusable/local pose authority for an attachable model SHALL contain only provider-supported model-local animation. It SHALL NOT require `Drop` as an attached-equipment family or contain clip-level `referenceInfluence`.
+
+#### Scenario: Attached pose authors retired reference influence
+- **WHEN** reusable pose data, a local pose override, or effective generated animation contains clip-level `referenceInfluence`
+- **THEN** publication rejects the stale pose authority
+- **AND** the field is not treated as an optional legacy channel
+
+#### Scenario: Equipment pose profile still requires Drop
+- **WHEN** an equipment pose profile or applicable reusable pose set still declares Store-owned `Drop` coverage for attached presentation
+- **THEN** publication reports obsolete pose authority and does not count that family toward healthy coverage
+
+#### Scenario: Derived animation was generated under the old provider contract
+- **WHEN** generated animation or pose-composition evidence was produced from the retired attachment-influence/Drop convention
+- **THEN** the affected generated/evidence state is stale until rebuilt from current authoritative source under the pinned provider

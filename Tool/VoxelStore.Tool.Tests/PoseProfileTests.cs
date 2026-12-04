@@ -132,7 +132,7 @@ internal static class PoseProfileTests
         PoseProfileQuality Quality(CompiledAnimationClip[] clips) =>
             PoseProfileQuality.Evaluate(policy, equipment, model with { Animations = clips });
 
-        Require(Quality(baseline).Complete, "distinct finite sampled trajectories and reference channels pass mechanical checks");
+        Require(Quality(baseline).Complete, "distinct finite sampled trajectories pass mechanical checks");
         var swing = baseline.Single(c => c.Name == "Swing.Forward");
         var durationOnly = Quality(Replace(baseline, "Swing.Reverse", _ => swing with { Name = "Swing.Reverse", Duration = 2f }));
         Require(durationOnly.DuplicateTakes.Any(x => x.Contains("Swing.Reverse duplicates Swing.Forward")), "duration-only takes rejected");
@@ -159,58 +159,11 @@ internal static class PoseProfileTests
             Tracks = new[] { clip.Tracks[0] with { Position = Channel((0, new Float3(0, 0, 0)), (1, new Float3(2, 0, 0))) } }
         }));
         Require(brokenSeam.InvalidTakes.Any(x => x.Contains("loop seam")), "unclosed loop rejected");
-        var zeroScale = Quality(Replace(baseline, "Drop.Reverse", clip => clip with
+        var zeroScale = Quality(Replace(baseline, "Swing.Reverse", clip => clip with
         {
             Tracks = new[] { clip.Tracks[0] with { Scale = Channel((0, new Float3(1, 1, 1)), (1, new Float3(0, 0, 0))) } }
         }));
         Require(zeroScale.InvalidTakes.Any(x => x.Contains("unsupported")), "singular pose rejected");
-        Require(
-            Quality(
-                Replace(
-                    baseline,
-                    "Drop.Reverse",
-                    clip => clip with
-                    {
-                        ReferenceInfluence = null
-                    }))
-                .Complete,
-            "pose-family spelling does not require reference-influence behavior");
-        var detached = swing with
-        {
-            Name = "Swing.Reverse",
-            ReferenceInfluence =
-                Influence(
-                    (0, 1),
-                    (.25f, 0),
-                    (.75f, 0),
-                    (1, 0))
-        };
-        Require(
-            Quality(
-                Replace(
-                    baseline,
-                    "Swing.Reverse",
-                    _ => detached))
-                .Complete,
-            "authored reference influence is validated as data rather than inferred from the pose-family name");
-        Require(
-            Quality(
-                Replace(
-                    baseline,
-                    "Swing.Reverse",
-                    _ => detached with
-                    {
-                        ReferenceInfluence =
-                            Influence(
-                                (0, 1),
-                                (.25f, -0.1f),
-                                (1, 0))
-                    }))
-                .InvalidTakes.Any(
-                    x => x.Contains(
-                        "invalid reference-influence",
-                        StringComparison.Ordinal)),
-            "mechanically invalid reference influence is rejected independent of pose-family spelling");
 
         var avatarAsset = new AssetManifest
         {
@@ -243,23 +196,17 @@ internal static class PoseProfileTests
         Require(
             baseline.All(clip => samples.Any(sample => sample.EquipmentClip == clip.Name)),
             "every authored equipment take receives compatibility coverage");
-        string releasedPose = baseline
-            .First(clip =>
-                clip.ReferenceInfluence != null &&
-                clip.ReferenceInfluence.Keys.Any(
-                    key => key.Value < 0.9999f))
-            .Name;
+        string heldPose = baseline.First(clip => clip.Family == "Swing").Name;
         Require(
             samples.Any(sample =>
-                sample.Label == "moving-reference:" + releasedPose &&
-                sample.EquipmentClip == releasedPose),
-            "reference-release pairing is driven by authored influence rather than pose-family spelling");
+                sample.Label == "exact-mounted:" + heldPose &&
+                sample.EquipmentClip == heldPose),
+            "moving-parent compatibility samples exercise exact-mounted held motion");
         Require(
             !samples.Any(sample =>
-                sample.Label.StartsWith(
-                    "death-drop:",
-                    StringComparison.Ordinal)),
-            "compatibility planning does not infer cross-model Death/Drop relationships");
+                sample.Label.StartsWith("moving-reference:", StringComparison.Ordinal) ||
+                sample.Label.StartsWith("death-drop:", StringComparison.Ordinal)),
+            "compatibility planning contains no retired release/Drop convention");
         Require(
             samples.Count < avatarClips.Length * baseline.Length,
             "compatibility planning avoids a Cartesian product of authored takes");
@@ -312,20 +259,16 @@ internal static class PoseProfileTests
         int variant)
     {
         Float3[] directions = { new(2, 0, 0), new(0, 2, 0), new(0, 0, 2), new(-2, 0, 0) };
-        bool drop = family == "Drop";
         return new CompiledAnimationClip(name, 1f, loop,
             new[] { new CompiledAnimationTrack(PartName, Channel(
-                (0, new Float3(0, 0, 0)), (.5f, directions[variant]), (1, drop ? new Float3(0, 0, -3) : new Float3(0, 0, 0))), null, null) })
+                (0, new Float3(0, 0, 0)), (.5f, directions[variant]), (1, new Float3(0, 0, 0))), null, null) })
         {
-            Family = family,
-            ReferenceInfluence = drop ? Influence((0, 1), (.5f, 0), (1, 0)) : null
+            Family = family
         };
     }
 
     private static CompiledAnimationVectorChannel Channel(params (float Time, Float3 Value)[] keys) =>
         new(CompiledAnimationInterpolation.Linear, keys.Select(key => new CompiledAnimationVectorKey(key.Time, key.Value)).ToArray());
-    private static CompiledAnimationScalarChannel Influence(params (float Time, float Value)[] keys) =>
-        new(CompiledAnimationInterpolation.Linear, keys.Select(key => new CompiledAnimationScalarKey(key.Time, key.Value)).ToArray());
     private static CompiledAnimationClip[] Replace(CompiledAnimationClip[] source, string name, Func<CompiledAnimationClip, CompiledAnimationClip> map) =>
         source.Select(clip => clip.Name == name ? map(clip) : clip).ToArray();
     private static void Require(bool condition, string message)

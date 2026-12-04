@@ -11,7 +11,6 @@ families:
   Strike: { loop: false }
   Swing: { loop: false }
   Release: { loop: false }
-  Drop: { loop: false }
   Aim: { loop: true }
   Reload: { loop: false }
   Cast: { loop: false }
@@ -64,41 +63,41 @@ profiles:
     role: equipment
     morphologies: [item]
     forms: [sword, dagger, kukri]
-    required: [Idle, Strike, Drop]
-    brief: Grip-relative sway, slash, thrust, rising cut and release/settle.
+    required: [Idle, Strike]
+    brief: Grip-relative sway, slash, thrust and rising cut.
   equipment.heavy:
     kind: model
     domain: combat
     role: equipment
     morphologies: [item]
     forms: [axe, hammer, mace, war-pick]
-    required: [Idle, Swing, Drop]
-    brief: Weighty anticipation, chop, smash, sweep, release and settle.
+    required: [Idle, Swing]
+    brief: Weighty anticipation, chop, smash and sweep.
   equipment.polearm:
     kind: model
     domain: combat
     role: equipment
     morphologies: [item]
     forms: [spear, halberd, scythe]
-    required: [Idle, Strike, Drop]
-    brief: Long reach, thrust, sweeping arc and tip-aware drop.
+    required: [Idle, Strike]
+    brief: Long reach, thrust and sweeping held arcs.
   equipment.ranged:
     kind: model
     domain: combat
     role: equipment
     morphologies: [item]
     forms: [bow, crossbow, rifle]
-    required: [Idle, Release, Drop]
+    required: [Idle, Release]
     optional: [Aim, Reload]
-    brief: Form-specific aim/release/recoil and shape-aware drop; optional motions only if visually expressible.
+    brief: Form-specific aim, release and recoil; optional motions only if visually expressible.
   equipment.magical:
     kind: model
     domain: combat
     role: equipment
     morphologies: [item]
     forms: [staff]
-    required: [Idle, Cast, Drop]
-    brief: Ritual sway, cast arcs, release and settle.
+    required: [Idle, Cast]
+    brief: Ritual sway and held cast arcs.
   model.humanoid-combat:
     kind: model
     domain: combat

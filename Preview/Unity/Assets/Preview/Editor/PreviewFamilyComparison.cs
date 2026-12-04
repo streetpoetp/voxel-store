@@ -469,8 +469,7 @@ namespace VoxelStore.Preview.Editor
             internal override void SetReviewOffset(Vector3 offset)
             {
                 _offset = offset;
-                ApplyReferencePosition(0f, false);
-                _standaloneTrack.SetWorldTransform(
+                ApplyReferencePosition(0f);                _standaloneTrack.SetWorldTransform(
                     _offset + new Vector3(-0.9f, 0f, 0f),
                     Quaternion.identity,
                     Vector3.one);
@@ -480,8 +479,7 @@ namespace VoxelStore.Preview.Editor
             internal override void StartRealtime()
             {
                 _holder.Reset();
-                ApplyReferencePosition(0f, false);
-                _holder.RootTrack.Select(new[] { _holderPose });
+                ApplyReferencePosition(0f);                _holder.RootTrack.Select(new[] { _holderPose });
                 _holder.RootTrack.SampleNormalized(0.5f);
                 VoxelCompositePoseOrchestrator.Apply(
                     _holder,
@@ -505,10 +503,7 @@ namespace VoxelStore.Preview.Editor
             {
                 float phase = Track.Advance(deltaSeconds);
                 _standaloneTrack.Advance(deltaSeconds);
-                ApplyReferencePosition(
-                    phase,
-                    Track.ReferenceInfluence < 0.9999f);
-                _holder.Refresh();
+                ApplyReferencePosition(phase);                _holder.Refresh();
                 return phase;
             }
 
@@ -526,20 +521,15 @@ namespace VoxelStore.Preview.Editor
                 }
                 Track.SampleNormalized(phase);
                 _standaloneTrack.SampleNormalized(phase);
-                ApplyReferencePosition(
-                    phase,
-                    Track.ReferenceInfluence < 0.9999f);
-                _holder.Refresh();
+                ApplyReferencePosition(phase);                _holder.Refresh();
             }
 
-            private void ApplyReferencePosition(
-                float phase,
-                bool moveReference)
+            private void ApplyReferencePosition(float phase)
             {
                 Vector3 reference =
-                    _offset + new Vector3(0.9f, 0f, 0f);
-                if (moveReference)
-                    reference += new Vector3(
+                    _offset +
+                    new Vector3(0.9f, 0f, 0f) +
+                    new Vector3(
                         phase * 0.9f,
                         0f,
                         -phase * 0.45f);
@@ -548,7 +538,6 @@ namespace VoxelStore.Preview.Editor
                     Quaternion.identity,
                     Vector3.one);
             }
-
             internal override Bounds GetWorldBounds()
             {
                 Bounds bounds = _holder.GetWorldBounds();

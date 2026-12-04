@@ -349,10 +349,10 @@ namespace VoxelStore.Preview.Runtime.Tests
         }
 
         [Test]
-        public void CompositeOwnedPartReference_FollowsReleasedChildSocketAndRestoresOnDetach()
+        public void CompositeOwnedPartReference_FollowsExactHeldGripAndRestoresOnDetach()
         {
-            Mesh rootMesh = new Mesh { name = "owned-part-release-root" };
-            Mesh childMesh = new Mesh { name = "owned-part-release-child" };
+            Mesh rootMesh = new Mesh { name = "owned-part-exact-held-root" };
+            Mesh childMesh = new Mesh { name = "owned-part-exact-held-child" };
             VoxelAssemblyAsset rootAssembly = null;
             VoxelAssemblyAsset childAssembly = null;
             VoxelAnimationAsset childAnimation = null;
@@ -367,9 +367,9 @@ namespace VoxelStore.Preview.Runtime.Tests
                     includeSecondaryGrip: false);
                 childAnimation = VoxelAnimationAsset.Create(
                     childAssembly,
-                    new[] { ReferenceInfluenceClip("Release.Return") });
+                    new[] { MovingLocalClip("Held.Move") });
 
-                worldRoot = new GameObject("owned-part-release-world");
+                worldRoot = new GameObject("owned-part-exact-held-world");
                 VoxelRenderWorld world =
                     worldRoot.AddComponent<VoxelRenderWorld>();
                 world.Initialize();
@@ -383,7 +383,7 @@ namespace VoxelStore.Preview.Runtime.Tests
                     "Mount");
                 VoxelModelAnimationTrack childTrack =
                     composite.GetAttachmentTrack(binding);
-                childTrack.Select(new[] { "Release.Return" });
+                childTrack.Select(new[] { "Held.Move" });
                 composite.SetRootPartReference(
                     "Hand.Right",
                     "Hand.Right.Anchor",
@@ -392,21 +392,24 @@ namespace VoxelStore.Preview.Runtime.Tests
 
                 int handPart = root.RequirePart("Hand.Right");
                 int gripSocket = child.RequireSocket("Grip.Primary");
-                Vector3[] handPositions = new Vector3[3];
                 float[] phases = { 0f, 0.5f, 1f };
-                float[] expectedInfluence = { 1f, 0f, 1f };
+                Vector3[] handPositions = new Vector3[phases.Length];
+                Vector3 attachedRootOrigin = Vector3.zero;
                 for (int i = 0; i < phases.Length; i++)
                 {
                     childTrack.SampleNormalized(phases[i]);
                     composite.Refresh();
-                    Assert.That(
-                        childTrack.ReferenceInfluence,
-                        Is.EqualTo(expectedInfluence[i]).Within(0.0001f));
                     Vector3 hand = root.GetPartWorldMatrix(handPart)
                         .MultiplyPoint3x4(Vector3.zero);
                     Vector3 grip = child.GetSocketWorldMatrix(gripSocket)
                         .MultiplyPoint3x4(Vector3.zero);
+                    Vector3 rootOrigin = childTrack.WorldMatrix
+                        .MultiplyPoint3x4(Vector3.zero);
                     AssertVectorNear(grip, hand);
+                    if (i == 0)
+                        attachedRootOrigin = rootOrigin;
+                    else
+                        AssertVectorNear(attachedRootOrigin, rootOrigin);
                     handPositions[i] = hand;
                 }
 
@@ -437,7 +440,6 @@ namespace VoxelStore.Preview.Runtime.Tests
                 DestroyImmediate(rootMesh);
             }
         }
-
         [Test]
         public void StaticGeneralModel_GridAndFocusRenderWithoutTrack()
         {
@@ -2862,7 +2864,7 @@ namespace VoxelStore.Preview.Runtime.Tests
             };
         }
 
-        private static VoxelAnimationClip ReferenceInfluenceClip(string name)
+        private static VoxelAnimationClip MovingLocalClip(string name)
         {
             return new VoxelAnimationClip(
                 name,
@@ -2881,17 +2883,8 @@ namespace VoxelStore.Preview.Runtime.Tests
                             }),
                         rotation: null,
                         scale: null)
-                },
-                new VoxelScalarChannel(
-                    VoxelAnimationInterpolation.Linear,
-                    new[]
-                    {
-                        new VoxelScalarKey(0f, 1f),
-                        new VoxelScalarKey(0.5f, 0f),
-                        new VoxelScalarKey(1f, 1f)
-                    }));
+                });
         }
-
         private static VoxelAnimationTrack[] StaticTracks()
         {
             return new[]

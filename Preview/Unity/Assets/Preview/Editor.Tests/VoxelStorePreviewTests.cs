@@ -139,48 +139,6 @@ namespace VoxelStore.Preview.Editor.Tests
                         }));
             StringAssert.Contains("unexpected=[Death]", unexpected.Message);
         }
-        [Test]
-        public void ReferenceReturnPoseSelectionUsesAuthoredInfluenceNotPoseName()
-        {
-            var poses = new[]
-            {
-                new PreviewPoseContract { Name = "Calm", Loop = true },
-                new PreviewPoseContract { Name = "VisualArc", Loop = false }
-            };
-
-            bool selected = PreviewReferenceReturnPoseSelector.TrySelect(
-                poses,
-                (candidatePose, phase) =>
-                    candidatePose == "VisualArc" &&
-                    phase > 0f &&
-                    phase < 0.75f
-                        ? 0.25f
-                        : 1f,
-                out string poseName);
-
-            Assert.IsTrue(selected);
-            Assert.AreEqual("VisualArc", poseName);
-        }
-
-        [Test]
-        public void ReferenceReturnPoseSelectionRejectsInvalidInfluence()
-        {
-            var poses = new[]
-            {
-                new PreviewPoseContract { Name = "VisualArc", Loop = false }
-            };
-
-            InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => PreviewReferenceReturnPoseSelector.TrySelect(
-                        poses,
-                        (_, _) => 1.25f,
-                        out _));
-
-            StringAssert.Contains(
-                "Pose reference influence is invalid",
-                exception.Message);
-        }
 
 
         [Test]
@@ -934,7 +892,7 @@ namespace VoxelStore.Preview.Editor.Tests
         }
 
         [Test]
-        public void BoneSentinelHandReferenceClearsBeforeSword02AttachmentReleaseAndRegrips()
+        public void BoneSentinelHandReferenceFollowsSword02GripThroughoutExactMountedSlashAndRestoresOnDetach()
         {
             PreviewPlanContract plan = PreviewPlanClient.Load(
                 new[]
@@ -996,62 +954,54 @@ namespace VoxelStore.Preview.Editor.Tests
                     new[] { "Slash.DiagonalDown" });
                 swordTrack.Play(slash, false);
 
-                swordTrack.SampleNormalized(0f);
-                composite.Refresh();
-                Assert.That(
-                    swordTrack.ReferenceInfluence,
-                    Is.EqualTo(1f).Within(0.0001f));
-                Assert.That(
-                    Vector3.Distance(
-                        body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero),
-                        sword.GetSocketWorldMatrix(grip).MultiplyPoint3x4(Vector3.zero)),
-                    Is.LessThan(0.0001f),
-                    "referenced Hand.Right must exactly follow Sword02 Grip.Primary");
-                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(1));
+                float[] phases = { 0f, 0.46f, 1f };
+                Vector3 startHand = Vector3.zero;
+                Vector3 attachedRootOrigin = Vector3.zero;
+                for (int i = 0; i < phases.Length; i++)
+                {
+                    swordTrack.SampleNormalized(phases[i]);
+                    composite.Refresh();
 
-                Assert.IsTrue(composite.ClearRootPartReference(reference.RootPartName));
-                Assert.That(composite.RootPartReferenceCount, Is.Zero);
+                    Vector3 hand =
+                        body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero);
+                    Vector3 target =
+                        sword.GetSocketWorldMatrix(grip).MultiplyPoint3x4(Vector3.zero);
+                    Vector3 rootOrigin =
+                        swordTrack.WorldMatrix.MultiplyPoint3x4(Vector3.zero);
+                    Assert.That(
+                        Vector3.Distance(hand, target),
+                        Is.LessThan(0.0001f),
+                        "Hand.Right must exactly follow Sword02 Grip.Primary throughout the slash.");
+                    Assert.That(composite.RootPartReferenceCount, Is.EqualTo(1));
+
+                    if (i == 0)
+                    {
+                        startHand = hand;
+                        attachedRootOrigin = rootOrigin;
+                    }
+                    else
+                    {
+                        Assert.That(
+                            Vector3.Distance(attachedRootOrigin, rootOrigin),
+                            Is.LessThan(0.0001f),
+                            "Sword02 attachment root must remain exactly mounted while local Sword motion plays.");
+                    }
+                }
+
+                Assert.That(
+                    Vector3.Distance(startHand,
+                        body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero)),
+                    Is.LessThan(0.0001f),
+                    "Slash.DiagonalDown must return the grip to its authored held pose at the terminal phase.");
+
                 swordTrack.SampleNormalized(0.46f);
                 composite.Refresh();
                 Assert.That(
-                    swordTrack.ReferenceInfluence,
-                    Is.EqualTo(0.15f).Within(0.0001f));
-                Assert.That(
                     Vector3.Distance(
-                        authoredHandOrigin,
-                        body.GetPartWorldMatrix(handPart).MultiplyPoint3x4(Vector3.zero)),
-                    Is.LessThan(0.0001f),
-                    "cleared Hand.Right must stay on its authored Body hierarchy during attachment release");
-                Assert.That(
-                    Vector3.Distance(
-                        authoredHandAnchor,
+                        startHand,
                         body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero)),
-                    Is.LessThan(0.0001f));
-                Assert.That(
-                    Vector3.Distance(
-                        authoredHandAnchor,
-                        sword.GetSocketWorldMatrix(grip).MultiplyPoint3x4(Vector3.zero)),
                     Is.GreaterThan(0.01f),
-                    "Sword02 must be free to move away after the hand reference is cleared");
-
-                swordTrack.SampleNormalized(1f);
-                composite.Refresh();
-                Assert.That(
-                    swordTrack.ReferenceInfluence,
-                    Is.EqualTo(1f).Within(0.0001f));
-                composite.SetRootPartReference(
-                    reference.RootPartName,
-                    reference.RootPartAnchorFrame,
-                    binding,
-                    reference.TargetSocketFrame);
-                composite.Refresh();
-                Assert.That(composite.RootPartReferenceCount, Is.EqualTo(1));
-                Assert.That(
-                    Vector3.Distance(
-                        body.GetSocketWorldMatrix(handAnchor).MultiplyPoint3x4(Vector3.zero),
-                        sword.GetSocketWorldMatrix(grip).MultiplyPoint3x4(Vector3.zero)),
-                    Is.LessThan(0.0001f),
-                    "re-gripped Hand.Right must return to exact Grip.Primary follow");
+                    "Slash.DiagonalDown must retain readable local Sword/grip motion while exactly mounted.");
 
                 Assert.IsTrue(composite.Remove(binding));
                 composite.Refresh();
@@ -1075,7 +1025,6 @@ namespace VoxelStore.Preview.Editor.Tests
                 UnityEngine.Object.DestroyImmediate(worldRoot);
             }
         }
-
         [Test]
         public void BoneSentinelLeftHandFollowsAxe03GripThroughProviderComposite()
         {

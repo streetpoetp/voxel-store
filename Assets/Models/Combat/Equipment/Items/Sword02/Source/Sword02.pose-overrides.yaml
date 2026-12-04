@@ -1,22 +1,14 @@
 version: 1
 takes:
   - poseSetId: equipment.blade.core
-    revision: 1
-    poseSetSha256: eb36a8a0893afb722f7eaa53cdd6fab52536d661b4cb11c47eecbabfff7ba982
-    rationale: Sword02 owned-hand-reference pilot releases from the live hand socket during the committed slash and returns to the live reference by the terminal pose without changing shared blade choreography.
+    revision: 2
+    poseSetSha256: 68cc4d06464ed497c5f101ccf5e95367205777ee07027f9e760f528160ca45ca
+    rationale: Sword02 exact-mounted held-motion pilot keeps the attachment root on the live hand socket while the Sword part performs the committed slash and Hand.Right follows Grip.Primary exactly.
     pose:
       clip: Slash.DiagonalDown
       family: Strike
       duration: 0.62
       loop: false
-      referenceInfluence:
-        interpolation: smoothstep
-        keys:
-          - { time: 0, value: 1 }
-          - { time: 0.2, value: 1 }
-          - { time: 0.46, value: 0.15 }
-          - { time: 0.72, value: 0.45 }
-          - { time: 1, value: 1 }
       tracks:
         - part: Sword
           position:

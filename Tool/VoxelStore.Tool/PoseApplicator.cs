@@ -177,7 +177,7 @@ internal sealed record PoseGeometry(
 
 internal static class PoseApplicator
 {
-    internal const string AdaptationContract = "rigid-named-motion.v2";
+    internal const string AdaptationContract = "rigid-named-motion.v3";
 
     internal static AnimationClipSpec Materialize(
         PoseGeometry geometry,
@@ -185,8 +185,8 @@ internal static class PoseApplicator
         ResolvedPose pose)
     {
         AnimationClipSpec clip = MaterializeChannels(geometry, pose);
-        if (pose.Take.TerminalIntent is "grounded-rest" or "relative-settle")
-            AlignRestPlane(geometry, source, palette, clip, pose.Take.TerminalIntent);
+        if (pose.Take.TerminalIntent == "grounded-rest")
+            AlignRestPlane(geometry, source, palette, clip);
         return clip;
     }
 
@@ -209,19 +209,13 @@ internal static class PoseApplicator
                     Rotation = VectorChannel(take.Rotation, PoseFrame.Rotation),
                     Scale = VectorChannel(take.Scale, PoseFrame.Scale)
                 }
-            },
-            ReferenceInfluence = take.ReferenceInfluence == null ? null : new AnimationScalarChannelSpec
-            {
-                Interpolation = take.ReferenceInfluence.Interpolation,
-                Keys = take.ReferenceInfluence.Keys.Select(key =>
-                    new AnimationScalarKeySpec { Time = key.Time, Value = key.Value }).ToList()
             }
         };
     }
 
     private static void AlignRestPlane(
         PoseGeometry geometry, VoxelSpecDocument source,
-        PaletteSpec palette, AnimationClipSpec clip, string intent)
+        PaletteSpec palette, AnimationClipSpec clip)
     {
         // Evaluate the actual source geometry and the proposed clip through
         // the pinned compiler and pose evaluator. Do not infer rest height
@@ -251,40 +245,24 @@ internal static class PoseApplicator
         foreach (var channel in new[] { track.Position, track.Rotation, track.Scale })
             if (channel?.Keys != null)
                 foreach (var key in channel.Keys) phases.Add(key.Time);
-        if (clip.ReferenceInfluence?.Keys != null)
-            foreach (var key in clip.ReferenceInfluence.Keys) phases.Add(key.Time);
 
         var terminal = VoxelCompiledPoseEvaluator.Evaluate(compilation, compiled, 1);
         float terminalOffset =
             terminal.PartPoses[geometry.PartIndex].Position.Z;
-        bool grounded = intent == "grounded-rest";
-        if (grounded && MathF.Abs(terminalOffset) > 0.0001f)
+        if (MathF.Abs(terminalOffset) > 0.0001f)
             throw new InvalidDataException($"Grounded rest '{clip.Clip}' requires zero terminal authored clearance.");
-        // Equipment uses an authored plane relative to its starting Mount,
-        // not a world-space collision floor. Correct the final pose gradually
-        // as reference influence releases; never snap on the last frame.
-        float relativePlane = geometry.Min.Z + terminalOffset;
-        float relativeCorrection = relativePlane -
-            PoseGeometry.OccupiedBounds(compilation, terminal).Min.Z;
 
         var keys = new List<AnimationVectorKeySpec>();
         foreach (float phase in phases)
         {
             var pose = VoxelCompiledPoseEvaluator.Evaluate(compilation, compiled, phase);
             Vector3 position = pose.PartPoses[geometry.PartIndex].Position;
-            if (grounded)
-            {
-                float min = PoseGeometry.OccupiedBounds(
-                    compilation,
-                    pose).Min.Z;
-                // Vertical reusable pose motion is clearance from the occupied
-                // support plane during collapse, including a possible rebound.
-                position.Z += geometry.Min.Z + MathF.Max(0, position.Z) - min;
-            }
-            else
-            {
-                position.Z += relativeCorrection * (1f - StoreEngine.SampleReferenceInfluence(compiled, phase));
-            }
+            float min = PoseGeometry.OccupiedBounds(
+                compilation,
+                pose).Min.Z;
+            // Vertical reusable pose motion is clearance from the occupied
+            // support plane during collapse, including a possible rebound.
+            position.Z += geometry.Min.Z + MathF.Max(0, position.Z) - min;
             keys.Add(new AnimationVectorKeySpec { Time = phase, Value = new[] { position.X, position.Y, position.Z } });
         }
         track.Position = new AnimationVectorChannelSpec { Interpolation = "linear", Keys = keys };

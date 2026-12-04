@@ -45,11 +45,11 @@ Vectors use Right, Up, Forward order. In the Store convention these are Unity +X
 
 Rotation values are degrees about semantic axes using the provider evaluator's Euler order: Up, then Right, then Forward. Convert to source Euler [right, -forward, up]. Scale factors are positive, dimensionless, and permuted to source [right, forward, up]. No second runtime coordinate convention or transform evaluator is introduced.
 
-A reusable pose may author clip-level `referenceInfluence` with finite scalar keys in [0,1]; omission means 1. The target model must expose the Store attachment contract for that channel to be meaningful. The authored values define how strongly the current attachment reference contributes to visual presentation. Tool does not infer release/return from pose-family names, weapon type, attack state, or translation. Reference influence never changes logical attachment or gameplay state.
+Reusable poses author only model-local transform channels and explicit pose metadata. While a model remains attached, Hero.Voxel keeps its model root exactly on the current attachment socket-to-Mount reference; Store pose animation does not weaken that binding. Independent model-root drop, throw, flight, or settle presentation begins only after explicit detach and remains outside Store pose authority.
 
 Avatar translation scales are occupied width, height, and height in Right/Up/Forward order. Current attachable equipment uses its longest occupied extent for all three directions. The current applicator still requires one neutral-bind rigid part; unsupported multi-part geometry fails explicitly and is a separate future architecture change.
 
-A take may declare `terminalIntent` when its terminal pose needs one of the supported geometry adaptations: `grounded-rest`, `spectral`, or `relative-settle`. The intent value, not the pose-family name, selects the adaptation.
+A take may declare `terminalIntent` when its terminal pose needs one of the supported geometry adaptations: `grounded-rest` or `spectral`. The intent value, not the pose-family name, selects the adaptation.
 
 ## Revision and visual approval
 

@@ -377,16 +377,6 @@ internal static class PoseApplicatorTests
                 new() { Time = 1, Value = new() { last.X, last.Y, last.Z } }
             }
         };
-        PoseScalarChannel Release(float end) => new()
-        {
-            Keys = new()
-            {
-                new() { Time = 0, Value = 1 },
-                new() { Time = 0.5f, Value = 0 },
-                new() { Time = 0.75f, Value = end },
-                new() { Time = 1, Value = end }
-            }
-        };
         VoxelCompilation Apply(VoxelSpecDocument spec, PoseGeometry geometry, PoseTake motion)
         {
             spec.Animations = new() { PoseApplicator.Materialize(geometry, spec, palette,
@@ -478,24 +468,6 @@ internal static class PoseApplicatorTests
         Near(spectralPose.PartPoses.Single().Scale, new Vector3(0.25f), "positive spectral scale");
         NearScalar(spectralPose.PartPoses.Single().Position.Z, 4, "spectral ascent remains ungrounded");
 
-        var drop = new PoseTake
-        {
-            Name = "Drop", Duration = 1, Choreography = "relative settle fixture",
-            TerminalIntent = "relative-settle",
-            Position = Hold(Vector3.Zero, new Vector3(0, -0.5f, 0.2f)),
-            Rotation = Hold(Vector3.Zero, new Vector3(90, 0, 0)),
-            ReferenceInfluence = Release(0)
-        };
-        var dropped = Apply(equipmentSpec, equipmentGeometry, drop);
-        NearScalar(Lowest(dropped, 1), equipmentGeometry.Min.Z - 4, "relative equipment support plane");
-        NearScalar(Lowest(dropped, 0.75f), equipmentGeometry.Min.Z - 4, "equipment settles without endpoint snap");
-        NearScalar(StoreEngine.SampleReferenceInfluence(dropped.Animations.Single(), 0), 1, "Drop starts attached");
-        NearScalar(StoreEngine.SampleReferenceInfluence(dropped.Animations.Single(), 1), 0, "Drop finishes released");
-        take.ReferenceInfluence = Release(1);
-        var attack = Apply(equipmentSpec, equipmentGeometry, take);
-        NearScalar(StoreEngine.SampleReferenceInfluence(attack.Animations.Single(), 0), 1, "Attack starts attached");
-        NearScalar(StoreEngine.SampleReferenceInfluence(attack.Animations.Single(), 0.5f), 0, "Attack releases");
-        NearScalar(StoreEngine.SampleReferenceInfluence(attack.Animations.Single(), 1), 1, "Attack returns");
 
         equipmentSpec.Sockets![0].Transform!.Translate![0]++;
         try
@@ -514,7 +486,7 @@ internal static class PoseApplicatorTests
             _ = PoseGeometry.Resolve(record.Manifest, compiled);
         }
         Console.WriteLine("PASS: geometry-aware pose composition uses actual occupied bounds, VPU, pivot and Mount");
-        Console.WriteLine("PASS: grounded terminal contact, spectral scale and relative equipment release/settle");
+        Console.WriteLine("PASS: grounded terminal contact and spectral scale remain provider-authored");
     }
 
     private static void Require(bool condition, string message)

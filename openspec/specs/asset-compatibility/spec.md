@@ -124,72 +124,6 @@ A reusable avatar SHALL support multiple equipment instances, including repeated
 - **WHEN** a body exposes `Equip.Hand.Left.0` and `Equip.Hand.Right.0`
 - **THEN** compatibility preserves their distinct side semantics and never treats them as interchangeable anonymous `Hand.0`/`Hand.1` instances
 
-### Requirement: Animated attachment uses current body socket and equipment bind Mount
-Animated composition SHALL expose the current body socket combined with the equipment bind-Mount inverse as attachment reference data while body and equipment animation remain independently sampled. An attached model's authored reference influence SHALL determine how strongly that current reference controls its visual root without changing logical binding identity.
-
-#### Scenario: Body socket moves while influence is one
-- **WHEN** the Body animation moves an equipment socket and the attachment's sampled reference influence is `1`
-- **THEN** the attachment visual root follows the current body-socket/bind-Mount reference while its model-local authored part animation remains independently sampled
-
-#### Scenario: Body socket moves during animation
-- **WHEN** the Body animation changes pose and therefore moves an equipment socket
-- **THEN** the current attachment reference changes with that socket while the attachment visual root follows, blends toward, or remains independent from that reference according to its sampled reference influence
-
-#### Scenario: Body socket moves while influence is zero
-- **WHEN** an attachment has entered an authored interval whose sampled reference influence is `0` and the Body socket subsequently moves
-- **THEN** the attachment visual root remains on its retained animation-owned reference basis while the separately queryable current attachment reference continues to move with the Body
-
-#### Scenario: Reference influence is between zero and one
-- **WHEN** an attachment's sampled reference influence is strictly between `0` and `1`
-- **THEN** its visual root continuously blends between the retained animation-owned basis and the current body-socket/bind-Mount reference without changing attachment topology
-
-#### Scenario: Clip omits reference influence
-- **WHEN** an attachment clip contains no authored reference-influence channel
-- **THEN** compatibility treats its reference influence as `1` and preserves legacy socket-relative presentation
-
-#### Scenario: Single-part weapon rotates or translates during animation
-- **WHEN** an equipment clip independently animates finite position or rotation on its Mount-bearing part
-- **THEN** compatibility permits that model-local visual motion independently of whether the same clip follows, releases, or blends toward the attachment reference
-
-#### Scenario: Single-part weapon rotates during animation
-- **WHEN** an equipment clip independently rotates its Mount-bearing part around a pivot colocated with Mount
-- **THEN** the weapon visibly rotates from its model-local animation while reference influence independently determines contribution from the current bind-Mount attachment reference
-
-#### Scenario: Runtime tries to solve against evaluated animated Mount
-- **WHEN** composition would use the evaluated animated Mount matrix as the inverse root-solving input for a one-part weapon
-- **THEN** compatibility rejects that method because the attachment reference remains defined by the bind Mount rather than feedback from the animated visual pose
-
-#### Scenario: Single-part weapon translates its Mount-bearing part
-- **WHEN** an equipment animation contains a finite position track on the current one-part Mount-bearing part
-- **THEN** compatibility permits the authored visual translation and does not infer reference release or compatibility failure solely because the evaluated Mount moves away from the body socket
-
-#### Scenario: Visual motion departs from the attachment reference
-- **WHEN** equipment animation and sampled reference influence produce a visual pose whose evaluated Mount differs from the current attachment reference
-- **THEN** the equipment remains the same logically attached instance and no detach, reattach, or pair-specific correction is required
-
-#### Scenario: Reference influence changes during one logical binding
-- **WHEN** an authored clip transitions its reference influence from `1` toward `0` and later back toward `1`
-- **THEN** the equipment remains the same logically attached instance throughout and no detach, reattach, handle replacement, or topology revision is implied
-
-#### Scenario: Attachment is rebound during released visual motion
-- **WHEN** an attachment is rebound to another compatible socket while its sampled reference influence is below `1`
-- **THEN** the logical binding targets the new socket immediately, the current attachment reference updates to that socket, and the visual root converges according to subsequent authored influence rather than snapping solely because of the rebind
-
-### Requirement: Attachment-reference influence is model-local presentation data
-Reference influence SHALL belong only to the animation clip of the model that authors it. It SHALL NOT infer or command another model's animation, attachment topology, gameplay target, damage, AI state, inventory rule, or combat event.
-
-#### Scenario: Weapon releases from its socket reference
-- **WHEN** one weapon clip samples reference influence below `1`
-- **THEN** only that weapon's visual attachment basis changes and body plus other attachment playback remain unchanged
-
-#### Scenario: Rotation-only take releases from body motion
-- **WHEN** an attachment clip authors no position channel but authors reference influence `0` during part of the take
-- **THEN** compatibility permits its visual root to remain independent of Body socket movement without requiring translated motion as an implicit detach signal
-
-#### Scenario: Translated take remains socket-relative
-- **WHEN** an attachment clip authors a position channel while its reference influence remains `1`
-- **THEN** the translated part animation remains relative to the live attachment reference instead of being treated as detached merely because translation exists
-
 ### Requirement: Socket and animation compatibility remain density-independent
 Different positive avatar/equipment authoring densities SHALL remain compatible when baked world scale, socket frames, Mount alignment, and semantic animation sampling satisfy the shared contracts.
 
@@ -310,15 +244,15 @@ Adding, removing, rebinding, or replacing one attachment SHALL NOT reset or rest
 - **THEN** the replacement receives model-local playback state chosen for that model while body and unrelated attachment playback remain unchanged
 
 ### Requirement: Compatibility uses independent authored motion pairs
-Compatibility SHALL evaluate current compatible physical pairs and slots with independently selected exact body and equipment clips and phases. Every authored take SHALL be exercised at meaningful ordered checkpoints without requiring shared motion names or a Cartesian product of all takes.
+Compatibility SHALL evaluate current compatible physical pairs and slots with independently selected exact body and equipment clips and phases. Every authored attached take SHALL be exercised at meaningful ordered checkpoints without requiring shared motion names or a Cartesian product of all takes.
 
 #### Scenario: Body and equipment use different motion families
 - **WHEN** the body plays WalkForward, Glide, Fly, Hit or Death and equipment lacks that family
-- **THEN** compatibility uses an applicable independently selected equipment clip such as Idle or Drop, not a fabricated matching family
+- **THEN** compatibility uses an applicable independently selected held/local equipment take such as Idle, Strike, Swing, Release, Cast, Aim, or Reload rather than fabricating a matching family
 
 #### Scenario: Each authored take has compatibility coverage
 - **WHEN** compatibility evaluates a physical pair and slot
-- **THEN** each body take is covered with held equipment, each equipment take with a compatible body state, and explicit mixed scenarios include Death/Drop, independent phases and release/return while the body moves
+- **THEN** each body take is covered with held equipment, each attached equipment take with a compatible body state, and mixed scenarios include independent phases plus exact-mounted behavior while the body reference moves
 
 #### Scenario: Proof requests an absent exact clip
 - **WHEN** an explicit compatibility case names a clip absent from the selected model
@@ -327,17 +261,6 @@ Compatibility SHALL evaluate current compatible physical pairs and slots with in
 #### Scenario: Compatibility evidence is stale
 - **WHEN** a profile, source, applicable effective animation, provider or compatibility convention changes
 - **THEN** evidence records exact clip names, ordered independent phases, current input identity and results and obsolete shared-motion evidence cannot satisfy publication
-
-### Requirement: Drop is terminal equipment presentation
-Drop SHALL author a finite relative release trajectory using the existing reference-influence channel, ending with a plausible resting pose independent of subsequent socket movement. Logical binding, terrain contact, visibility and loot remain consumer-owned.
-
-#### Scenario: Equipment drops as the body falls
-- **WHEN** a consumer independently selects Death and Drop on their respective tracks
-- **THEN** the equipment can release its reference and settle without inheriting subsequent body movement or automatically changing binding topology
-
-#### Scenario: A released attack returns
-- **WHEN** equipment performs a nonterminal Attack with reference release
-- **THEN** its authored trajectory continuously rejoins the moving reference without a terminal snap
 
 ### Requirement: Physical interfaces determine general-model compatibility participation
 A reusable model SHALL participate in attachment compatibility only through explicitly authored parent-socket and child-anchor interfaces that satisfy any declared interface profile. Domain, role, morphology, form, traits, style profile, pose profile, naming, or Collection membership SHALL NOT by themselves create an attachment relationship.
@@ -455,7 +378,7 @@ An owned-part reference SHALL only target an attachment whose own parent referen
 - **THEN** compatibility rejects the relationship instead of publishing a feedback cycle
 
 ### Requirement: Owned hand references are exact and binary
-An active humanoid owned-hand reference SHALL place the referenced hand from its authored anchor onto the exact target grip. Hand reference lifetime SHALL be set/clear state, not a scalar blend, and SHALL remain independent from attachment-level `referenceInfluence`.
+An active humanoid owned-hand reference SHALL place the referenced hand from its authored anchor onto the exact target grip. Hand reference lifetime SHALL be explicit set/clear state; no attachment, hand, or per-target scalar influence participates in the relationship.
 
 #### Scenario: Active hand reference follows exact grip
 - **WHEN** a compatible attachment exposes the exact target socket for an active `Hand.*` reference
@@ -468,14 +391,14 @@ An active humanoid owned-hand reference SHALL place the referenced hand from its
 - **AND** no grip target is inferred from attachment type, model name, or nearby socket names
 
 #### Scenario: Attachment temporarily releases from Body socket
-- **WHEN** attached-model `referenceInfluence` reduces the attachment's contribution from its Body-owned attachment socket while a hand should remain with the humanoid
-- **THEN** the hand-to-grip reference is cleared independently
-- **AND** the hand remains on its authored Body hierarchy while the attachment follows its release basis or authored motion
+- **WHEN** a consumer explicitly removes or detaches the attachment targeted by an active hand reference
+- **THEN** the hand-to-grip reference is cleared as part of the topology transition
+- **AND** the hand resumes its authored Body hierarchy without retaining the detached target transform
 
 #### Scenario: Attachment is re-gripped
-- **WHEN** the attachment returns to a hold state and the exact authored grip target is available
-- **THEN** the applicable hand-to-grip reference may be established again
-- **AND** no per-hand blend channel is required for the transition
+- **WHEN** compatible equipment is attached again and the exact authored grip target is available
+- **THEN** the applicable hand-to-grip reference may be explicitly established again
+- **AND** no scalar blend channel is required for the transition
 
 ### Requirement: Hand-held grip targets define pure-hand presentation
 A humanoid hand-slot convention SHALL map the slot-owning `Hand.*` part to exact target `Grip.Primary` on the selected hand-compatible attached model and MAY map the opposite `Hand.*` part to exact target `Grip.Secondary` on that same attachment.
@@ -523,3 +446,21 @@ An `interface.profile` SHALL identify a reusable physical-interface contract for
 #### Scenario: Model has no interface profile
 - **WHEN** a model has no reusable physical-interface contract
 - **THEN** it may omit `interface.profile` and remains outside profile-driven attachment validation
+
+### Requirement: Active attachments are exact-mounted to the current binding reference
+While a reusable child remains attached, compatibility SHALL treat its model root as exactly placed from the current parent socket and authored child Mount/bind anchor. Model-local part animation SHALL NOT weaken that binding.
+
+#### Scenario: Body socket moves while child remains attached
+- **WHEN** body animation or body movement changes the selected equipment socket while the child remains attached
+- **THEN** provider composition places the child model root from the current socket and bind-Mount reference
+- **AND** the child keeps its independent model-local playback
+
+#### Scenario: Held equipment animates its authored part
+- **WHEN** a held equipment pose animates position or rotation on its authored visible part
+- **THEN** compatibility permits that local motion
+- **AND** the equipment model root remains exactly mounted to the current binding reference
+
+#### Scenario: Independent model-root motion is required
+- **WHEN** a consumer needs the equipment model root to move independently from the holder
+- **THEN** the attachment is explicitly removed or detached before that independent motion begins
+- **AND** compatibility does not represent the detached trajectory as an attached pose state

@@ -1416,12 +1416,10 @@ internal static class GeneralModelFoundationTests
                 previewChild),
             "missing optional owned-part target sockets must not invalidate ordinary attachment compatibility");
         Require(
-            !StoreEngine.HasCompatiblePreviewInterface(
+            StoreEngine.HasCompatiblePreviewInterface(
                 previewParent,
-                previewChild,
-                previewChild.SocketFrames.ToHashSet(StringComparer.Ordinal)),
-            "bounded preview closure must require exact owned-part target sockets before choosing a presentation peer");
-
+                previewChild),
+            "bounded preview closure must retain an ordinary compatible child when optional owned-part targets are absent");
         var multiReferenceSocket = new ModelPhysicalInterface(
             "Hand",
             "Right",

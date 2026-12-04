@@ -55,8 +55,7 @@ internal static class PoseProfileResolutionTests
             Role = "equipment",
             Morphology = "item",
             Form = "club",
-            Required = { "Idle", "Swing", "Drop" }
-        };
+            Required = { "Idle", "Swing" }        };
         PoseProfileResolution equipment =
             resolver.Analyze(equipmentIntent);
         PoseProfileResolution maintenanceEquivalent =
@@ -304,10 +303,9 @@ internal static class PoseProfileResolutionTests
                     Role = "equipment",
                     Morphologies = { "item" },
                     Forms = { "chain" },
-                    Required = { "Idle", "Swing", "Drop" },
+                    Required = { "Idle", "Swing" },
                     Brief =
-                        "Flexible-weight anticipation, swing path and release."
-                };
+                        "Flexible-weight anticipation and held swing path."                };
             PoseProfileMutationResult created =
                 editor.CreateProfile(
                     createRequest,
@@ -423,8 +421,7 @@ internal static class PoseProfileResolutionTests
                         Domain = "combat",
                         Role = "equipment",
                         Morphologies = { "item" },
-                        Required = { "Idle", "Swing", "Drop" },
-                        Brief = "Missing form fixture."
+                        Required = { "Idle", "Swing" },                        Brief = "Missing form fixture."
                     },
                     Array.Empty<AssetManifest>(),
                     write: true),

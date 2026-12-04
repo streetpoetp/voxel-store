@@ -162,13 +162,6 @@ internal sealed class PoseLibrary
             ValidateVector(take.Position, false, take.Name);
             ValidateVector(take.Rotation, false, take.Name);
             ValidateVector(take.Scale, true, take.Name);
-            if (take.ReferenceInfluence != null)
-            {
-                ValidateKeys(take.ReferenceInfluence.Interpolation, take.ReferenceInfluence.Keys.Select(key => key.Time), take.Name);
-                var keys = take.ReferenceInfluence.Keys;
-                if (keys.Any(key => !float.IsFinite(key.Value) || key.Value < 0 || key.Value > 1))
-                    throw new InvalidDataException($"Invalid reference influence for '{take.Name}'.");
-            }
         }
 
     }
@@ -178,8 +171,7 @@ internal sealed class PoseLibrary
     {
         if (take.TerminalIntent is null or
             "grounded-rest" or
-            "spectral" or
-            "relative-settle")
+            "spectral")
         {
             return;
         }
@@ -233,7 +225,6 @@ internal sealed class PoseTake
     public PoseVectorChannel? Position { get; set; }
     public PoseVectorChannel? Rotation { get; set; }
     public PoseVectorChannel? Scale { get; set; }
-    public PoseScalarChannel? ReferenceInfluence { get; set; }
 }
 
 internal sealed class PoseVectorChannel
@@ -246,16 +237,4 @@ internal sealed class PoseVectorKey
 {
     public float Time { get; set; }
     public List<float> Value { get; set; } = new();
-}
-
-internal sealed class PoseScalarChannel
-{
-    public string Interpolation { get; set; } = "smoothstep";
-    public List<PoseScalarKey> Keys { get; set; } = new();
-}
-
-internal sealed class PoseScalarKey
-{
-    public float Time { get; set; }
-    public float Value { get; set; }
 }

@@ -294,21 +294,6 @@ The interactive preview SHALL expose the exact Store-authored pose inventory for
 - **WHEN** a model intentionally publishes with no pose profile
 - **THEN** preview treats it as static and does not fail solely because no animation asset or pose inventory exists
 
-### Requirement: Canonical proof covers pose-authored attachment release and return
-Provider-attested proof SHALL demonstrate an attached model pose with an authored reference-release interval and, when the pose returns to the live reference, a continuous return interval. The proof subject SHALL be selected from applicable attached-model pose data rather than from weapon-specific names or a hard-coded equipment action.
-
-#### Scenario: Attached model releases from a moving reference
-- **WHEN** a selected attached-model pose reduces reference influence while its parent attachment reference moves
-- **THEN** ordered checkpoints show the model continuing on its pose-authored basis without changing logical binding identity
-
-#### Scenario: Attached model returns continuously
-- **WHEN** the same pose raises reference influence back toward 1 after the parent reference has moved
-- **THEN** ordered checkpoints show continuous convergence toward the current reference rather than a terminal snap
-
-#### Scenario: Proof subject is not selected by weapon semantics
-- **WHEN** multiple attached models or pose families can demonstrate release/return
-- **THEN** the proof chooses from explicit pose/reference-influence data and does not require a weapon class or gameplay-oriented identifier
-
 ### Requirement: Graphical capture proves pose-family take coverage
 Canonical graphical capture SHALL exercise every authored pose family and required named take from the current pose-profile plan using deterministic ordered checkpoints, exact take identities, and explicit family membership.
 
@@ -344,19 +329,19 @@ Preview SHALL consume Tool-resolved explicit family/take coverage and loop polic
 - **THEN** capture may prove its current rendered assembly, orientation, scale, lighting, and spatial presentation without requiring pose-family checkpoints
 
 ### Requirement: Preview proof demonstrates pose-authored attachment spatial variants
-Canonical proof SHALL include applicable attached-model content whose baseline and variant poses produce observably different authored spatial trajectories without a Store-owned placement mode or weapon-specific state machine.
+Canonical proof SHALL include applicable attached-model content whose baseline and variant poses produce observably different model-local spatial trajectories while the attachment root remains governed by exact provider composition.
 
 #### Scenario: Attached idle-like pose remains reference-relative
-- **WHEN** an attached model pose keeps reference influence at 1
-- **THEN** provider-backed preview shows its authored local pose relative to the current attachment reference
+- **WHEN** an attached model plays an idle-like local pose while its parent reference moves
+- **THEN** provider-backed preview keeps the attachment root exactly on the current reference while showing the authored local pose
 
 #### Scenario: Attached active pose uses authored spatial motion
 - **WHEN** an attached model pose contains finite authored position or rotation tracks and is sampled at declared checkpoints
-- **THEN** provider-backed evaluation shows the pose-authored trajectory without inferring a body reaction or gameplay event
+- **THEN** provider-backed evaluation shows the model-local pose trajectory without weakening the attachment root binding or inferring a body reaction/gameplay event
 
 #### Scenario: Variant pose is spatially distinct
 - **WHEN** a variant take is sampled at the same normalized checkpoint as its family baseline
-- **THEN** the visible trajectory remains observably distinct while using the same generic attachment/reference contract
+- **THEN** the visible local trajectory remains observably distinct while using the same exact-mounted attachment contract
 
 ### Requirement: Preview proof exposes no voxel-store runtime surface
 The Unity preview SHALL NOT publish a reusable voxel-store runtime API, voxel runtime model, gameplay playback abstraction, actor/presenter wrapper, streaming abstraction, pool, or duplicated model-frame/motion convention. A private runtime assembly MAY exist only to host the unified Voxel Preview application and SHALL consume pinned Hero Studio capabilities directly.
@@ -419,7 +404,7 @@ Store-specific avatar/equipment proof SHALL use pinned Hero Studio attachment co
 
 #### Scenario: Avatar equipment proof is composed
 - **WHEN** a proof composes a Body with one or more equipment assets
-- **THEN** Hero Studio owns root/attachment bindings, model tracks, reference-influence composition, refresh/reset, and bounds while voxel-store supplies only selected assets, socket/anchor names, and exact proof clips/phases
+- **THEN** Hero Studio owns root/attachment bindings, exact current-reference placement, model tracks, refresh/reset, owned-part references, and bounds while voxel-store supplies only selected assets, socket/anchor names, and exact proof clips/phases
 
 #### Scenario: Provider capability is unavailable
 - **WHEN** the pinned Hero Studio revision lacks a capability required by an existing proof
@@ -452,8 +437,8 @@ Canonical composed-animation capture SHALL demonstrate explicit provider-execute
 - **THEN** attested pixels preserve the requested independent phases and valid composition without a shared animation clock
 
 #### Scenario: Separate Death clips are captured
-- **WHEN** a proof plan explicitly selects body `Fall.Backward` and equipment `Drop.Tumble`
-- **THEN** attested pixels demonstrate the two model-local terminal motions without requiring shared Death, Drop, numbering, or synchronization semantics
+- **WHEN** a proof plan explicitly selects body `Fall.Backward` while held equipment keeps an independently selected local pose
+- **THEN** attested pixels demonstrate body terminal motion and equipment-local playback while the held attachment continues to follow the current body socket exactly
 
 ### Requirement: Equipment-only pose plans preserve unrelated tracks
 A composed proof SHALL be able to target an attachment without requiring a root pose or commands for other attachments.
@@ -478,7 +463,7 @@ An explicit candidate proof plan SHALL accept only named assets with current ups
 - **THEN** capture can use a valid published peer or separately validated named candidate without publishing either
 
 ### Requirement: Visual motion review covers all declared takes
-Current provider-attested ordered captures SHALL cover every authored take of each selected model, standalone and composed as applicable, with adequate views and checkpoints for readable weight, trajectory, orientation, seam or terminal rest and reference release/return.
+Current provider-attested ordered captures SHALL cover every authored take of each selected model, standalone and composed as applicable, with adequate views/checkpoints for readable weight, model-local trajectory, orientation, loop seam or terminal hold, and exact mounted composition when applicable.
 
 #### Scenario: Capture succeeds without visual review
 - **WHEN** all checkpoints are acquired but no current per-asset review accepts the motion
@@ -500,11 +485,11 @@ The preview SHALL compare all required descriptive named takes of one explicit p
 - **THEN** provider tracks display the selected named poses in real time or at corresponding normalized phases without time-stretching real-time playback
 
 #### Scenario: Attached pose is reviewed in context
-- **WHEN** a pose uses attachment-reference release or return
-- **THEN** comparison includes composed evidence against an independently moving parent reference as well as standalone views when applicable
+- **WHEN** an attached pose contains significant model-local spatial motion
+- **THEN** comparison includes composed evidence against a moving parent reference to prove the attachment root remains exact-mounted while the local choreography remains readable
 
 ### Requirement: Comparative pose evidence supports artistic approval
-Reusable pose and per-asset review SHALL inspect current provider-attested ordered multi-view evidence covering meaningful pose phases, loop closure or terminal holds, and attachment release/return when applicable. Approval SHALL explicitly assess individual take quality and required pairwise choreographic distinction.
+Reusable pose and per-asset review SHALL inspect current provider-attested ordered multi-view evidence covering meaningful pose phases, loop closure or terminal holds, and exact mounted composition when applicable. Approval SHALL explicitly assess individual take quality and required pairwise choreographic distinction.
 
 #### Scenario: Candidate reusable poses are not yet approved
 - **WHEN** a representative model is selected for reusable pose development and current upstream/source/generated inputs are valid
@@ -556,21 +541,6 @@ Store-specific composed preview SHALL use the pinned Hero Studio Composite owned
 - **WHEN** the pinned Hero Studio revision cannot establish the required owned-part reference
 - **THEN** preview/proof fails clearly rather than locally emulating the missing provider behavior
 
-### Requirement: Preview proof covers owned-part follow and release-return composition
-Canonical composed proof SHALL demonstrate that a root-owned referenced part follows the final provider-composed attachment target, including attachment reference-influence release and return when applicable.
-
-#### Scenario: Attached content remains reference-relative
-- **WHEN** the selected child pose keeps reference influence at `1`
-- **THEN** attested preview shows the referenced root-owned part following the child's exact target socket while retaining the root model's own animation ownership
-
-#### Scenario: Attached content releases from the body socket reference
-- **WHEN** a selected child pose lowers its authored reference influence and its final visual basis departs from the root attachment socket
-- **THEN** attested preview shows the referenced root-owned part following the child's final target socket rather than remaining fixed to the authored Body hierarchy
-
-#### Scenario: Attached content returns to the live reference
-- **WHEN** the child pose returns its authored reference influence toward `1`
-- **THEN** the referenced root-owned part returns continuously with the child without detach/reattach or pair-specific correction
-
 ### Requirement: Preview proof restores authored hierarchy when referenced content is removed
 Canonical proof SHALL demonstrate that removing referenced socket content ends the external reference and restores the root-owned part to its authored hierarchy.
 
@@ -585,3 +555,34 @@ Preview preparation SHALL consume only Tool-resolved owned-part references whose
 #### Scenario: Derived plan contains an invalid reference
 - **WHEN** a preview/capture plan would reference a missing root part, part anchor, attachment target, or target socket
 - **THEN** preparation or provider composition fails with the affected model/frame identity before provider-attested proof is accepted
+
+### Requirement: Canonical proof covers exact-mounted held motion
+Provider-attested composed proof SHALL demonstrate held attachment motion under the exact-mounted provider contract: the attachment root follows the live binding reference while model-local part animation remains independent.
+
+#### Scenario: Parent reference moves during held motion
+- **WHEN** a selected held attachment pose is sampled while the parent attachment socket moves
+- **THEN** ordered checkpoints show the attachment model root following the live socket/bind reference exactly
+- **AND** the attachment's authored local part motion remains visible
+
+#### Scenario: Sword02 slash is reviewed under exact mounting
+- **WHEN** proof selects `Sword02/Slash.DiagonalDown` on a compatible pure-hand humanoid
+- **THEN** the Sword part performs the authored slash using model-local position/rotation tracks
+- **AND** the attachment root stays exactly mounted
+- **AND** the active hand reference follows `Grip.Primary` exactly
+
+#### Scenario: Independent detached motion is requested
+- **WHEN** proof needs a model-root drop, throw, flight, or settle trajectory
+- **THEN** the proof explicitly detaches/removes the child before that trajectory
+- **AND** attached pose playback is not used as the detached-object motion authority
+
+### Requirement: Preview proof covers exact owned-part follow while attached
+Canonical composed proof SHALL demonstrate exact root-owned-part reference behavior against a currently attached target without an attachment-influence channel.
+
+#### Scenario: Referenced hand follows held grip
+- **WHEN** a compatible held child remains attached and `Hand.Right` references its `Grip.Primary`
+- **THEN** attested preview shows the hand following the current grip exactly as the child performs model-local held motion
+
+#### Scenario: Referenced content is detached
+- **WHEN** the child targeted by an active owned-part reference is explicitly detached
+- **THEN** the existing authored-hierarchy restoration proof remains the authority for hand fallback
+- **AND** no release/return scalar proof is required before detach

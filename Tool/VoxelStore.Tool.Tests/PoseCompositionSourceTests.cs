@@ -132,18 +132,6 @@ internal static class PoseCompositionSourceTests
                     take)
             };
 
-            take.ReferenceInfluence = new PoseScalarChannel
-            {
-                Keys = new()
-                {
-                    new() { Time = 0, Value = 1 },
-                    new() { Time = 1, Value = 1 }
-                }
-            };
-            ExpectFailure(
-                () => PoseCompositionSource.Prepare(asset, resolved),
-                "attachable model contract");
-            take.ReferenceInfluence = null;
 
             byte[] sourceBefore = File.ReadAllBytes(specPath);
             var plan =
@@ -274,6 +262,14 @@ internal static class PoseCompositionSourceTests
                               - { time: 0, value: [0, 0, 0] }
                               - { time: 1, value: [0, 0, 0] }
                 """;
+            string retiredInfluenceOverride = overrideYaml.Replace(
+                "      loop: false",
+                "      loop: false\n      referenceInfluence:\n        keys:\n          - { time: 0, value: 1 }\n          - { time: 1, value: 0 }",
+                StringComparison.Ordinal);
+            File.WriteAllText(overrides, retiredInfluenceOverride);
+            ExpectYamlFailure(
+                () => PoseCompositionSource.Prepare(asset, resolved),
+                "referenceInfluence");
             File.WriteAllText(
                 overrides,
                 overrideYaml);
@@ -423,6 +419,23 @@ internal static class PoseCompositionSourceTests
     {
         if (!condition)
             throw new InvalidOperationException(message);
+    }
+
+    private static void ExpectYamlFailure(Action action, string expected)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex) when (
+            ex.GetType().FullName?.StartsWith("YamlDotNet.", StringComparison.Ordinal) == true &&
+            ex.Message.Contains(expected, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            $"Expected YAML source composition failure: {expected}");
     }
 
     private static void ExpectFailure(

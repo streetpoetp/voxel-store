@@ -229,7 +229,7 @@ static void RunPoseProfilePolicyTests(string repositoryRoot)
         !policy.Profiles["avatar.floating"].Allows("WalkForward"), "floating profile uses Glide");
     Require(policy.Profiles["avatar.winged"].Allows("Fly") &&
         !policy.Profiles["avatar.winged"].Allows("WalkForward"), "winged profile uses Fly");
-    Require(policy.LoopFor("Glide") && policy.LoopFor("Fly") && !policy.LoopFor("Drop"), "profile loop rules");
+    Require(policy.LoopFor("Glide") && policy.LoopFor("Fly") && !policy.Families.ContainsKey("Drop"), "profile loop rules and retired Drop authority");
     Require(policy.Profiles["equipment.ranged"].Allows("Aim") &&
         !policy.Profiles["equipment.blade"].Allows("Aim"), "optional families are profile-specific");
 
@@ -858,26 +858,17 @@ static string EquipmentProfileVoxelSpec()
     builder.AppendLine("    transform:");
     builder.AppendLine("      translate: [2, 2, 48]");
     builder.AppendLine("animations:");
-    foreach (string family in new[] { "Idle", "Cast", "Drop" })
+    foreach (string family in new[] { "Idle", "Cast" })
     foreach ((string name, int variant) in
              FixtureTakeNames(family)
                  .Select((name, index) => (name, index)))
     {
         bool loop = family == "Idle";
-        float angle = 4f + variant * 7f + (family == "Cast" ? 18f : family == "Drop" ? 32f : 0f);
+        float angle = 4f + variant * 7f + (family == "Cast" ? 18f : 0f);
         builder.AppendLine("  - clip: " + name);
         builder.AppendLine("    family: " + family);
         builder.AppendLine("    duration: 1");
         builder.AppendLine("    loop: " + loop.ToString().ToLowerInvariant());
-        if (family == "Drop")
-        {
-            builder.AppendLine("    referenceInfluence:");
-            builder.AppendLine("      interpolation: smoothstep");
-            builder.AppendLine("      keys:");
-            builder.AppendLine("        - { time: 0, value: 1 }");
-            builder.AppendLine("        - { time: 0.5, value: 0 }");
-            builder.AppendLine("        - { time: 1, value: 0 }");
-        }
         builder.AppendLine("    tracks:");
         builder.AppendLine("      - part: Staff");
         builder.AppendLine("        rotation:");
@@ -888,7 +879,7 @@ static string EquipmentProfileVoxelSpec()
         builder.AppendLine("            - time: 0.5");
         builder.AppendLine("              value: [" + angle.ToString(System.Globalization.CultureInfo.InvariantCulture) + ", 0, " + (variant * 3).ToString(System.Globalization.CultureInfo.InvariantCulture) + "]");
         builder.AppendLine("            - time: 1");
-        builder.AppendLine("              value: [" + (family == "Drop" ? angle * 1.25f : 0f).ToString(System.Globalization.CultureInfo.InvariantCulture) + ", 0, 0]");
+        builder.AppendLine("              value: [0, 0, 0]");
     }
     return builder.ToString();
 }
@@ -916,7 +907,7 @@ static void AcceptFixturePoseReview(
     Directory.CreateDirectory(capture);
     (string Family, string Name)[] identities =
         (clipIdentities ??
-         new[] { "Idle", "Cast", "Drop" }
+         new[] { "Idle", "Cast" }
              .SelectMany(family =>
                  FixtureTakeNames(family)
                      .Select(name => (family, name))))
@@ -3824,22 +3815,10 @@ static void RunPreviewPlanTests(string repositoryRoot)
             generalChild),
         "broad direct-relation matching must remain capability/side based before exact target validation");
     Require(
-        !StoreEngine.HasCompatiblePreviewInterface(
-            generalParent,
-            generalChild,
-            new HashSet<string>(
-                new[] { "Mount", "Grip.Primaryish" },
-                StringComparer.Ordinal)),
-        "bounded preview peer closure must reject a capability-compatible child missing the exact part-reference target");
-    Require(
         StoreEngine.HasCompatiblePreviewInterface(
             generalParent,
-            generalChild,
-            new HashSet<string>(
-                new[] { "Mount", "Grip.Primary" },
-                StringComparer.Ordinal)),
-        "bounded preview peer closure must accept the exact required part-reference target");
-    generalChild.ChildAnchors.Clear();
+            generalChild),
+        "bounded preview peer closure must keep capability-compatible children even when an optional owned-part target is absent");    generalChild.ChildAnchors.Clear();
     generalChild.ChildAnchors.Add(
         new AssetInterfaceProjection(
             "Prop",
@@ -5795,15 +5774,13 @@ string copiedDaggerCompatibility = Path.Combine(
 File.WriteAllText(
     copiedSwordCompatibility,
     File.ReadAllText(copiedSwordCompatibility).Replace(
-        "generic-interface-pairs.v2",
-        "model-socket-reference-semantic-phase.v2",
-        StringComparison.Ordinal));
+        "generic-interface-pairs.v3",
+        "model-socket-reference-semantic-phase.v2",        StringComparison.Ordinal));
 File.WriteAllText(
     copiedDaggerCompatibility,
     File.ReadAllText(copiedDaggerCompatibility).Replace(
-        "generic-interface-pairs.v2",
-        "model-socket-animated-mount.v1",
-        StringComparison.Ordinal));
+        "generic-interface-pairs.v3",
+        "model-socket-animated-mount.v1",        StringComparison.Ordinal));
 
 StoreSnapshot obsoleteCompatibility =
     coldStartEngine.Scan(writeDerived: false, writeCompatibility: false);
@@ -5951,8 +5928,7 @@ using (JsonDocument evidence =
     JsonElement inputs = evidence.RootElement.GetProperty("inputs");
     Require(
         evidence.RootElement.GetProperty("convention").GetString() ==
-            "generic-interface-pairs.v2" &&
-        evidence.RootElement.GetProperty(
+            "generic-interface-pairs.v3" &&        evidence.RootElement.GetProperty(
             "partReferenceContractSha256").GetString()!.Length == 64 &&
         provider.GetProperty("heroStudioRevision").GetString() ==
             resolution.Lock.HeroStudioRevision &&
@@ -5972,8 +5948,7 @@ using (JsonDocument evidence =
             "model.sword-02" &&
         samples.GetArrayLength() ==
             expectedCompatibilityCounts["model.sword-02"],
-        "compatibility evidence must use generic interface v2 with provider and exact parent/child input identity");
-    Require(
+        "compatibility evidence must use generic interface v3 exact-mounted semantics with provider and exact parent/child input identity");    Require(
         samples.EnumerateArray().All(x =>
             x.GetProperty("capability").GetString() == "Hand" &&
             x.GetProperty("parentSocket").GetString()!.StartsWith("Equip.Hand.", StringComparison.Ordinal) &&
@@ -5994,6 +5969,27 @@ string canonicalCompatibilityEvidence =
     File.ReadAllText(compatibilityEvidence);
 DateTime canonicalCompatibilityWriteTime =
     File.GetLastWriteTimeUtc(compatibilityEvidence);
+
+string legacyCompatibilityEvidence = Path.Combine(
+    coldAvatar.ProofDirectory,
+    "Compatibility",
+    "equipment.sword-02.json");
+File.WriteAllText(
+    legacyCompatibilityEvidence,
+    canonicalCompatibilityEvidence);
+Require(
+    File.Exists(legacyCompatibilityEvidence),
+    "legacy compatibility fixture must exist before regeneration");
+coldStartEngine.Scan(
+    writeDerived: false,
+    writeCompatibility: true);
+Require(
+    !File.Exists(legacyCompatibilityEvidence),
+    "scan --write must prune superseded equipment.* compatibility evidence when the current model.* counterpart is generated");
+Require(
+    File.ReadAllText(compatibilityEvidence) ==
+        canonicalCompatibilityEvidence,
+    "legacy compatibility pruning must not perturb current model.* evidence bytes");
 
 // Discovering an unrelated model that cannot publish yet must not stale or
 // rewrite a current compatibility pair whose actual inputs are unchanged.
@@ -6054,13 +6050,12 @@ Require(
     File.ReadAllText(compatibilityEvidence) == canonicalCompatibilityEvidence,
     "scan --write must regenerate missing compatibility proof byte-identically");
 
-// Obsolete v2 naming with otherwise current bytes must still fail.
+// Obsolete generic-interface v2 evidence with otherwise current bytes must still fail.
 string obsoleteV2Evidence =
     canonicalCompatibilityEvidence.Replace(
+        "generic-interface-pairs.v3",
         "generic-interface-pairs.v2",
-        "model-socket-reference-semantic-phase.v2",
-        StringComparison.Ordinal);
-File.WriteAllText(compatibilityEvidence, obsoleteV2Evidence);
+        StringComparison.Ordinal);File.WriteAllText(compatibilityEvidence, obsoleteV2Evidence);
 StoreSnapshot obsoleteV2 =
     coldStartEngine.Scan(writeDerived: false, writeCompatibility: false);
 Require(

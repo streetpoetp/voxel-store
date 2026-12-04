@@ -14,7 +14,7 @@ internal sealed class PoseProfileQuality
     internal List<string> DuplicateTakes { get; } = new();
     internal bool Complete => InvalidTakes.Count == 0 && DuplicateTakes.Count == 0;
 
-    private sealed record Sample(VoxelCompiledPartPose[] Poses, float Influence);
+    private sealed record Sample(VoxelCompiledPartPose[] Poses);
 
     internal static PoseProfileQuality Evaluate(
         PoseProfilePolicy policy, AssetManifest asset, VoxelCompilation compilation)
@@ -35,7 +35,6 @@ internal sealed class PoseProfileQuality
                 Sample[] samples;
                 try
                 {
-                    ValidateInfluenceKeys(clip);
                     samples = phases.Select(phase => EvaluateSample(compilation, clip, phase)).ToArray();
                 }
                 catch (Exception ex) when (ex is InvalidDataException or VoxelSpecException or ArgumentException)
@@ -71,30 +70,11 @@ internal sealed class PoseProfileQuality
                         foreach (var key in channel.Keys)
                             if (float.IsFinite(key.Time) && key.Time >= 0f && key.Time <= 1f)
                                 phases.Add(key.Time);
-            if (clip.ReferenceInfluence != null)
-                foreach (var key in clip.ReferenceInfluence.Keys)
-                    if (float.IsFinite(key.Time) && key.Time >= 0f && key.Time <= 1f)
-                        phases.Add(key.Time);
         }
         float[] ordered = phases.ToArray();
         for (int i = 1; i < ordered.Length; i++)
             phases.Add((ordered[i - 1] + ordered[i]) * 0.5f);
         return phases.ToArray();
-    }
-
-    private static void ValidateInfluenceKeys(CompiledAnimationClip clip)
-    {
-        if (clip.ReferenceInfluence == null)
-            return;
-        float last = -1f;
-        foreach (var key in clip.ReferenceInfluence.Keys)
-        {
-            if (!float.IsFinite(key.Time) || !float.IsFinite(key.Value) ||
-                key.Time < 0f || key.Time > 1f || key.Time <= last ||
-                key.Value < 0f || key.Value > 1f)
-                throw new InvalidDataException("invalid reference-influence key");
-            last = key.Time;
-        }
     }
 
     private static Sample EvaluateSample(VoxelCompilation compilation, CompiledAnimationClip clip, float phase)
@@ -120,15 +100,12 @@ internal sealed class PoseProfileQuality
             if (StoreEngine.MaxMatrixDelta(matrix, reconstructed) > UnitlessTolerance)
                 throw new InvalidDataException($"non-TRS model transform at phase {phase}");
         }
-        float influence = StoreEngine.SampleReferenceInfluence(clip, phase);
-        if (!float.IsFinite(influence) || influence < 0f || influence > 1f)
-            throw new InvalidDataException($"invalid reference influence at phase {phase}");
-        return new Sample(poses, influence);
+        return new Sample(poses);
     }
 
     private static bool Same(Sample a, Sample b, int voxelsPerUnit)
     {
-        if (a.Poses.Length != b.Poses.Length || !Near(a.Influence, b.Influence))
+        if (a.Poses.Length != b.Poses.Length)
             return false;
         for (int i = 0; i < a.Poses.Length; i++)
         {
@@ -146,6 +123,5 @@ internal sealed class PoseProfileQuality
         return true;
     }
 
-    private static bool Near(float a, float b) => MathF.Abs(a - b) <= UnitlessTolerance;
     private static bool Finite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
 }
