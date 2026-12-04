@@ -2,39 +2,49 @@
 
 ## ADDED Requirements
 
-### Requirement: Steady-state production has no consumer export boundary
-The selected game project SHALL already be the authoritative owner and consumer of its voxel artifacts. Voxel-store SHALL build/verify those artifacts in place and SHALL NOT require a second export/copy step for normal production.
+### Requirement: Steady-state production has no voxel-store consumer export boundary
+The selected GameRoot SHALL already own requirement, source, generated model artifacts, and proof. Voxel-store SHALL operate in place and SHALL NOT copy a published package or `.unitref` into the game during normal production.
 
 #### Scenario: Model becomes ready
-- **WHEN** a model passes generation and proof
-- **THEN** the consuming game can use the artifacts directly from its own model folder
+- **WHEN** generation/proof succeed
+- **THEN** the game-owned model folder already contains the current generated interchange artifacts
 
-#### Scenario: Export command is requested by the normal pipeline
-- **WHEN** steady-state production attempts to materialize a duplicate consumer package
-- **THEN** the target architecture treats that step as unnecessary
+### Requirement: Generated model artifacts stay in their model folder
+The model's `<ModelName>.generated.vox` and optional generated animation manifest SHALL remain under `Voxel/Models/<ModelName>/`.
 
-### Requirement: Runtime artifact handoff stays inside the model folder
-The model's final `.vox` and optional animation artifact SHALL live directly beneath `Voxel/Models/<ModelName>/`. Runtime `VoxelModelId` SHALL be derived from the canonical source identity; no `.unitref` or other identity handoff file SHALL be required.
+#### Scenario: Several models are ready
+- **WHEN** a game owns several models
+- **THEN** each model's generated interchange artifacts remain under its own model directory
 
-#### Scenario: Several models exist
-- **WHEN** a game owns several ready models
-- **THEN** each model's runtime artifacts remain under its own model directory
+### Requirement: Unity import/bake is a derived consumer projection
+Hero.Voxel SHALL consume the game-owned generated model artifact plus canonical source identity and produce disposable Unity assembly/animation assets under the game Unity project. This derived bake is not a voxel-store export and is not source authority.
+
+#### Scenario: Consumer Unity assets are missing
+- **WHEN** the import/bake pipeline runs
+- **THEN** it recreates them from current game-owned model artifacts and provider revision
+
+### Requirement: Game Config receives derived model ids without authored ref duplication
+A generated consumer model index/code projection SHALL map discovered model names/keys to canonical-source-derived `VoxelModelId` values. Game Config SHALL consume that projection or the derived id, not manually duplicate UnitRef/ModelRef/source-identity strings.
+
+#### Scenario: PVZ config uses Walker
+- **WHEN** Walker's canonical source exists
+- **THEN** generated consumer projection supplies Walker's `VoxelModelId` to Config/runtime without a hand-authored ref string
 
 ### Requirement: Legacy cross-repository copying is migration only
-Tooling MAY copy legacy Store-owned content into an explicitly approved destination game project during cutover, but such copying SHALL be classified as migration and SHALL NOT remain the steady-state consumer contract.
+Tooling MAY copy legacy Store content into an explicitly approved GameRoot during cutover, but that copying SHALL not remain the steady-state contract.
 
 #### Scenario: Legacy model is adopted
-- **WHEN** a Store-owned model is migrated to Core Raid
-- **THEN** the migration verifies the destination model and then normal future builds happen in place in Core Raid
+- **WHEN** Store-owned source/reference/proof is copied into an approved destination GameRoot
+- **THEN** later normal production rebuilds in place inside that GameRoot without a Store export step
 
 ## REMOVED Requirements
 
 ### Requirement: Consumer package preserves stable UnitRef identity
-**Reason**: There is no separate consumer package after cutover.
+**Reason**: There is no separate consumer package or UnitRef authority.
 
-**Migration**: Remove the export sidecar and derive runtime identity from the canonical source path instead.
+**Migration**: Derive id from canonical source identity and regenerate consumer projection.
 
 ### Requirement: Consumer model export is flat
-**Reason**: Flat export is replaced by the model-folder artifact boundary.
+**Reason**: Flat Store export is replaced by in-place game-owned model folders plus derived Unity bake.
 
-**Migration**: Consume runtime artifacts directly from `Voxel/Models/<ModelName>/`.
+**Migration**: Keep generated interchange artifacts with the model and derive Unity assets separately.

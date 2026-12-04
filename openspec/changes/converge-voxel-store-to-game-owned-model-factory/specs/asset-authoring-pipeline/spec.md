@@ -2,120 +2,130 @@
 
 ## ADDED Requirements
 
-### Requirement: Authoring starts from one explicit game-project requirement
-Before Product Target or Source work, the pipeline SHALL receive an explicit game-project root and resolve exactly one `Voxel/Requirements/<ModelName>.yaml`. It SHALL NOT infer game ownership or route through Store domain, role, morphology, style, interface, or pose profiles.
+### Requirement: Authoring starts from one explicit GameRoot requirement
+Before target/source work, the pipeline SHALL receive an explicit GameRoot and resolve exactly one `Voxel/Requirements/<ModelName>.yaml`. It SHALL NOT infer GameRoot or route through Store classification/profile authority.
 
 #### Scenario: Scoped model build begins
-- **WHEN** the factory is invoked for one project and `BoneSentinel01`
-- **THEN** authoring resolves only that project's `Voxel/Requirements/BoneSentinel01.yaml`
+- **WHEN** the factory is invoked for one GameRoot and `BoneSentinel01`
+- **THEN** it resolves only that GameRoot's requirement and explicit dependencies
 
-#### Scenario: Required production information is absent
-- **WHEN** the requirement and its explicit dependencies do not provide enough authority to build safely
-- **THEN** the pipeline stops rather than selecting a Store profile or inspecting another game project
+### Requirement: Requirement contains no identity authority
+A model requirement SHALL describe what the game needs but SHALL NOT author UnitRef, ModelRef, numeric VoxelModelId, Store profile identity, or generated output identity.
 
-### Requirement: Authoring resolves only explicit game-local reusable inputs
-A model MAY reference reusable poses, references, palettes, templates, or presets owned by the selected game project. Every such dependency that affects production SHALL be explicitly resolvable from that project and included in the model's effective input closure.
+#### Scenario: Requirement attempts to declare ModelRef
+- **WHEN** target validation sees separately authored identity metadata
+- **THEN** it rejects the duplicate authority
 
-#### Scenario: Model uses a local pose template
-- **WHEN** a model explicitly references `Voxel/Poses/Humanoid/Commit.yaml`
-- **THEN** the factory may consume that file as game-local input and records it in dependency/provenance state
+### Requirement: Authoring resolves only exact game-local dependencies
+A model SHALL depend on game-local poses, references, palettes, templates, or conventions only through exact normalized `Voxel/`-relative paths declared by its requirement or canonical source contract.
 
-#### Scenario: Unreferenced template exists
-- **WHEN** another template exists in the same game project but the model does not reference it
-- **THEN** it does not affect the model's resolved state
+#### Scenario: Model uses local poses
+- **WHEN** a requirement references `Poses/Humanoid/Commit.yaml`
+- **THEN** that exact file participates in the model input closure
+
+#### Scenario: Unreferenced local file changes
+- **WHEN** an unrelated local pose/reference/template changes
+- **THEN** the model does not become stale solely from that change
 
 ### Requirement: Product Target remains target-first and game-owned
-A new model SHALL accept its asset-specific Product Target before construction, density, Source, proof, compatibility, or readiness. The accepted target and concrete production references SHALL live in the selected game project rather than voxel-store.
+A new model SHALL accept its asset-specific Product Target before final construction/proof/readiness. Target/reference authority SHALL live in the selected GameRoot.
 
-#### Scenario: New model is requested
-- **WHEN** a requirement exists but no accepted Product Target exists
-- **THEN** Source construction does not begin
+#### Scenario: Requirement exists without accepted target
+- **WHEN** a target is required but not accepted
+- **THEN** source cannot become ready
 
-### Requirement: Model-specific authoring state remains under the model folder
-Model-specific Source, Reference, Proof, metadata, and other production state SHALL remain under `Voxel/Models/<ModelName>/`. An ordinary one-model authoring/build invocation SHALL NOT mutate unrelated model folders.
+### Requirement: Canonical source is the only authored model source identity
+The factory SHALL discover authoritative `*.voxel.yaml` or editable `*.vox` source and use Hero.Voxel canonical-source identity derivation. Generated-only `*.generated.vox` SHALL never be selected as source.
 
-#### Scenario: One model is authored
-- **WHEN** the factory works on `Doctor01`
-- **THEN** unrelated model folders remain unchanged
+#### Scenario: Editable VOX source is used
+- **WHEN** the model is authored as `Source/Prop01.vox`
+- **THEN** its extensionless source path supplies the same class of canonical identity as a VoxelSpec source
 
-### Requirement: Generation writes final artifacts directly to the model root
-Hero.Voxel generation SHALL write the model's final runtime artifacts directly beneath `Voxel/Models/<ModelName>/`. The target architecture SHALL NOT require a `Generated/`, `Published/`, or export package as a second authoritative output location.
+### Requirement: Generation writes generated-only artifacts to the model root
+Generation SHALL write `<ModelName>.generated.vox` and, when animated, `<ModelName>.generated.animation.yaml` directly under `Voxel/Models/<ModelName>/`.
 
 #### Scenario: Static model builds
-- **WHEN** a static model builds successfully
-- **THEN** its final `.vox` is directly available at the model root and its runtime `VoxelModelId` is derived from the canonical source identity
+- **WHEN** generation succeeds
+- **THEN** only the generated VOX is required at model root
 
 #### Scenario: Animated model builds
-- **WHEN** an animated model builds successfully
-- **THEN** its final `.vox` and animation artifact are directly available at the model root and its runtime `VoxelModelId` is derived from the canonical source identity
+- **WHEN** generation succeeds with animation
+- **THEN** generated VOX and generated animation manifest are both current at model root
 
-### Requirement: Game model generation preserves exact named-pose identity
-When animation is required, generation SHALL preserve the exact model-local runtime pose names and explicit runtime metadata required by the game. It SHALL NOT synthesize Store pose-profile aliases or require global pose-family coverage.
+### Requirement: Direct game-local pose inputs produce model-specific animation
+The target path SHALL NOT resolve Store or game-local pose profiles. It MAY compose exact referenced pose/motion files into one model-specific effective animation while preserving exact game-required runtime pose names.
 
-#### Scenario: Exact game poses are authored
-- **WHEN** the model requires `Idle.Breathing`, `Commit.Right`, and `Collapse.Forward`
-- **THEN** the generated animation preserves those exact names
+#### Scenario: Three local pose files are referenced
+- **WHEN** the model requires Idle, Move, and Commit from explicit local files
+- **THEN** only those explicit inputs participate in effective animation/proof
 
-### Requirement: Detached-object motion remains consumer-owned
-An attached model SHALL NOT encode independent model-root drop, throw, flight, or settle motion while attached. Independent world motion begins only after the consuming game explicitly detaches/removes that model from the attachment relationship.
+### Requirement: Factory hard limits remain factory authority
+Generation/readiness SHALL enforce FactoryRoot technical limits. A game requirement MAY be stricter but SHALL NOT weaken those limits.
 
-#### Scenario: Weapon is thrown
-- **WHEN** gameplay requires a weapon to fly independently
-- **THEN** the game detaches it before owning its world trajectory
+#### Scenario: Game requests a larger part budget
+- **WHEN** requirement limit exceeds the factory hard limit
+- **THEN** factory validation still enforces the factory limit
+
+### Requirement: Ordinary model build is bounded
+A one-model build SHALL mutate only that model's generated/proof state plus explicitly defined derived consumer projections; it SHALL NOT rewrite unrelated Source/Reference/model content.
+
+#### Scenario: One model is rebuilt
+- **WHEN** BoneSentinel01 is selected
+- **THEN** BoneArcher01 authored content remains unchanged
 
 ## REMOVED Requirements
 
 ### Requirement: Source authoring resolves applicable pose profile
-**Reason**: Store-owned pose profiles are retired.
+**Reason**: Store pose profiles are retired.
 
-**Migration**: Resolve explicit game-local pose/motion inputs only when the selected model requirement references them.
+**Migration**: Resolve exact game-local pose/motion file dependencies.
 
 ### Requirement: Source consumes approved reusable poses
-**Reason**: Reusable cross-game Store poses are no longer production authority.
+**Reason**: Cross-game Store pose authority is retired.
 
-**Migration**: Keep shared motion inputs game-local and explicit.
+**Migration**: Keep reusable motion inputs game-local and explicit.
 
 ### Requirement: Pose family and take identity are authored separately
-**Reason**: Global Store pose-family taxonomy is not required by the deterministic game-project contract.
+**Reason**: Global Store pose-family taxonomy is not required.
 
-**Migration**: Preserve exact model-local pose names and runtime metadata required by the game.
+**Migration**: Preserve exact runtime pose names required by the game.
 
 ### Requirement: Pose profile resolution is explainable
-**Reason**: No Store pose-profile decision exists after cutover.
+**Reason**: No target pose-profile decision exists.
 
-**Migration**: Explain the selected requirement and its explicit game-local dependencies.
+**Migration**: Explain exact dependency paths and effective model animation.
 
 ### Requirement: Reusable pose review authority is independent from unrelated provider runtime revisions
-**Reason**: Reusable Store pose approvals are retired.
+**Reason**: Global Store pose approval authority is retired.
 
-**Migration**: Bind proof to the selected model's exact effective input closure and provider revision.
+**Migration**: Bind proof to the model's exact input closure and provider revision.
 
 ### Requirement: Intent resolves reusable purpose and presentation profiles
-**Reason**: Reusable purpose/style/interface/pose routing is removed.
+**Reason**: Store purpose/style/interface/pose routing is removed.
 
-**Migration**: Resolve one explicit game-project model requirement.
+**Migration**: Resolve one explicit GameRoot requirement.
 
 ### Requirement: Model Intent is one complete executable contract
-**Reason**: The old Model Intent is defined around Store-owned reusable authority.
+**Reason**: Old Model Intent is coupled to Store reusable authority.
 
-**Migration**: The game-project requirement plus its explicit dependency closure is the executable production intent.
+**Migration**: Requirement + canonical source + explicit dependency closure is the executable production contract.
 
 ### Requirement: Model Intent state is explainable before Product Target
-**Reason**: The old explainability contract reports reusable profile resolution.
+**Reason**: Old explainability reports Store profile resolution.
 
-**Migration**: Report the exact game project, requirement, canonical source identity, derived `VoxelModelId`, and explicit production inputs instead.
+**Migration**: Report GameRoot, requirement, canonical source identity, derived `VoxelModelId`, and explicit inputs.
 
 ### Requirement: Generated animation preserves exact named-pose identity
-**Reason**: The existing requirement is coupled to reusable Store pose-family authority.
+**Reason**: Existing wording is coupled to Store pose-family authority.
 
-**Migration**: Use the new game-model exact named-pose requirement above.
+**Migration**: Preserve exact model-specific named poses from explicit inputs.
 
 ### Requirement: Pose composition preserves model authority
-**Reason**: The existing requirement assumes Store-owned reusable pose composition.
+**Reason**: Existing wording assumes Store-owned reusable pose composition.
 
-**Migration**: Any factory-assisted motion remains an explicit game-local input or accepted model-specific result.
+**Migration**: Compose only explicit game-local inputs into the model-specific result.
 
 ### Requirement: Detached-object motion is outside attached Store pose authority
 **Reason**: Store pose authority is removed.
 
-**Migration**: Use the new consumer-owned detached-motion requirement above.
+**Migration**: Keep detached world motion consumer-owned through generic Hero.Voxel attachment lifecycle.

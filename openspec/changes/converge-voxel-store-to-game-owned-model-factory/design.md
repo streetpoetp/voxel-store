@@ -2,329 +2,441 @@
 
 ## Context
 
-The repository currently treats voxel-store as a source-authoritative reusable asset library. The first version of this change improved ownership by introducing `Games/<GameId>/...` inside voxel-store, but that still leaves the factory owning game content and creates an unnecessary export step back to the consumer.
+Current voxel-store is a source-authoritative reusable asset library. Its code assumes one repository root owns production content, Store policy, Collections, pose profiles, generated artifacts, proof, Preview inputs, and the Hero.Voxel provider lock.
 
-The approved architecture makes the actual game project the content authority. Voxel Store becomes an external deterministic factory over a fixed filesystem contract.
+The approved target makes voxel-store an external factory over game-owned files. The code audit showed that this requires more than moving directories: the current foundation derives runtime model identity from ModelRef/UnitRef, generated VOX naming can collide with folder-import source discovery, Preview bakes from UnitRef, and `StoreEngine._root` conflates factory and content authority.
+
+This design therefore establishes the foundation boundary first, then removes reusable Store authority.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- Make the game project own the complete production-content namespace under `Voxel/`.
-- Keep all game-local reuse—poses, references, palettes, templates, conventions—inside that game project.
-- Make voxel-store own only deterministic factory machinery.
-- Make factory discovery explicit and deterministic from one selected game-project root.
-- Build and validate final Hero.Voxel artifacts directly inside each model folder.
-- Make the canonical source file path the single stable model-identity authority and derive runtime `VoxelModelId` deterministically from it.
-- Remove Store-owned reusable classification, profiles, Collections, production content, and export.
-- Preserve generic Hero.Voxel/runtime mechanisms and useful factory algorithms/tooling.
-- Migrate existing Store content only after explicit destination/disposition decisions.
+- Make each game project own all production voxel content and all game-local reuse.
+- Make voxel-store own only deterministic factory machinery and technical factory policy.
+- Separate `FactoryRoot` and `GameRoot` explicitly.
+- Make canonical source file location the sole authored model-identity authority.
+- Implement canonical-source identity derivation in Hero.Voxel so Tool, Unity import, streaming, and Config use one algorithm.
+- Keep generated artifacts in each model folder without making them source authorities.
+- Preserve game-owned Unity bake assets and generated Config/model index as disposable projections.
+- Replace Store pose profiles with explicit game-local file dependencies.
+- Remove target `asset.yaml` unless a future change demonstrates a unique responsibility.
+- Migrate legacy Store content only after explicit destination/disposition.
 
 **Non-Goals:**
 
-- Do not invent a universal gameplay schema for game projects.
-- Do not standardize one humanoid topology, socket convention, pose inventory, or visual style across games.
-- Do not make one game's local reusable content visible to another game implicitly.
-- Do not scan arbitrary sibling projects or infer a game from repository names/classification.
-- Do not redesign all legacy model visuals during migration.
+- Do not standardize one game schema, humanoid topology, socket convention, pose inventory, or visual style.
+- Do not create a global game registry in voxel-store.
+- Do not make one game's local reusable content available to another game implicitly.
+- Do not preserve old identity by hidden aliases when a canonical source path changes.
+- Do not make Unity-generated assets authoritative voxel content.
+- Do not redesign every migrated visual.
 - Do not build a Unity Player, APK, or AAB.
 
 ## Decisions
 
-### 1. The game project owns the complete Voxel content tree
+### 1. Execution has two explicit roots
 
-Canonical consumer-side structure is:
+Every target factory operation has:
 
 ```text
-<GameProject>/
+FactoryRoot = voxel-store checkout
+GameRoot    = explicitly selected consumer game checkout
+```
+
+`FactoryRoot` owns:
+
+```text
+Tool/
+Factory/
+Preview/
+Dependencies/hero-studio/
+toolchain/
+factory technical policy
+tests
+openspec/
+AGENTS.md
+WORKFLOW.md
+```
+
+`GameRoot` owns:
+
+```text
+Voxel/
+game Unity project and its derived voxel assets
+game Config/runtime consumption
+```
+
+No API may use one ambiguous `root` for both responsibilities after cutover.
+
+Conceptual invocation:
+
+```text
+voxel build <GameRoot>
+voxel build <GameRoot> <ModelName>
+```
+
+The executable already knows its FactoryRoot; GameRoot is explicit input. The factory SHALL NOT discover sibling projects, infer GameRoot from classification, or redirect production output into FactoryRoot.
+
+### 2. GameRoot owns the complete production-content tree
+
+Canonical target structure:
+
+```text
+<GameRoot>/
   Voxel/
     Requirements/
       <ModelName>.yaml
 
     Models/
       <ModelName>/
-        asset.yaml
         Source/
+          <ModelName>.voxel.yaml     # or editable <ModelName>.vox
+          <ModelName>.animation.yaml # optional editable/local animation input
         Reference/
         Proof/
-        <ModelName>.vox
-        <ModelName>.animation.yaml   # when animated
+        <ModelName>.generated.vox
+        <ModelName>.generated.animation.yaml # only when animated
 
-    Poses/          # optional game-local reuse
-    References/     # optional game-local reuse
-    Palettes/       # optional game-local reuse
-    Templates/      # optional game-local reuse
+    Poses/          # optional game-local reusable inputs
+    References/     # optional game-local reusable inputs
+    Palettes/       # optional game-local reusable inputs
+    Templates/      # optional game-local reusable inputs
 ```
 
-The optional reusable roots are not mandatory taxonomy. A game may organize or omit them as it needs. The key rule is ownership: if production content is specific to a game, it lives in that game project.
+There is no target `asset.yaml`.
 
-**Rejected:** `voxel-store/Games/<GameId>/...`. That still makes voxel-store the content owner.
+Legacy `asset.yaml` may be read during migration to recover source/reference/interface/identity information, but no target workflow depends on it after cutover.
 
-### 2. Voxel Store owns machinery, not production content
+### 3. Requirement owns what the game needs; source owns the model
 
-Target voxel-store structure is machinery-oriented:
-
-```text
-voxel-store/
-  Tool/
-  Factory/
-  Preview/
-  Tests/
-  Dependencies/
-  toolchain/
-  openspec/
-  AGENTS.md
-  WORKFLOW.md
-```
-
-Production models, game poses, game references, palettes, templates, rosters, and accepted game proof do not live here after cutover.
-
-Factory-owned code may contain schemas, algorithms, validation rules, test fixtures, and implementation resources necessary to execute the factory. Test fixtures SHALL NOT become production authority for consumer models.
-
-### 3. Factory selection is explicit
-
-Canonical invocation concept:
-
-```text
-voxel build <GameProject>
-voxel build <GameProject> <ModelName>
-```
-
-The selected project path is an explicit input. Factory discovery is then fixed beneath:
-
-```text
-<GameProject>/Voxel/
-```
-
-The factory does not search sibling repositories, infer a GameId, inspect classification to choose a project, or redirect output to a Store-owned location.
-
-### 4. Requirements are the job queue
-
-`Voxel/Requirements/<ModelName>.yaml` exists independently of whether a model has been built.
-
-A requirement declares only what the game needs for production, including as applicable:
+`Voxel/Requirements/<ModelName>.yaml` is the production request/job authority. It may declare:
 
 - ModelName;
-- concrete visual target/input references;
+- target/reference requirements;
 - required parts/topology;
 - required sockets/anchors/reference targets;
 - required named poses/runtime metadata;
-- density/technical constraints;
-- explicit same-project composition peers when needed.
+- stricter game/model technical constraints;
+- exact `Voxel/`-relative game-local dependencies;
+- explicit same-game composition peers when proof requires them.
 
-It does not route through Store-owned domain/role/morphology/style/interface/pose profiles.
+It SHALL NOT declare ModelRef/UnitRef/VoxelModelId, Store classification, reusable profiles, or generated output paths.
 
-Derived states are deterministic:
+The canonical source under `Models/<ModelName>/Source/` owns actual model geometry/frames/local animation data.
+
+### 4. Canonical source path is the sole model identity authority
+
+Hero.Voxel SHALL own one canonical-source identity function used by Tool and Unity consumers.
+
+A discovered authoritative source is either:
 
 ```text
-requirement exists, model absent        -> missing
-model/source exists, output absent      -> pending
-authority/input fingerprint changed     -> stale
-validation/proof fails                  -> blocked
-current artifacts + proof satisfy input -> ready
+*.voxel.yaml
+editable *.vox
 ```
 
-These are derived states, not a second roster.
+Generated-only `*.generated.vox` is never authoritative source.
 
-### 5. The model folder is the artifact boundary
+The canonical identity is the **extensionless source path relative to `<GameRoot>/Voxel/`**.
 
-There is no `Published/` or `Generated/` handoff directory in the target contract.
-
-```text
-Voxel/Models/BoneSentinel01/
-  asset.yaml
-  Source/
-  Reference/
-  Proof/
-  BoneSentinel01.vox
-  BoneSentinel01.animation.yaml
-```
-
-Editable/authoring authority stays in the game project. Machine-produced final artifacts live directly at the model root and are replaced deterministically when rebuilt.
-
-A build for one model may mutate only that model's allowed output/evidence paths plus explicitly defined game-owned shared state when the command itself is a shared-content operation. Ordinary model build SHALL NOT rewrite unrelated models.
-
-### 6. Canonical source path is model identity
-
-The sole authored identity authority is the canonical model source file discovered by the Hero.Voxel-style folder import contract. The factory normalizes the extensionless source path relative to the selected game project's fixed `Voxel/` root and derives `VoxelModelId` deterministically from that normalized identity.
-
-For example:
+Example:
 
 ```text
-Voxel/Models/BoneSentinel01/Source/BoneSentinel01.voxel.yaml
-                            ↓
+<GameRoot>/Voxel/Models/BoneSentinel01/Source/BoneSentinel01.voxel.yaml
+                                 ↓ strip authoritative extension
 Models/BoneSentinel01/Source/BoneSentinel01
-                            ↓ deterministic identity function
+                                 ↓ canonical normalization
+models/bonesentinel01/source/bonesentinel01
+                                 ↓ Hero.Voxel deterministic hash
 VoxelModelId
 ```
 
-The target contract contains no separately authored `UnitRef`, `.unitref`, `ModelRef`, or numeric model id. Two same-named source files at different canonical paths are distinct models, matching existing `VoxelFolderImport` behavior. Moving or renaming the canonical source intentionally changes `VoxelModelId`; preserving identity therefore means preserving canonical source identity, not carrying an alias sidecar.
+Canonical normalization SHALL:
 
-### 7. Reuse is game-local
+- use `/` separators;
+- be relative to the selected `Voxel/` root;
+- remove only the recognized authoritative source suffix;
+- collapse no semantic path segments;
+- reject absolute paths and `.` / `..` traversal;
+- normalize case deterministically;
+- reject case-only duplicate canonical identities;
+- produce one stable string before hashing.
 
-A game may reuse:
+The exact normalization/hash implementation belongs in Hero.Voxel, not voxel-store.
 
-- pose definitions;
-- motion inputs;
-- palettes;
-- visual references;
-- model/construction templates;
-- socket naming conventions;
-- generation presets;
-- composition conventions.
-
-Those resources live under that game's `Voxel/` tree (or another explicit path inside that same game project if the contract later allows it).
-
-Voxel-store treats them as explicit inputs. It does not promote them into global profiles or automatically make them available to another game.
-
-**Rejected:** moving old `Store/Poses/**`, `Styles/**`, or generic production templates into a new voxel-store `Factory/References` content library. That would recreate cross-game production authority.
-
-### 8. Determinism is defined over an explicit input closure
-
-For one model, effective output is a function of:
+No separately authored:
 
 ```text
-game requirement
-+ model source
-+ explicitly referenced game-local reusable inputs
-+ accepted Product Target/reference inputs
-+ factory revision/config
-+ pinned Hero.Voxel revision
+UnitRef
+.unitref
+ModelRef
+numeric ModelId
 ```
 
-Given the same effective inputs, the factory SHALL resolve the same model state and Hero.Voxel artifacts.
+exists in the target production contract.
 
-No hidden dependency may come from:
+Same canonical path + changed bytes => same `VoxelModelId`.
+Different canonical path => different `VoxelModelId`.
+Move/rename => intentional identity migration.
 
-- current Store inventory;
-- unrelated model count;
-- sibling game projects;
-- reusable Store profile selection;
-- implicit latest reference/template lookup;
-- repository-name inference.
+### 5. Generated artifact naming must not become source authority
 
-Every production input that affects the model must be explicit or deterministically pinned.
+Final factory artifacts live directly under the model folder:
 
-### 9. Product Target and proof live with the game model
+```text
+Voxel/Models/BoneSentinel01/
+  Source/
+  Reference/
+  Proof/
+  BoneSentinel01.generated.vox
+  BoneSentinel01.generated.animation.yaml
+```
 
-The target-first workflow remains:
+The `.generated.vox` suffix is intentional: current `VoxelFolderImport` already excludes `*.generated.vox` while discovering source `*.vox`.
+
+The target importer/generator SHALL similarly treat `*.generated.animation.yaml` as derived output, never editable source authority.
+
+There is no `Generated/` handoff directory and no `Published/` directory. "Ready" is state, not a move/copy operation.
+
+### 6. Hero.Voxel foundation converges before consumer cutover
+
+The pinned Hero Studio/Hero.Voxel foundation SHALL gain a source-identity contract that replaces ModelRef as model-id input.
+
+Conceptually:
+
+```csharp
+VoxelModelId.FromSourceIdentity(canonicalSourceIdentity)
+```
+
+The same canonicalization/id implementation SHALL be used by:
+
+- voxel-store Tool generation/proof;
+- Hero.Voxel consumer folder import;
+- Unity assembly baking;
+- generated game model-index/code projection;
+- runtime/catalog validation where identity is checked.
+
+The current `ConsumerVoxelPipeline` `.unitref` lookup and `VoxelArtPipelineRequest.ModelRef` identity path SHALL be removed/superseded for the target flow.
+
+Voxel-store updates `toolchain/hero-voxel.lock.yaml` only after the Hero Studio foundation change is published and verified.
+
+### 7. Unity bake is derived game-owned state, not export
+
+Removing voxel-store consumer export does not remove the Unity import/bake boundary.
+
+Target flow:
+
+```text
+GameRoot/Voxel source + requirement
+        ↓
+voxel-store factory
+        ↓
+<Model>.generated.vox / animation
+        ↓
+Hero.Voxel Unity import/bake
+        ↓
+<Game Unity Project>/Assets/<derived voxel root>/
+    VoxelAssemblyAsset
+    VoxelAnimationAsset
+    generated model index/code
+        ↓
+Config.Neutral / VoxelScene / streaming
+```
+
+The derived Unity directory is disposable and regenerable. It SHALL NOT become source authority.
+
+A generated game-side model index/code projection SHALL expose model names/keys to path-derived `VoxelModelId` values so game Config does not manually duplicate canonical source strings.
+
+Conceptually:
+
+```csharp
+// generated projection, not authority
+GameVoxelModels.Walker
+GameVoxelModels.Shooter
+```
+
+The projection is regenerated from canonical source discovery. Deleting it and rebuilding SHALL preserve the same ids while canonical source paths are unchanged.
+
+### 8. Factory policy contains only factory-owned technical limits
+
+Current Store policy mixes technical limits with Store-content authority.
+
+Target factory policy keeps only genuine factory constraints, for example:
+
+```yaml
+version: 1
+limits:
+  maxVoxelsPerModel: 65536
+  maxPartsPerModel: 16
+```
+
+Collection selection, default style, and optional expansion are removed.
+
+A game requirement MAY declare a stricter model-specific technical constraint. It SHALL NOT weaken a FactoryRoot hard limit.
+
+### 9. Game-local reuse is explicit dependency, not profile resolution
+
+A game may own reusable:
+
+- poses/motion inputs;
+- palettes;
+- visual references;
+- templates;
+- socket/construction conventions.
+
+A requirement references exact normalized `Voxel/`-relative input paths.
+
+Example:
+
+```yaml
+poses:
+  - Poses/Humanoid/Idle.yaml
+  - Poses/Humanoid/Move.yaml
+  - Poses/Humanoid/Commit.yaml
+palette: Palettes/Undead.yaml
+```
+
+Voxel-store does not interpret `Humanoid` or `Undead` as global semantic categories. They are paths.
+
+No replacement game-local `poseProfile`, pose-family registry, form coverage registry, or global pose approval authority is introduced.
+
+The factory may compose those explicit inputs into one model-specific effective animation. Proof/acceptance of the resulting animation lives under that model's `Proof/`.
+
+### 10. Product Target and proof remain model-owned
+
+Target-first flow remains:
 
 ```text
 Requirement
-  -> Product Target
+  -> Product Target / Reference
   -> Source
-  -> Hero.Voxel generation
-  -> Proof
-  -> ready artifact
+  -> generation
+  -> proof
+  -> ready
 ```
 
-Accepted target/reference material and proof are stored beneath the game project, normally the target model's `Reference/` and `Proof/`.
+Accepted reference material and proof stay beneath the model or explicit game-local input roots. Factory code owns how to generate/validate evidence, not the evidence's production ownership.
 
-Proof is evidence generated/validated by factory machinery, but its storage belongs to the game project so the model is self-contained.
+### 11. Compatibility is game-local and concrete
 
-### 10. Animation and pose reuse are game-local
+Hero.Voxel continues to own generic sockets, anchors, exact attachment mounting, owned-part references, animation/runtime representation, rendering, and streaming.
 
-A model may author animation directly in its Source, or consume/adapt an explicit game-local pose/motion input.
+The factory validates composition only when explicit selected-game requirements make the relationship relevant. Matching names in another GameRoot never create compatibility.
 
-Core Raid may maintain:
+No Store interface profile is needed to make concrete authored frames valid.
+
+### 12. Maintenance is requirement-driven
+
+Scanning one GameRoot derives:
 
 ```text
-core-raid/Voxel/Poses/Humanoid/...
+requirement exists, source absent       -> missing
+source exists, generated artifact absent -> pending
+explicit input closure changed           -> stale
+proof/validation fails                   -> blocked
+all current                               -> ready
 ```
 
-while City Builder has unrelated:
+Maintenance repairs stale/broken existing models before later missing requirements and owns at most one model per ordinary invocation.
 
-```text
-city-builder/Voxel/Poses/Citizen/...
-```
+No Collection count/selector/profile coverage creates work.
 
-No relationship is required between them.
+### 13. Preview/reviewer follows the new identity and two-root contract
 
-The accepted effective animation for a model remains model-specific. Named poses required by the game are preserved exactly into the final artifact.
+Preview remains factory machinery but its selected model/content root is GameRoot.
 
-### 11. Compatibility is project-local and explicit
+Preview contract SHALL use:
 
-Hero.Voxel keeps generic sockets, anchors, exact mounting, owned-part references, and attachment lifecycle.
+- canonical source identity;
+- derived `VoxelModelId`;
+- source/generated artifact paths relative to GameRoot;
+- concrete poses/interfaces;
+- provider/toolchain revision.
 
-The factory validates a pair only when the selected game project's explicit requirements make the relationship relevant. Matching frame names across projects never create compatibility.
+It SHALL NOT require Store Id, UnitRef, domain/role/morphology, poseProfile, or old `Assets/Models/<Domain>/<Role>/<Morphology>/...` paths.
 
-Pure-hand combat presentation is valid for a game that requests it; full limbs are equally valid for another game.
+Preview Unity baking SHALL use the same Hero.Voxel source-identity function as consumer baking.
 
-### 12. There is no consumer export stage
-
-The consumer is already the content owner.
+### 14. There is no steady-state consumer export
 
 Old flow:
 
 ```text
-game -> voxel-store content -> publish -> export -> game
+game request
+→ Store-owned model
+→ publish
+→ export + .unitref
+→ game
 ```
 
 Target flow:
 
 ```text
-game requirement -> external factory -> game model folder
+game-owned requirement/source
+→ external factory operates in GameRoot
+→ game-owned generated artifacts/proof
+→ game-owned derived Unity bake
 ```
 
-Therefore the existing export command becomes obsolete for target production. If temporary migration tooling copies legacy Store content into a destination game project, that is migration, not the steady-state production contract.
+Legacy cross-repository copying is migration tooling only.
 
-### 13. Readiness/publication is state, not location
+### 15. Legacy migration is explicit and non-inferential
 
-Existing publication gates remain useful as validation semantics, but they no longer materialize a Store-owned published package.
+The current 238 Store models are captured from live state during Apply.
 
-A model is ready when its current requirement/input closure, source, generated artifacts, and proof agree. Changing an authoritative input makes the model stale until rebuilt/reproved.
-
-### 14. Existing Store-owned assets require explicit destination/disposition
-
-The current 238-model inventory SHALL be captured from live state during apply.
-
-Each active legacy model receives one explicit disposition:
+Each receives exactly one explicit disposition:
 
 ```text
-migrate -> <GameProject>
-duplicate -> <GameProject>...   # only when explicitly approved
+migrate -> <GameRoot>
+duplicate -> <GameRoot>...  # explicit approval only
 retire
 ```
 
-Classification such as `combat` or `city` is evidence about old organization only and SHALL NOT assign a destination automatically.
+Old classification is migration evidence only.
 
-No Store-owned production model is deleted until its disposition is complete and any migration target is verified.
+For every migrated model, record:
 
-### 15. Active reusable population changes are frozen
+```text
+legacy Store path / Id / UnitRef / ModelRef
+→ destination canonical source path
+→ derived VoxelModelId
+```
 
-Population/cutover changes based on Store Collections/profiles cannot continue as production instructions after this cutover.
+No Store content is deleted before the destination requirement/source/generated/proof/consumer-bake path is verified.
 
-During apply:
+### 16. Active reusable population changes are frozen
 
-- capture exact task/file state;
-- preserve already-authored work;
-- map surviving requested models to explicit game-project requirements or retire them;
-- do not mark unchecked old tasks complete merely because the architecture changed;
-- keep the incremental authoring fast path only where independent of old Store content authority.
+Unfinished population/cutover changes built on Store Collection/profile authority are not silently translated.
+
+During Apply:
+
+- capture exact progress and files;
+- preserve completed authored work;
+- map each surviving requested model to an explicit GameRoot requirement or retirement;
+- do not mark old unchecked tasks complete merely because the architecture changed.
 
 ## Risks / Trade-offs
 
-- **Cross-repository migration is larger than a Store-only move.** Mitigation: gate every legacy asset on an explicit destination and verify destination content before Store deletion.
-- **Game projects may duplicate poses/references/templates.** This is intentional decoupling; local reuse is preferred over hidden cross-game coupling.
-- **Game project structure can drift.** Mitigation: a small versioned structural contract and deterministic validation, without introducing semantic profiles.
-- **Machine outputs live next to authored files.** Mitigation: define exact machine-owned filenames/paths and never rewrite Source/Reference except through explicit authoring operations.
-- **Shared local inputs can stale many models in one game.** Mitigation: explicit dependency closure/provenance lets the factory stale only models that actually reference the changed input.
-- **Source moves/renames change runtime identity.** This is intentional. Mitigation: migration produces an old source/UnitRef-to-new canonical-source/`VoxelModelId` report and requires explicit review; no hidden aliases or sidecars preserve old identity.
-- **Legacy active waves become obsolete.** Mitigation: freeze and disposition them explicitly rather than silently translating old Collection intent.
+- **Hero.Voxel foundation must change first.** Mitigation: publish and pin the source-identity foundation before removing legacy identity paths.
+- **Source move/rename changes runtime identity.** Intentional; migration reports the resulting id change and requires explicit review.
+- **Generated files beside source can confuse discovery.** Mitigation: mandatory `*.generated.*` convention and importer tests proving generated artifacts are excluded.
+- **Two repositories are mutated during migration.** Mitigation: independent commits/workflows and destination verification before Store deletion.
+- **Generated Unity code can look authoritative.** Mitigation: generated path/header/tests and reproducibility from canonical source scan.
+- **Game-local reuse may duplicate across games.** Intentional decoupling.
+- **Removing asset.yaml may expose a missing responsibility.** If a unique responsibility is discovered during Apply, stop and revise the contract rather than recreate a catch-all manifest.
 
 ## Migration Plan
 
-1. Capture live Git/submodule dirt, current active OpenSpec work, and exact legacy model inventory/hashes/identity/profile dependencies.
-2. Inspect actual consumer projects and existing voxel/runtime identity usage; produce explicit legacy-model destination/disposition table without classification inference.
-3. Define and validate the game-project `Voxel/` contract and explicit project-root build invocation.
-4. Teach Tool to scan one selected game project and derive requirement/model state without Store-owned production roots.
-5. Teach authoring/generation/proof/readiness flows to read and write only the target game project's model/local-reuse paths.
-6. Derive runtime `VoxelModelId` only from the normalized canonical source identity; remove `UnitRef`, `.unitref`, separately authored `ModelRef`/numeric ids, and factory-generated namespaces.
-7. Move/adopt explicitly approved legacy content into destination game projects; preserve source/reference/proof bytes when authority remains equivalent.
-8. Move any surviving reusable poses/references/palettes/templates needed by a game into that game project and rewrite explicit dependencies.
-9. Remove Store-owned production content, reusable classification/profile registries, Collection production authority, and global game-content Catalog state after all surviving content has explicit destinations.
-10. Remove steady-state consumer export and converge commands around in-place game-project build/verify.
-11. Verify representative static, animated, and composed models in each adopted game through pinned Hero.Voxel/Unity consumption without copying from a Store package.
-12. Run Tool tests, deterministic repeat-build/idempotence tests, strict OpenSpec validation, diff/submodule hygiene, and explicit APK/AAB absence checks.
-
-Rollback before publication restores captured Store content and leaves destination game-project migrations isolated for review. No destructive Store deletion occurs before destination verification.
+1. Capture live voxel-store and consumer baseline, including 238 legacy assets, old identities, active changes, and actual consumer model usage.
+2. Implement/publish Hero Studio foundation support for canonical-source identity and no-`.unitref` consumer bake; pin that revision in voxel-store.
+3. Introduce explicit FactoryRoot/GameRoot execution context and technical-only factory policy.
+4. Define/validate target GameRoot `Voxel/` structure with no target `asset.yaml`.
+5. Implement canonical source discovery and `*.generated.*` output rules; test same-name/different-path identity and generated-file exclusion.
+6. Implement requirement/direct-dependency resolution and remove Store profile/classification routing from the target execution path.
+7. Implement model-local generation/proof/readiness against GameRoot.
+8. Update Preview/reviewer to the two-root, path-derived-id contract.
+9. Implement game-owned Unity bake and generated model index/code projection; prove Config/runtime consume the derived `VoxelModelId` without authored ref duplication.
+10. Produce explicit legacy disposition/destination mapping and migrate only approved content/reuse into each GameRoot.
+11. Remove legacy Store content/profile/Collection/catalog/export authority after all surviving destinations are verified.
+12. Verify deterministic rebuilds, Unity consumer bake, representative static/animated/composed models, strict OpenSpec, git/submodule hygiene, and absence of APK/AAB build output.

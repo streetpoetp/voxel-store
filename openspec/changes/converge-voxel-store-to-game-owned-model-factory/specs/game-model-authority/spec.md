@@ -2,79 +2,74 @@
 
 ## Purpose
 
-Defines the deterministic boundary between a consuming game project and voxel-store: the game owns all voxel production content and game-local reuse; voxel-store owns only factory machinery.
+Defines the deterministic boundary between voxel-store factory machinery and game-owned voxel production content.
 
 ## ADDED Requirements
 
-### Requirement: The game project owns the complete voxel production namespace
-All production model requirements, model authoring state, production references, production proof, final runtime artifacts, and game-local reusable voxel content SHALL live in the consuming game project. Voxel-store SHALL NOT be the persistent owner of consumer production content after cutover.
+### Requirement: FactoryRoot and GameRoot are separate authorities
+Every target factory operation SHALL distinguish `FactoryRoot` from one explicitly selected `GameRoot`. Factory/toolchain/provider policy SHALL resolve from FactoryRoot; production requirement/source/reference/proof/generated content SHALL resolve from GameRoot.
 
-#### Scenario: Core Raid reuses combat poses
-- **WHEN** Core Raid maintains reusable poses for several of its own models
-- **THEN** those poses live under the Core Raid project and remain Core Raid authority
+#### Scenario: Core Raid is selected
+- **WHEN** voxel-store operates on `H:\projects\core-raid`
+- **THEN** Hero.Voxel/toolchain/factory policy resolve from voxel-store while production content resolves only from `H:\projects\core-raid\Voxel`
 
-#### Scenario: Another game needs similar poses
-- **WHEN** City Builder needs visually similar movement
-- **THEN** it owns an independent local pose input rather than consuming Core Raid or voxel-store production pose authority
+#### Scenario: Sibling game exists
+- **WHEN** another repository contains matching model names
+- **THEN** it is invisible to this operation unless explicitly selected as a separate GameRoot
 
-### Requirement: Game-project discovery uses one explicit deterministic root
-A factory operation SHALL receive one explicit game-project root and SHALL resolve production content only from that project's fixed `Voxel/` contract. It SHALL NOT infer the target game from Store classification, repository name, sibling projects, or filesystem search.
+### Requirement: The game owns the complete voxel production namespace
+All production requirements, model source, references, proof, generated model artifacts, and game-local reusable voxel content SHALL live in the selected GameRoot. Voxel-store SHALL NOT persist consumer production content after cutover.
 
-#### Scenario: Project root is selected
-- **WHEN** the factory is invoked for `H:\projects\core-raid`
-- **THEN** requirement/model discovery is bounded to `H:\projects\core-raid\Voxel\`
+#### Scenario: Game reuses poses
+- **WHEN** several models depend on one local pose file
+- **THEN** that pose remains game-owned input and is referenced explicitly by those requirements
 
-#### Scenario: Another repository has matching model names
-- **WHEN** a sibling repository contains an equal ModelName
-- **THEN** it is invisible to this factory operation unless explicitly selected in a separate operation
+### Requirement: The target model contract has no catch-all asset manifest
+The target model folder SHALL NOT require `asset.yaml` or equivalent metadata that duplicates requirement, source, identity, profile, or dependency authority.
 
-### Requirement: The model folder is the artifact boundary
-A production model SHALL use `Voxel/Models/<ModelName>/` as its complete model boundary. Model-specific Source, Reference, Proof, metadata, and final runtime artifacts SHALL remain beneath that folder, and final runtime artifacts SHALL live directly at the model root rather than under a separate `Published/` directory.
+#### Scenario: Legacy asset is migrated
+- **WHEN** legacy `asset.yaml` contains useful migration information
+- **THEN** migration translates that information into the destination requirement/source/dependency contract and does not copy the manifest as target authority
 
-#### Scenario: Animated model is ready
-- **WHEN** `BoneSentinel01` is built successfully
-- **THEN** its final `.vox` and animation artifact are directly discoverable from `Voxel/Models/BoneSentinel01/`, while runtime `VoxelModelId` is deterministically derived from the canonical source identity
-
-#### Scenario: Published folder is proposed
-- **WHEN** a production flow attempts to copy the model to `Voxel/Published/`
-- **THEN** the target contract rejects that extra publication location
-
-### Requirement: Game-local reusable content remains game authority
-A game MAY maintain reusable poses, references, palettes, templates, presets, or conventions for its own models. Such content SHALL remain within the selected game project and SHALL NOT become a voxel-store production profile or implicit cross-game input.
-
-#### Scenario: Shared palette is used by several models
-- **WHEN** three models explicitly reference one game-local palette
-- **THEN** the palette is a shared dependency inside that game project only
-
-### Requirement: Canonical source path is the sole model identity authority
-The factory SHALL derive `VoxelModelId` from one normalized extensionless canonical source path relative to the selected game project's `Voxel/` root. The target contract SHALL NOT require or accept separately authored `UnitRef`, `.unitref`, `ModelRef`, or numeric model-id authority.
+### Requirement: Canonical source path is the sole authored model identity
+Hero.Voxel SHALL derive `VoxelModelId` from one normalized extensionless canonical source path relative to the selected `GameRoot/Voxel` root. The target contract SHALL NOT require separately authored `UnitRef`, `.unitref`, `ModelRef`, or numeric model-id authority.
 
 #### Scenario: Same filename exists at two paths
-- **WHEN** two authoritative source files share the same filename but have different canonical project-relative paths
-- **THEN** they are distinct model identities and derive distinct `VoxelModelId` values
+- **WHEN** two authoritative sources share a filename but have different canonical project-relative paths
+- **THEN** they derive different `VoxelModelId` values
 
-#### Scenario: Canonical source is moved or renamed
-- **WHEN** the authoritative source path changes
-- **THEN** the derived `VoxelModelId` intentionally changes and no alias sidecar silently preserves the old identity
+#### Scenario: Source bytes change in place
+- **WHEN** model bytes change but canonical source path is unchanged
+- **THEN** `VoxelModelId` remains unchanged
 
-#### Scenario: Identity sidecar is proposed
-- **WHEN** production attempts to add `.unitref`, authored `ModelRef`, authored `UnitRef`, or a separately authored numeric model id
-- **THEN** the target contract rejects that second identity authority
+#### Scenario: Source is moved or renamed
+- **WHEN** canonical source path changes
+- **THEN** `VoxelModelId` intentionally changes and no identity alias sidecar preserves the old value
 
-### Requirement: Factory output is deterministic over explicit inputs
-For a model, the effective output SHALL depend only on its normalized canonical source identity, requirement, model source bytes, explicitly referenced game-local production inputs, accepted visual inputs, factory revision/configuration, and pinned Hero.Voxel revision. Unrelated Store or sibling-project content SHALL NOT affect the result.
+### Requirement: Canonical source normalization is platform-independent
+The canonical-source function SHALL normalize path separators, recognized source suffix, case, and containment identically across supported environments and SHALL reject absolute, escaping, or case-colliding identities.
 
-#### Scenario: Effective inputs are unchanged
-- **WHEN** the same effective input closure is built again
-- **THEN** the factory resolves the same effective model and runtime artifacts
+#### Scenario: Windows and another supported environment scan the same repository
+- **WHEN** the same source tree is scanned
+- **THEN** each canonical source resolves the same canonical identity string and `VoxelModelId`
 
-#### Scenario: Unrelated game-local file changes
-- **WHEN** an unreferenced pose/reference/template changes
-- **THEN** the model does not become stale solely from that unrelated change
+### Requirement: Generated artifacts cannot become source authority
+Factory output SHALL use `<ModelName>.generated.vox` and optional `<ModelName>.generated.animation.yaml` directly under the model folder. Source discovery SHALL exclude those generated artifacts.
+
+#### Scenario: Generated VOX exists beside Source
+- **WHEN** folder discovery scans the game Voxel root
+- **THEN** the generated VOX does not create a second model
+
+### Requirement: Unity consumer state is derived and game-owned
+Hero.Voxel Unity import/bake SHALL create disposable game-owned Unity assets and a generated model-id projection from canonical source discovery. Those outputs SHALL NOT become voxel source or identity authority.
+
+#### Scenario: Derived Unity assets are deleted
+- **WHEN** they are regenerated with unchanged canonical sources and provider revision
+- **THEN** the same `VoxelModelId` values and equivalent bake outputs are restored
 
 ### Requirement: Cross-game final-model reuse is not production authority
-One game's built model SHALL NOT satisfy another game's production requirement by identity or shared authority. Copying/adapting content into another game is a new game-owned model decision.
+One game's built model SHALL NOT satisfy another game's production requirement by shared identity or authority.
 
-#### Scenario: Two games need Doctor01
-- **WHEN** both games require a model named `Doctor01`
-- **THEN** each owns its own requirement/model folder and runtime identity independently
+#### Scenario: Two games need a similarly named model
+- **WHEN** each owns a canonical source under its own GameRoot
+- **THEN** each model is independently owned and identified within its own source namespace
