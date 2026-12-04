@@ -103,12 +103,12 @@ An unfinished campaign based on Store-owned Collection/profile authority SHALL N
 ### Requirement: Maintenance jobs preserve coverage selector provenance
 **Reason**: Selector-based coverage is retired.
 
-**Migration**: Preserve selected project, ModelName, requirement identity, and exact dependency closure.
+**Migration**: Preserve selected project, ModelName, canonical source identity, derived `VoxelModelId`, and exact dependency closure.
 
 ### Requirement: Coverage deficits do not invent creative model identity
 **Reason**: Coverage deficits are removed.
 
-**Migration**: Identity comes from explicit game authority.
+**Migration**: Identity is derived from the canonical source path inside the explicitly selected game project.
 
 ### Requirement: Campaign-selected Model Intent must satisfy the target requirement
 **Reason**: Reusable Model Intent/Collection authority is retired.

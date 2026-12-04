@@ -33,7 +33,7 @@ A production model SHALL use `Voxel/Models/<ModelName>/` as its complete model b
 
 #### Scenario: Animated model is ready
 - **WHEN** `BoneSentinel01` is built successfully
-- **THEN** its final `.vox`, animation artifact, and identity handoff are directly discoverable from `Voxel/Models/BoneSentinel01/`
+- **THEN** its final `.vox` and animation artifact are directly discoverable from `Voxel/Models/BoneSentinel01/`, while runtime `VoxelModelId` is deterministically derived from the canonical source identity
 
 #### Scenario: Published folder is proposed
 - **WHEN** a production flow attempts to copy the model to `Voxel/Published/`
@@ -46,19 +46,23 @@ A game MAY maintain reusable poses, references, palettes, templates, presets, or
 - **WHEN** three models explicitly reference one game-local palette
 - **THEN** the palette is a shared dependency inside that game project only
 
-### Requirement: The game declares runtime model identity
-The game requirement/model SHALL declare the stable ModelId, UnitRef, or equivalent runtime identity used by that consumer. Voxel-store SHALL preserve and validate that declared identity but SHALL NOT invent a Store-owned or factory-owned game namespace.
+### Requirement: Canonical source path is the sole model identity authority
+The factory SHALL derive `VoxelModelId` from one normalized extensionless canonical source path relative to the selected game project's `Voxel/` root. The target contract SHALL NOT require or accept separately authored `UnitRef`, `.unitref`, `ModelRef`, or numeric model-id authority.
 
-#### Scenario: Game declares a UnitRef
-- **WHEN** the game requirement declares its runtime UnitRef
-- **THEN** the built identity handoff preserves that value exactly
+#### Scenario: Same filename exists at two paths
+- **WHEN** two authoritative source files share the same filename but have different canonical project-relative paths
+- **THEN** they are distinct model identities and derive distinct `VoxelModelId` values
 
-#### Scenario: Factory-generated namespace is proposed
-- **WHEN** factory logic attempts to derive `voxel-store/<game>/model/<model>`
-- **THEN** the operation fails the target authority contract unless that exact value was explicitly declared by the game
+#### Scenario: Canonical source is moved or renamed
+- **WHEN** the authoritative source path changes
+- **THEN** the derived `VoxelModelId` intentionally changes and no alias sidecar silently preserves the old identity
+
+#### Scenario: Identity sidecar is proposed
+- **WHEN** production attempts to add `.unitref`, authored `ModelRef`, authored `UnitRef`, or a separately authored numeric model id
+- **THEN** the target contract rejects that second identity authority
 
 ### Requirement: Factory output is deterministic over explicit inputs
-For a model, the effective output SHALL depend only on its requirement, model source, explicitly referenced game-local production inputs, accepted visual inputs, factory revision/configuration, and pinned Hero.Voxel revision. Unrelated Store or sibling-project content SHALL NOT affect the result.
+For a model, the effective output SHALL depend only on its normalized canonical source identity, requirement, model source bytes, explicitly referenced game-local production inputs, accepted visual inputs, factory revision/configuration, and pinned Hero.Voxel revision. Unrelated Store or sibling-project content SHALL NOT affect the result.
 
 #### Scenario: Effective inputs are unchanged
 - **WHEN** the same effective input closure is built again

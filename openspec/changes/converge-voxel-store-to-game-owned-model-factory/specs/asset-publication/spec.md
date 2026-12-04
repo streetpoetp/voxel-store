@@ -20,12 +20,16 @@ Publication/readiness SHALL require the final runtime artifacts directly beneath
 - **WHEN** the game loads a ready model
 - **THEN** it consumes the artifact from its own model folder
 
-### Requirement: Runtime identity is game-declared
-Publication SHALL validate and preserve the runtime identity declared by the selected game requirement/model. It SHALL NOT derive identity from Store classification, repository taxonomy, GameId inference, or a factory namespace.
+### Requirement: Runtime identity is derived from canonical source path
+Readiness SHALL validate that the baked/runtime `VoxelModelId` equals the deterministic identity derived from the model's normalized canonical source path. Publication SHALL NOT preserve a separately authored UnitRef/ModelRef/numeric identity.
 
-#### Scenario: Declared identity remains stable
-- **WHEN** model content changes but the game intentionally preserves its declared identity
-- **THEN** readiness keeps that exact identity
+#### Scenario: Source bytes change at the same canonical path
+- **WHEN** model content changes without moving or renaming its canonical source
+- **THEN** the derived `VoxelModelId` remains unchanged while content/proof may become stale
+
+#### Scenario: Canonical source path changes
+- **WHEN** the canonical source file is moved or renamed
+- **THEN** readiness requires the new derived `VoxelModelId` and treats the change as an intentional identity migration
 
 ### Requirement: Production metadata omits retired Store classification and profiles
 A ready model SHALL NOT require Store domain, role, morphology, form, style-profile, interface-profile, pose-profile, or Collection authority. Concrete model-local interfaces and exact game-required poses remain valid production data.
@@ -51,14 +55,14 @@ Voxel-store MAY derive health/readiness diagnostics while scanning a selected ga
 ## REMOVED Requirements
 
 ### Requirement: Asset records own stable placement-neutral semantic identity
-**Reason**: Runtime identity is now explicit game authority, not reusable Store identity.
+**Reason**: Runtime identity is now derived from the canonical game-owned source path, not reusable Store identity or separate metadata.
 
-**Migration**: Preserve the exact identity declared by the destination game.
+**Migration**: Preserve or intentionally change identity by preserving or changing the canonical destination source path.
 
 ### Requirement: Published identity is independent of repository collection paths
 **Reason**: Store collection organization is retired and game-project ownership is explicit.
 
-**Migration**: Keep identity independent from incidental folders inside one game, but treat cross-game migration as an explicit identity decision.
+**Migration**: Identity follows the normalized canonical source path by design; any move/rename is an explicit identity migration.
 
 ### Requirement: Asset metadata remains gameplay-neutral
 **Reason**: The existing requirement blesses retired reusable classification/profile metadata.
@@ -83,7 +87,7 @@ Voxel-store MAY derive health/readiness diagnostics while scanning a selected ga
 ### Requirement: Active asset identity follows canonical model structure
 **Reason**: The old Store-owned model hierarchy is retired.
 
-**Migration**: Use `<GameProject>/Voxel/Models/<ModelName>/` and game-declared identity.
+**Migration**: Use `<GameProject>/Voxel/Models/<ModelName>/` and derive `VoxelModelId` from the canonical source path.
 
 ### Requirement: General models declare gameplay-neutral classification and interfaces
 **Reason**: Reusable classification/profile metadata is retired.

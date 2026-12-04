@@ -43,11 +43,11 @@ Hero.Voxel generation SHALL write the model's final runtime artifacts directly b
 
 #### Scenario: Static model builds
 - **WHEN** a static model builds successfully
-- **THEN** its final `.vox` and identity handoff are directly available at the model root
+- **THEN** its final `.vox` is directly available at the model root and its runtime `VoxelModelId` is derived from the canonical source identity
 
 #### Scenario: Animated model builds
 - **WHEN** an animated model builds successfully
-- **THEN** its final `.vox`, animation artifact, and identity handoff are directly available at the model root
+- **THEN** its final `.vox` and animation artifact are directly available at the model root and its runtime `VoxelModelId` is derived from the canonical source identity
 
 ### Requirement: Game model generation preserves exact named-pose identity
 When animation is required, generation SHALL preserve the exact model-local runtime pose names and explicit runtime metadata required by the game. It SHALL NOT synthesize Store pose-profile aliases or require global pose-family coverage.
@@ -103,7 +103,7 @@ An attached model SHALL NOT encode independent model-root drop, throw, flight, o
 ### Requirement: Model Intent state is explainable before Product Target
 **Reason**: The old explainability contract reports reusable profile resolution.
 
-**Migration**: Report the exact game project, requirement, identity, and explicit production inputs instead.
+**Migration**: Report the exact game project, requirement, canonical source identity, derived `VoxelModelId`, and explicit production inputs instead.
 
 ### Requirement: Generated animation preserves exact named-pose identity
 **Reason**: The existing requirement is coupled to reusable Store pose-family authority.

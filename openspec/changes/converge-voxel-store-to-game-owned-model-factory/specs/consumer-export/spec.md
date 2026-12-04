@@ -14,7 +14,7 @@ The selected game project SHALL already be the authoritative owner and consumer 
 - **THEN** the target architecture treats that step as unnecessary
 
 ### Requirement: Runtime artifact handoff stays inside the model folder
-The model's final `.vox`, optional animation artifact, and game-declared identity handoff SHALL live directly beneath `Voxel/Models/<ModelName>/`. The factory SHALL NOT flatten them into a separate consumer-root package.
+The model's final `.vox` and optional animation artifact SHALL live directly beneath `Voxel/Models/<ModelName>/`. Runtime `VoxelModelId` SHALL be derived from the canonical source identity; no `.unitref` or other identity handoff file SHALL be required.
 
 #### Scenario: Several models exist
 - **WHEN** a game owns several ready models
@@ -32,7 +32,7 @@ Tooling MAY copy legacy Store-owned content into an explicitly approved destinat
 ### Requirement: Consumer package preserves stable UnitRef identity
 **Reason**: There is no separate consumer package after cutover.
 
-**Migration**: The game declares identity and the in-place model artifact preserves it directly.
+**Migration**: Remove the export sidecar and derive runtime identity from the canonical source path instead.
 
 ### Requirement: Consumer model export is flat
 **Reason**: Flat export is replaced by the model-folder artifact boundary.
